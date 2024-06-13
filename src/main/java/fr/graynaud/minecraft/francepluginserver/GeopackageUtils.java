@@ -1,0 +1,158 @@
+package fr.graynaud.minecraft.francepluginserver;
+
+import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+import mil.nga.geopackage.BoundingBox;
+import mil.nga.geopackage.features.index.FeatureIndexResults;
+import mil.nga.geopackage.features.user.FeatureRow;
+import mil.nga.geopackage.geom.GeoPackageGeometryData;
+import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
+import mil.nga.sf.Geometry;
+import mil.nga.sf.GeometryType;
+import mil.nga.sf.LineString;
+import mil.nga.sf.MultiLineString;
+import mil.nga.sf.MultiPolygon;
+import mil.nga.sf.Point;
+import mil.nga.sf.Polygon;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.awt.*;
+import java.awt.geom.Area;
+import java.awt.geom.Path2D;
+import java.util.function.Function;
+
+public class GeopackageUtils {
+
+    private static final Logger log = LoggerFactory.getLogger(GeopackageUtils.class);
+
+    public static void drawImage(BoundingBox boundingBox, FeatureIndexResults resultSet, FeatureTileGraphics graphics, Paint paint) {
+        drawImage(boundingBox, resultSet, graphics, featureRow -> paint);
+    }
+
+    public static void drawImage(BoundingBox boundingBox, FeatureIndexResults resultSet, FeatureTileGraphics graphics,
+                                 Function<FeatureRow, Paint> paintFunction) {
+        for (FeatureRow featureRow : resultSet) {
+            drawFeature(boundingBox, graphics, featureRow, paintFunction.apply(featureRow));
+        }
+    }
+
+    public static void drawFeature(BoundingBox boundingBox, FeatureTileGraphics graphics, FeatureRow featureRow, Paint paint) {
+        try {
+            GeoPackageGeometryData geomData = featureRow.getGeometry();
+
+            if (geomData != null && boundingBox.intersects(geomData.getBoundingBox(), true)) {
+                Geometry geometry = geomData.getGeometry();
+
+                if (geometry != null) {
+                    drawGeometry(boundingBox, graphics, geometry, paint);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Failed to draw feature in tile: {}", e.getMessage(), e);
+        }
+    }
+
+    public static void drawGeometry(BoundingBox boundingBox, FeatureTileGraphics graphics, Geometry geometry, Paint paint) {
+        GeometryType geometryType = geometry.getGeometryType();
+        int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
+        int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
+
+        switch (geometryType) {
+            case POLYGON:
+                drawPolygon(graphics, boundingBox, (Polygon) geometry, width, height, paint);
+                break;
+            case MULTIPOLYGON:
+                for (Polygon p : ((MultiPolygon) geometry).getPolygons()) {
+                    drawPolygon(graphics, boundingBox, p, width, height, paint);
+                }
+                break;
+            case LINESTRING:
+                drawLineString(boundingBox, graphics, (LineString) geometry, paint, width, height, true);
+                break;
+            case MULTILINESTRING:
+                for (LineString lineString : ((MultiLineString) geometry).getLineStrings()) {
+                    drawLineString(boundingBox, graphics, lineString, paint, width, height, true);
+                }
+                break;
+        }
+    }
+
+    public static void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint paint) {
+        Area area = getArea(boundingBox, polygon);
+
+        Graphics2D polygonGraphics = graphics.getPolygonGraphics();
+
+        polygonGraphics.setColor(paint.getColor());
+        polygonGraphics.setStroke(paint.getStroke());
+        polygonGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        polygonGraphics.fill(area);
+
+        if (polygonGraphics.hit(new Rectangle(width, height), area, true)) {
+            polygonGraphics.draw(area);
+        }
+    }
+
+    public static Area getArea(BoundingBox boundingBox, Polygon polygon) {
+        Area area = null;
+
+        for (LineString ring : polygon.getRings()) {
+            Area ringArea = new Area(getPath(boundingBox, ring));
+
+            if (area == null) {
+                area = ringArea;
+            } else {
+                area.subtract(ringArea);
+            }
+        }
+
+        return area;
+    }
+
+    public static Path2D.Double getPath(BoundingBox boundingBox, LineString lineString) {
+        Path2D.Double path = null;
+
+        for (Point point : lineString.getPoints()) {
+            double x = getXPixel(boundingBox, point.getX());
+            double y = getYPixel(boundingBox, point.getY());
+
+            if (path == null) {
+                path = new Path2D.Double();
+                path.moveTo(x, y);
+            } else {
+                path.lineTo(x, y);
+            }
+        }
+
+        return path;
+    }
+
+    public static Path2D.Double drawLineString(BoundingBox boundingBox, FeatureTileGraphics graphics, LineString lineString, Paint paint, int width, int height,
+                                      boolean antiAliasing) {
+        return drawLine(graphics, getPath(boundingBox, lineString), paint, width, height, antiAliasing);
+    }
+
+    public static Path2D.Double drawLine(FeatureTileGraphics graphics, Path2D.Double line, Paint paint, int width, int height, boolean antiAliasing) {
+        Graphics2D lineGraphics = graphics.getLineGraphics();
+
+        lineGraphics.setColor(paint.getColor());
+        lineGraphics.setStroke(paint.getStroke());
+
+        if (antiAliasing) {
+            lineGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        }
+
+        if (lineGraphics.hit(new Rectangle(width, height), line, true)) {
+            lineGraphics.draw(line);
+        }
+
+        return line;
+    }
+
+    public static double getXPixel(BoundingBox boundingBox, double longitude) {
+        return longitude - boundingBox.getMinLongitude();
+    }
+
+    public static double getYPixel(BoundingBox boundingBox, double latitude) {
+        return boundingBox.getMaxLatitude() - latitude;
+    }
+}

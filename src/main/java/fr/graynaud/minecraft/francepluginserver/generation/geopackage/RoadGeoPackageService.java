@@ -1,0 +1,80 @@
+package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
+
+import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
+import fr.graynaud.minecraft.francepluginserver.Main;
+import kotlin.Pair;
+import mil.nga.geopackage.BoundingBox;
+import mil.nga.geopackage.GeoPackage;
+import mil.nga.geopackage.GeoPackageManager;
+import mil.nga.geopackage.features.index.FeatureIndexManager;
+import mil.nga.geopackage.features.index.FeatureIndexResults;
+import mil.nga.geopackage.features.index.FeatureIndexType;
+import mil.nga.geopackage.features.user.FeatureDao;
+import mil.nga.geopackage.features.user.FeatureRow;
+import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
+import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+
+import java.awt.Color;
+import java.io.File;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+public class RoadGeoPackageService implements GeoPackageService {
+
+    private static final Map<Pair<Integer, String>, Paint> PAINT_MAP = new HashMap<>();
+
+    private static final Map<String, Color> COLOR_MAP = Map.of("Sentier", new Color(88, 41, 0),
+                                                               "Chemin", new Color(88, 41, 0),
+                                                               "Piste cyclable", Color.BLACK,
+                                                               "Rond-point", Color.BLACK,
+                                                               "Route à 1 chaussée", Color.BLACK,
+                                                               "Route à 2 chaussées", Color.BLACK,
+                                                               "Route empierrée", Color.DARK_GRAY,
+                                                               "Type autoroutier ", Color.BLACK);
+
+    private static RoadGeoPackageService INSTANCE;
+
+    private final FeatureIndexManager indexer;
+
+    public static RoadGeoPackageService getInstance() {
+        if (INSTANCE == null) {
+            INSTANCE = new RoadGeoPackageService();
+        }
+
+        return INSTANCE;
+    }
+
+    private RoadGeoPackageService() {
+        GeoPackage geoPackage = GeoPackageManager.open(false, Main.getDataPath().resolve("troncon_de_route.gpkg").toFile());
+        FeatureDao featureDao = geoPackage.getFeatureDao("troncon_de_route");
+
+        this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
+        this.indexer.index(FeatureIndexType.RTREE);
+    }
+
+    @Override
+    public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        GeopackageUtils.drawImage(boundingBox, search(boundingBox), graphics, this::paintMapper);
+    }
+
+    @Override
+    public FeatureIndexResults search(BoundingBox boundingBox) {
+        return this.indexer.query(boundingBox);
+    }
+
+    private Paint paintMapper(FeatureRow row) {
+        int width = ((Double) Optional.ofNullable(row.getValue("largeur_de_chaussee")).orElse(1d)).intValue();
+        String nature = (String) row.getValue("nature");
+        Pair<Integer, String> pair = new Pair<>(width, nature);
+        Paint paint = PAINT_MAP.get(pair);
+
+        if (paint != null) {
+            return paint;
+        }
+
+        PAINT_MAP.put(pair, new Paint(COLOR_MAP.getOrDefault(nature, Color.BLACK), width));
+
+        return PAINT_MAP.get(pair);
+    }
+}
