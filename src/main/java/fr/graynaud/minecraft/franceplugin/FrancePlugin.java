@@ -1,0 +1,78 @@
+package fr.graynaud.minecraft.franceplugin;
+
+import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
+import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
+import io.papermc.paper.datapack.Datapack;
+import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import net.minecraft.server.MinecraftServer;
+import org.apache.commons.io.FileUtils;
+import org.bukkit.Bukkit;
+import org.bukkit.event.Listener;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.spigotmc.RestartCommand;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+import java.util.Properties;
+
+public class FrancePlugin extends JavaPlugin implements Listener {
+
+    @Override
+    public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
+        return new FranceChunkGenerator();
+    }
+
+    @Override
+    public void onEnable() {
+        Bukkit.getPluginManager().registerEvents(this, this);
+
+        try {
+            Path propertiesPath = Path.of("server.properties");
+            Properties properties = new Properties();
+            properties.load(Files.newInputStream(propertiesPath));
+
+            String levelName = properties.getProperty("level-name");
+            properties.setProperty("generate-structures", "false");
+
+            /* TODO REMOVE ONLY FOR DEBUG*/
+            properties.setProperty("view-distance", "32");
+            /* TODO REMOVE ONLY FOR DEBUG*/
+
+            properties.store(Files.newOutputStream(propertiesPath), "#Minecraft server properties");
+
+            Path datapackPath = getServer().getWorldContainer().toPath().resolve(levelName).resolve("datapacks").resolve(FrancePlugin.class.getSimpleName());
+            FileUtils.forceMkdir(datapackPath.toFile());
+
+            Path metaPath = datapackPath.resolve("pack.mcmeta");
+
+            if (!Files.exists(metaPath)) {
+                Files.copy(getResource("datapack/pack.mcmeta"), metaPath);
+            }
+
+            Path dimentionPath = datapackPath.resolve("data").resolve("minecraft").resolve("dimension_type").resolve("overworld.json");
+
+            if (!Files.exists(dimentionPath)) {
+                FileUtils.forceMkdirParent(dimentionPath.toFile());
+                Files.copy(getResource("datapack/overworld.json"), dimentionPath);
+            }
+
+            Optional<Datapack> datapack = getServer().getDatapackManager().getPacks().stream().filter(d -> "file/FrancePlugin".equals(d.getName())).findFirst();
+
+            if (datapack.isEmpty() || !datapack.get().isEnabled()) {
+                RestartCommand.restart();
+            }
+        } catch (IOException e) {
+            getLogger().warning("Could not create datapack: " + e.getMessage());
+        }
+
+        LifecycleEventManager<Plugin> manager = getLifecycleManager();
+        manager.registerEventHandler(LifecycleEvents.COMMANDS, event -> TpLocCommand.register(event.registrar()));
+    }
+}
