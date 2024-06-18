@@ -8,6 +8,8 @@ public class Paint {
 
     public static final Paint BLUE = new Paint(Color.BLUE, 0);
 
+    public static final Paint GREEN = new Paint(Color.GREEN, 0);
+
     private final Color color;
 
     private final Stroke stroke;

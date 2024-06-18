@@ -12,11 +12,16 @@ import mil.nga.geopackage.features.index.FeatureIndexType;
 import mil.nga.geopackage.features.user.FeatureDao;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 
-import java.awt.*;
+import java.awt.Color;
+import java.util.Map;
 
 public class VegetationGeoPackageService implements GeoPackageService {
 
-    private static final Paint PAINT = new Paint(Color.GREEN, 0);
+    private static final Map<String, Paint> PAINTS = Map.of("Forêt fermée de conifères", new Paint(new Color(0, 100, 0), 0), //Sapin
+                                                            "Forêt fermée de feuillus", Paint.GREEN, //Chêne
+                                                            "Mangrove", new Paint(new Color(0, 50, 0), 0), //Palétuvier
+                                                            "Canne à sucre", new Paint(new Color(0, 150, 0), 0),
+                                                            "Lande ligneuse", new Paint(new Color(0, 200, 0), 0));
 
     private static VegetationGeoPackageService INSTANCE;
 
@@ -36,13 +41,11 @@ public class VegetationGeoPackageService implements GeoPackageService {
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
         this.indexer.index(FeatureIndexType.RTREE);
-
-        //Nature = Vigne
     }
 
     @Override
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        GeopackageUtils.drawImage(boundingBox, search(boundingBox), graphics, PAINT);
+        GeopackageUtils.drawImage(boundingBox, search(boundingBox), graphics, row -> PAINTS.getOrDefault(row.getValue("nature"), Paint.GREEN));
     }
 
     @Override

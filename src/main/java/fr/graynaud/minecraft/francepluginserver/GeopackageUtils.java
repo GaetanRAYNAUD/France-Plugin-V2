@@ -16,7 +16,9 @@ import mil.nga.sf.Polygon;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.awt.*;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.util.function.Function;
@@ -77,7 +79,16 @@ public class GeopackageUtils {
         }
     }
 
-    public static void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint paint) {
+    public static Area getArea(MultiPolygon multiPolygon, BoundingBox boundingBox) {
+        Area area = new Area();
+        for (Polygon polygon : multiPolygon.getSurfaces()) {
+            area.add(getArea(boundingBox, polygon));
+        }
+
+        return area;
+    }
+
+    public static synchronized void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint paint) {
         Area area = getArea(boundingBox, polygon);
 
         Graphics2D polygonGraphics = graphics.getPolygonGraphics();
@@ -131,7 +142,8 @@ public class GeopackageUtils {
         return drawLine(graphics, getPath(boundingBox, lineString), paint, width, height, antiAliasing);
     }
 
-    public static Path2D.Double drawLine(FeatureTileGraphics graphics, Path2D.Double line, Paint paint, int width, int height, boolean antiAliasing) {
+    public static synchronized Path2D.Double drawLine(FeatureTileGraphics graphics, Path2D.Double line, Paint paint, int width, int height,
+                                                      boolean antiAliasing) {
         Graphics2D lineGraphics = graphics.getLineGraphics();
 
         lineGraphics.setColor(paint.getColor());

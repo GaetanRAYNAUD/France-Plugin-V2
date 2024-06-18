@@ -4,12 +4,14 @@ import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import io.javalin.Javalin;
 import io.javalin.http.ContentType;
-import io.javalin.http.Header;
+import io.javalin.util.ConcurrencyUtil;
 import mil.nga.geopackage.BoundingBox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Function;
@@ -26,7 +28,7 @@ public class Main {
 
     private static Path dataPath = Path.of(System.getenv("DATA_PATH"));
 
-    public static final Path CACHE_PATH = dataPath.resolve("cache");
+    private static Path cachePath = getDataPath().resolve("cache");
 
     public static Path getDataPath() {
         if (dataPath == null) {
@@ -36,13 +38,18 @@ public class Main {
         return dataPath;
     }
 
-    public static void main(String[] args) throws IOException {
-        Files.createDirectories(CACHE_PATH);
+    public static Path getCachePath() {
+        if (cachePath == null) {
+            cachePath = getDataPath().resolve("cache");
+        }
 
-        Javalin app = Javalin.create(config -> {
-            config.http.generateEtags = true;
-            config.router.treatMultipleSlashesAsSingleSlash = true;
-        });
+        return cachePath;
+    }
+
+    public static void main(String[] args) throws IOException {
+        Files.createDirectories(cachePath);
+
+        Javalin app = Javalin.create(config -> config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true));
 
         registerLayer(app, "ground", GENERATION_MANAGER::ground);
         registerLayer(app, "roads", GENERATION_MANAGER::roads);
@@ -54,11 +61,13 @@ public class Main {
             log.error(exception.getMessage(), exception);
         });
 
+        Runtime.getRuntime().addShutdownHook(new Thread(app::stop));
+
         app.start(7070);
     }
 
     private static void registerLayer(Javalin app, String path, Function<BoundingBox, Path> consumer) throws IOException {
-        Files.createDirectories(CACHE_PATH.resolve(path));
+        Files.createDirectories(cachePath.resolve(path));
         app.get(path, ctx -> {
             int latMin = ctx.queryParamAsClass("latMin", int.class).get();
             int latMax = ctx.queryParamAsClass("latMax", int.class).check(aDouble -> aDouble > latMin, "lat max must be greater than lat min").get();
@@ -73,8 +82,17 @@ public class Main {
 
             Path cacheFile = consumer.apply(boundingBox);
             ctx.contentType(ContentType.IMAGE_PNG);
-            ctx.header(Header.CONTENT_LENGTH, String.valueOf(cacheFile.toFile().length()));
-            Files.copy(cacheFile, ctx.res().getOutputStream());
+            copy(cacheFile, ctx.res().getOutputStream());
         });
+    }
+
+    private static void copy(Path path, OutputStream outputStream) throws IOException {
+        try (InputStream in = Files.newInputStream(path)) {
+            byte[] buffer = new byte[262144];
+            int read;
+            while ((read = in.read(buffer, 0, buffer.length)) >= 0) {
+                outputStream.write(buffer, 0, read);
+            }
+        }
     }
 }

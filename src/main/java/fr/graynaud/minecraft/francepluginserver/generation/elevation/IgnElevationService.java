@@ -42,6 +42,8 @@ public class IgnElevationService {
 
     private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
 
+    private final Path cache;
+
     public static IgnElevationService getInstance() {
         if (INSTANCE == null) {
             INSTANCE = new IgnElevationService();
@@ -56,8 +58,12 @@ public class IgnElevationService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
+    private IgnElevationService() {
+        this.cache = Main.getCachePath().resolve("elevation");
+    }
+
     public Path paint(BoundingBox boundingBox) {
-        Path cacheFile = Main.CACHE_PATH.resolve("elevation").resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        Path cacheFile = this.cache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
 
         if (!Files.exists(cacheFile)) {
             int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
@@ -131,7 +137,12 @@ public class IgnElevationService {
                         }
 
                         i = (int) (i * 10);
-                        image.setRGB(x, y, (int) (i >= 0 ? i : -i + 1_000_000));
+
+                        if (i >= 0) {
+                            image.setRGB(x, y, (int) i);
+                        } else {
+                            image.setRGB(x, y, (int) (-i + 1_000_000));
+                        }
                     }
                 }
 

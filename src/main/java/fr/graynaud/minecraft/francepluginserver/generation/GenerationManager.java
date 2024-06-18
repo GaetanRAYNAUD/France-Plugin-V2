@@ -14,6 +14,7 @@ import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -36,6 +37,12 @@ public class GenerationManager {
 
     private static final CemeteryGeoPackageService CEMETERY_SERVICE = CemeteryGeoPackageService.getInstance();
 
+    private final Path groundCache;
+
+    private final Path roadsCache;
+
+    private final Path buildingsCache;
+
     public static GenerationManager getInstance() {
         if (INSTANCE == null) {
             INSTANCE = new GenerationManager();
@@ -45,21 +52,24 @@ public class GenerationManager {
     }
 
     private GenerationManager() {
+        this.groundCache = Main.getCachePath().resolve("ground");
+        this.roadsCache = Main.getCachePath().resolve("roads");
+        this.buildingsCache = Main.getCachePath().resolve("buildings");
     }
 
     public Path ground(BoundingBox boundingBox) {
-        return generate(boundingBox, this::ground, "ground");
+        return generate(boundingBox, this::ground, this.groundCache);
     }
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        VEGETATION_SERVICE.paint(boundingBox, graphics);
         WATER_SERVICE.paint(boundingBox, graphics);
-//        BEACH_SERVICE.paint(boundingBox, graphics);
-//        VEGETATION_SERVICE.paint(boundingBox, graphics);
-//        CEMETERY_SERVICE.paint(boundingBox, graphics);
+        BEACH_SERVICE.paint(boundingBox, graphics);
+        CEMETERY_SERVICE.paint(boundingBox, graphics);
     }
 
     public Path roads(BoundingBox boundingBox) {
-        return generate(boundingBox, this::roads, "roads");
+        return generate(boundingBox, this::roads, this.roadsCache);
     }
 
     private void roads(BoundingBox boundingBox, FeatureTileGraphics graphics) {
@@ -68,32 +78,32 @@ public class GenerationManager {
     }
 
     public Path buildings(BoundingBox boundingBox) {
-        return generate(boundingBox, this::buildings, "buildings");
+        return generate(boundingBox, this::buildings, this.buildingsCache);
     }
 
     private void buildings(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         BUILDING_SERVICE.paint(boundingBox, graphics);
     }
 
-    private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, String cachePath) {
-        Path cacheFile = Main.CACHE_PATH.resolve(cachePath).resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
-        //        if (!Files.exists(cacheFile)) {
-        FeatureTileGraphics graphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                               (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
+    private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, Path cachePath) {
+        Path cacheFile = cachePath.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        if (!Files.exists(cacheFile)) {
+            FeatureTileGraphics graphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
+                                                                   (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
 
-        biConsumer.accept(boundingBox, graphics);
+            biConsumer.accept(boundingBox, graphics);
 
-        BufferedImage image = Optional.ofNullable(graphics.createImage())
-                                      .orElseGet(() -> new BufferedImage((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                         (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()),
-                                                                         BufferedImage.TYPE_INT_ARGB));
+            BufferedImage image = Optional.ofNullable(graphics.createImage())
+                                          .orElseGet(() -> new BufferedImage((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
+                                                                             (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()),
+                                                                             BufferedImage.TYPE_INT_ARGB));
 
-        try {
-            ImageIO.write(image, "png", cacheFile.toFile());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+            try {
+                ImageIO.write(image, "png", cacheFile.toFile());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
-        //        }
 
         return cacheFile;
     }
