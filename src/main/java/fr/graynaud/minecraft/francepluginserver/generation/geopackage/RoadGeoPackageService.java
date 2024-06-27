@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import kotlin.Pair;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -12,10 +13,8 @@ import mil.nga.geopackage.features.index.FeatureIndexType;
 import mil.nga.geopackage.features.user.FeatureDao;
 import mil.nga.geopackage.features.user.FeatureRow;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
-import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 
 import java.awt.Color;
-import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -24,14 +23,16 @@ public class RoadGeoPackageService implements GeoPackageService {
 
     private static final Map<Pair<Integer, String>, Paint> PAINT_MAP = new HashMap<>();
 
+    private static final Color DEFAULT = new Color(1, 1, 1);
+
     private static final Map<String, Color> COLOR_MAP = Map.of("Sentier", new Color(88, 41, 0),
                                                                "Chemin", new Color(88, 41, 0),
-                                                               "Piste cyclable", Color.BLACK,
-                                                               "Rond-point", Color.BLACK,
-                                                               "Route à 1 chaussée", Color.BLACK,
-                                                               "Route à 2 chaussées", Color.BLACK,
-                                                               "Route empierrée", Color.DARK_GRAY,
-                                                               "Type autoroutier ", Color.BLACK);
+                                                               "Piste cyclable", DEFAULT,
+                                                               "Rond-point", DEFAULT,
+                                                               "Route à 1 chaussée", DEFAULT,
+                                                               "Route à 2 chaussées", DEFAULT,
+                                                               "Route empierrée", DEFAULT,
+                                                               "Type autoroutier ", DEFAULT);
 
     private static RoadGeoPackageService INSTANCE;
 
@@ -73,7 +74,7 @@ public class RoadGeoPackageService implements GeoPackageService {
             return paint;
         }
 
-        PAINT_MAP.put(pair, new Paint(COLOR_MAP.getOrDefault(nature, Color.BLACK), width));
+        PAINT_MAP.put(pair, new Paint(COLOR_MAP.getOrDefault(nature, DEFAULT), width));
 
         return PAINT_MAP.get(pair);
     }

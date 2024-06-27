@@ -118,7 +118,9 @@ public class WaterGeoPackageService implements GeoPackageService {
         Map<Integer, Integer> leveledBorders = new HashMap<>(borders.size());
 
         for (Map.Entry<Integer, List<Integer>> entry : borders.entrySet()) {
-            leveledBorders.put(entry.getKey(), entry.getValue().get((int) Math.ceil(95 / 100.0 * entry.getValue().size()) - 1));
+            if (!entry.getValue().isEmpty()) {
+                leveledBorders.put(entry.getKey(), entry.getValue().get((int) Math.ceil(95 / 100.0 * entry.getValue().size()) - 1));
+            }
         }
 
         for (int x = 0; x < width; x++) {

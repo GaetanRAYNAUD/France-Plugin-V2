@@ -73,7 +73,7 @@ public class GenerationManager {
     }
 
     private void roads(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        ROAD_SERVICE.paint(boundingBox, graphics);
+//        ROAD_SERVICE.paint(boundingBox, graphics);
         TRAIN_SERVICE.paint(boundingBox, graphics);
     }
 
