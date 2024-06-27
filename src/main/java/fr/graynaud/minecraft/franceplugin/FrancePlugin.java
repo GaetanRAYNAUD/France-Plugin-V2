@@ -5,7 +5,8 @@ import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import io.papermc.paper.datapack.Datapack;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
-import net.minecraft.server.MinecraftServer;
+import joptsimple.OptionParser;
+import net.minecraft.server.dedicated.DedicatedServerProperties;
 import org.apache.commons.io.FileUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
@@ -37,17 +38,16 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             Path propertiesPath = Path.of("server.properties");
             Properties properties = new Properties();
             properties.load(Files.newInputStream(propertiesPath));
-
-            String levelName = properties.getProperty("level-name");
             properties.setProperty("generate-structures", "false");
-
-            /* TODO REMOVE ONLY FOR DEBUG*/
-            properties.setProperty("view-distance", "32");
-            /* TODO REMOVE ONLY FOR DEBUG*/
 
             properties.store(Files.newOutputStream(propertiesPath), "#Minecraft server properties");
 
-            Path datapackPath = getServer().getWorldContainer().toPath().resolve(levelName).resolve("datapacks").resolve(FrancePlugin.class.getSimpleName());
+            DedicatedServerProperties serverProperties = DedicatedServerProperties.fromFile(propertiesPath, new OptionParser().parse());
+            Path datapackPath = getServer().getWorldContainer()
+                                           .toPath()
+                                           .resolve(serverProperties.levelName)
+                                           .resolve("datapacks")
+                                           .resolve(FrancePlugin.class.getSimpleName());
             FileUtils.forceMkdir(datapackPath.toFile());
 
             Path metaPath = datapackPath.resolve("pack.mcmeta");

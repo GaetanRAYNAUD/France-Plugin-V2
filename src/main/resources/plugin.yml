@@ -3,7 +3,7 @@ version: 1.0.0
 main: fr.graynaud.minecraft.franceplugin.FrancePlugin
 description: Plugin to create Earth like world only for France
 author: Assassin Blanc
-api-version: '1.20.6'
+api-version: '1.21'
 load: STARTUP
 libraries:
   - org.apache.httpcomponents.client5:httpclient5:5.3.1
