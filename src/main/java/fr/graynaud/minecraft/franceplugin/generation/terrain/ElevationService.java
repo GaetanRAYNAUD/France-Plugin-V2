@@ -1,4 +1,4 @@
-package fr.graynaud.minecraft.franceplugin.generation;
+package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -28,7 +28,7 @@ public class ElevationService extends CachedGenerationService<float[][], Float> 
         super("elevation", -1f, ElevationService::getElevation);
     }
 
-    private static Float getElevation(float[][] data, Pair<Integer, Integer> region, BlockPos pos) {
+    private static Float getElevation(float[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {
         int minX = ChunkPos.minFromRegion(region.getKey(), region.getValue()).getMinBlockX();
         int maxZ = ChunkPos.maxFromRegion(region.getKey() + 1, region.getValue() + 1).getMaxBlockZ();
 
@@ -36,7 +36,7 @@ public class ElevationService extends CachedGenerationService<float[][], Float> 
             return -1f;
         }
 
-        return data[maxZ - pos.getZ()][pos.getX() - minX];
+        return data[maxZ - pos.getValue()][pos.getKey() - minX];
     }
 
     @Override

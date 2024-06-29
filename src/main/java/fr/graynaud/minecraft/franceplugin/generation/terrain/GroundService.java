@@ -1,4 +1,4 @@
-package fr.graynaud.minecraft.franceplugin.generation;
+package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -12,31 +12,41 @@ import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class RoadsService extends CachedGenerationService<Color[][], Color> {
+public class GroundService extends CachedGenerationService<Color[][], Color> {
 
-    public static final Color ROAD_COLOR = new Color(1, 1, 1);
+    public static final Color GRAVEL_COLOR = Color.GRAY;
 
-    public static final Color PATH_COLOR = new Color(88, 41, 0);
+    public static final Color ROCHER_COLOR = Color.DARK_GRAY;
 
-    public static final Color TRAIN_COLOR = Color.LIGHT_GRAY;
+    public static final Color SAND_COLOR = Color.YELLOW;
+
+    public static final Color CEMETERY_COLOR = Color.MAGENTA;
+
+    public static final Color PINE_TREE_COLOR = new Color(0, 100, 0);
+
+    public static final Color MANGROVE_TREE_COLOR = new Color(0, 50, 0);
+
+    public static final Color SUGAR_COLOR = new Color(0, 150, 0);
+
+    public static final Color BUSH_COLOR = new Color(0, 200, 0);
 
     private static final Map<Integer, Color> COLOR_MAP = new ConcurrentHashMap<>();
 
-    private static RoadsService INSTANCE;
+    private static GroundService INSTANCE;
 
-    public static RoadsService getInstance() {
+    public static GroundService getInstance() {
         if (INSTANCE == null) {
-            INSTANCE = new RoadsService();
+            INSTANCE = new GroundService();
         }
 
         return INSTANCE;
     }
 
-    private RoadsService() {
-        super("roads", Color.BLACK, RoadsService::getRoad);
+    private GroundService() {
+        super("ground", Color.BLACK, GroundService::getGround);
     }
 
-    private static Color getRoad(Color[][] data, Pair<Integer, Integer> region, BlockPos pos) {
+    private static Color getGround(Color[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {
         int minX = ChunkPos.minFromRegion(region.getKey(), region.getValue()).getMinBlockX();
         int maxZ = ChunkPos.maxFromRegion(region.getKey() + 1, region.getValue() + 1).getMaxBlockZ();
 
@@ -44,7 +54,7 @@ public class RoadsService extends CachedGenerationService<Color[][], Color> {
             return Color.BLACK;
         }
 
-        return data[maxZ - pos.getZ()][pos.getX() - minX];
+        return data[maxZ - pos.getValue()][pos.getKey() - minX];
     }
 
     @Override

@@ -9,6 +9,8 @@ import joptsimple.OptionParser;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import org.apache.commons.io.FileUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.Listener;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.Plugin;
@@ -61,6 +63,21 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             if (!Files.exists(dimentionPath)) {
                 FileUtils.forceMkdirParent(dimentionPath.toFile());
                 Files.copy(getResource("datapack/overworld.json"), dimentionPath);
+            }
+
+            Path bukkitYml = getServer().getWorldContainer().toPath().resolve("bukkit.yml");
+
+            if (Files.exists(bukkitYml)) {
+                YamlConfiguration bukkitConfig = YamlConfiguration.loadConfiguration(bukkitYml.toFile());
+                Object worlds = bukkitConfig.get("worlds");
+
+                if (worlds == null) {
+                    ConfigurationSection worldsSection = bukkitConfig.createSection("worlds");
+                    ConfigurationSection worldSection = worldsSection.createSection(serverProperties.levelName);
+                    worldSection.set("generator", FrancePlugin.class.getSimpleName());
+                    bukkitConfig.save(bukkitYml.toFile());
+                    RestartCommand.restart();
+                }
             }
 
             Optional<Datapack> datapack = getServer().getDatapackManager().getPacks().stream().filter(d -> "file/FrancePlugin".equals(d.getName())).findFirst();

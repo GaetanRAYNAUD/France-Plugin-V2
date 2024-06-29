@@ -1,4 +1,4 @@
-package fr.graynaud.minecraft.franceplugin.generation;
+package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -8,38 +8,31 @@ import org.apache.hc.core5.http.ClassicHttpResponse;
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class GroundService extends CachedGenerationService<Color[][], Color> {
+public class BuildingsService extends CachedGenerationService<Color[][], Color> {
 
-    public static final Color GRAVEL_COLOR = Color.GRAY;
-
-    public static final Color ROCHER_COLOR = Color.DARK_GRAY;
-
-    public static final Color SAND_COLOR = Color.YELLOW;
-
-    public static final Color CEMETERY_COLOR = Color.MAGENTA;
+    public static final Color BUILDING_COLOR = Color.ORANGE;
 
     private static final Map<Integer, Color> COLOR_MAP = new ConcurrentHashMap<>();
 
-    private static GroundService INSTANCE;
+    private static BuildingsService INSTANCE;
 
-    public static GroundService getInstance() {
+    public static BuildingsService getInstance() {
         if (INSTANCE == null) {
-            INSTANCE = new GroundService();
+            INSTANCE = new BuildingsService();
         }
 
         return INSTANCE;
     }
 
-    private GroundService() {
-        super("ground", Color.BLACK, GroundService::getGround);
+    private BuildingsService() {
+        super("buildings", Color.BLACK, BuildingsService::getBuilding);
     }
 
-    private static Color getGround(Color[][] data, Pair<Integer, Integer> region, BlockPos pos) {
+    private static Color getBuilding(Color[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {
         int minX = ChunkPos.minFromRegion(region.getKey(), region.getValue()).getMinBlockX();
         int maxZ = ChunkPos.maxFromRegion(region.getKey() + 1, region.getValue() + 1).getMaxBlockZ();
 
@@ -47,7 +40,7 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
             return Color.BLACK;
         }
 
-        return data[maxZ - pos.getZ()][pos.getX() - minX];
+        return data[maxZ - pos.getValue()][pos.getKey() - minX];
     }
 
     @Override

@@ -1,4 +1,4 @@
-package fr.graynaud.minecraft.franceplugin.generation;
+package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -12,27 +12,29 @@ import java.io.InputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class BuildingsService extends CachedGenerationService<Color[][], Color> {
+public class TrainsService extends CachedGenerationService<Color[][], Color> {
 
-    public static final Color BUILDING_COLOR = Color.ORANGE;
+    public static final Color TRAIN_LINE_COLOR = Color.GRAY;
+
+    public static final Color TRAIN_TRACK_COLOR = Color.LIGHT_GRAY;
 
     private static final Map<Integer, Color> COLOR_MAP = new ConcurrentHashMap<>();
 
-    private static BuildingsService INSTANCE;
+    private static TrainsService INSTANCE;
 
-    public static BuildingsService getInstance() {
+    public static TrainsService getInstance() {
         if (INSTANCE == null) {
-            INSTANCE = new BuildingsService();
+            INSTANCE = new TrainsService();
         }
 
         return INSTANCE;
     }
 
-    private BuildingsService() {
-        super("buildings", Color.BLACK, BuildingsService::getBuilding);
+    private TrainsService() {
+        super("trains", Color.BLACK, TrainsService::getTrain);
     }
 
-    private static Color getBuilding(Color[][] data, Pair<Integer, Integer> region, BlockPos pos) {
+    private static Color getTrain(Color[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {
         int minX = ChunkPos.minFromRegion(region.getKey(), region.getValue()).getMinBlockX();
         int maxZ = ChunkPos.maxFromRegion(region.getKey() + 1, region.getValue() + 1).getMaxBlockZ();
 
@@ -40,7 +42,7 @@ public class BuildingsService extends CachedGenerationService<Color[][], Color> 
             return Color.BLACK;
         }
 
-        return data[maxZ - pos.getZ()][pos.getX() - minX];
+        return data[maxZ - pos.getValue()][pos.getKey() - minX];
     }
 
     @Override

@@ -1,4 +1,4 @@
-package fr.graynaud.minecraft.franceplugin.generation;
+package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -6,6 +6,7 @@ import com.google.common.cache.LoadingCache;
 import com.mojang.logging.LogUtils;
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import org.apache.commons.lang3.function.TriFunction;
 import org.apache.commons.lang3.tuple.Pair;
@@ -13,6 +14,7 @@ import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.bukkit.Location;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -42,9 +44,9 @@ public abstract class CachedGenerationService<C, D> {
 
     protected final D defaultValue;
 
-    protected final TriFunction<C, Pair<Integer, Integer>, BlockPos, D> mapper;
+    protected final TriFunction<C, Pair<Integer, Integer>, Pair<Integer, Integer>, D> mapper;
 
-    protected CachedGenerationService(String path, D defaultValue, TriFunction<C, Pair<Integer, Integer>, BlockPos, D> mapper) {
+    protected CachedGenerationService(String path, D defaultValue, TriFunction<C, Pair<Integer, Integer>, Pair<Integer, Integer>, D> mapper) {
         this.path = path;
         this.defaultValue = defaultValue;
         this.mapper = mapper;
@@ -53,19 +55,26 @@ public abstract class CachedGenerationService<C, D> {
     protected abstract C handleResponse(ClassicHttpResponse response);
 
     public D getData(BlockPos pos) {
-        ChunkPos chunkPos = new ChunkPos(pos);
-        int x = chunkPos.getRegionX();
-        x = x % 2 == 0 ? x : x - 1;
-        int z = chunkPos.getRegionZ();
-        z = z % 2 == 0 ? z : z - 1;
-        Pair<Integer, Integer> region = Pair.of(x, z);
+        return getData(new ChunkPos(pos), pos.getX(), pos.getZ());
+    }
+
+    public D getData(Location pos) {
+        return getData(new ChunkPos(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())), pos.getBlockX(), pos.getBlockZ());
+    }
+
+    public D getData(ChunkPos chunkPos, int x, int z) {
+        int regionX = chunkPos.getRegionX();
+        regionX = regionX % 2 == 0 ? regionX : regionX - 1;
+        int regionZ = chunkPos.getRegionZ();
+        regionZ = regionZ % 2 == 0 ? regionZ : regionZ - 1;
+        Pair<Integer, Integer> region = Pair.of(regionX, regionZ);
 
         if (!Lambert93Utils.isRegionValid(region)) {
             return this.defaultValue;
         }
 
         try {
-            return this.mapper.apply(this.cache.get(region), region, pos);
+            return this.mapper.apply(this.cache.get(region), region, Pair.of(x, z));
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
             return defaultValue;
