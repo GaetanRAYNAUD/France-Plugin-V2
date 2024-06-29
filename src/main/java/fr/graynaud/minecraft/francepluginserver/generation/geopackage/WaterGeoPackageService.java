@@ -43,7 +43,7 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     private static final IgnElevationService ELEVATION_SERVICE = IgnElevationService.getInstance();
 
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(new NamedVirtualThreadFactory("water"));
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, new NamedVirtualThreadFactory("water"));
 
     private static WaterGeoPackageService INSTANCE;
 

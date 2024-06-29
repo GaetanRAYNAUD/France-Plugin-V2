@@ -10,6 +10,7 @@ import mil.nga.geopackage.features.index.FeatureIndexManager;
 import mil.nga.geopackage.features.index.FeatureIndexResults;
 import mil.nga.geopackage.features.index.FeatureIndexType;
 import mil.nga.geopackage.features.user.FeatureDao;
+import mil.nga.geopackage.features.user.FeatureRow;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 
 import java.awt.Color;
@@ -50,6 +51,6 @@ public class VegetationGeoPackageService implements GeoPackageService {
 
     @Override
     public FeatureIndexResults search(BoundingBox boundingBox) {
-        return this.indexer.query(true, boundingBox);
+        return this.indexer.query(new String[]{"nature", "geometrie"}, boundingBox);
     }
 }

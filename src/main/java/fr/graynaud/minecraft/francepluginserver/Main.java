@@ -14,11 +14,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.function.Function;
 
 public class Main {
 
-    private static final Logger log = LoggerFactory.getLogger(Main.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
 
     private static final BoundingBox FULL_BOUNDING_BOX = new BoundingBox(99_000, 1_250_000, 6_000_000, 7_110_000);
 
@@ -54,11 +56,12 @@ public class Main {
         registerLayer(app, "ground", GENERATION_MANAGER::ground);
         registerLayer(app, "roads", GENERATION_MANAGER::roads);
         registerLayer(app, "buildings", GENERATION_MANAGER::buildings);
+        registerLayer(app, "trains", GENERATION_MANAGER::trains);
         registerLayer(app, "elevation", ELEVATION_SERVICE::paint);
 
         app.exception(Exception.class, (exception, ctx) -> {
             ctx.status(500);
-            log.error(exception.getMessage(), exception);
+            LOGGER.error(exception.getMessage(), exception);
         });
 
         Runtime.getRuntime().addShutdownHook(new Thread(app::stop));
@@ -69,6 +72,7 @@ public class Main {
     private static void registerLayer(Javalin app, String path, Function<BoundingBox, Path> consumer) throws IOException {
         Files.createDirectories(cachePath.resolve(path));
         app.get(path, ctx -> {
+            Instant start = Instant.now();
             int latMin = ctx.queryParamAsClass("latMin", int.class).get();
             int latMax = ctx.queryParamAsClass("latMax", int.class).check(aDouble -> aDouble > latMin, "lat max must be greater than lat min").get();
             int lonMin = ctx.queryParamAsClass("lonMin", int.class).get();
@@ -83,6 +87,7 @@ public class Main {
             Path cacheFile = consumer.apply(boundingBox);
             ctx.contentType(ContentType.IMAGE_PNG);
             copy(cacheFile, ctx.res().getOutputStream());
+            LOGGER.info("Response time {} ({}): {}ms", path, cacheFile.getFileName().toString(), Duration.between(start, Instant.now()).toMillis());
         });
     }
 

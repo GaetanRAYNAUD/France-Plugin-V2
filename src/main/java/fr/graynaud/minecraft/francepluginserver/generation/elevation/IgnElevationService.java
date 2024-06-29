@@ -9,9 +9,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPa
 import io.javalin.util.NamedVirtualThreadFactory;
 import kotlin.Pair;
 import mil.nga.geopackage.BoundingBox;
-import mil.nga.geopackage.features.user.FeatureRow;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
-import mil.nga.sf.LineString;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
@@ -21,17 +19,15 @@ import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.Path2D;
-import java.awt.geom.PathIterator;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferFloat;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,8 +36,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.stream.StreamSupport;
+import java.util.stream.IntStream;
 
 public class IgnElevationService {
 
@@ -62,7 +57,13 @@ public class IgnElevationService {
 
     private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(new NamedVirtualThreadFactory("elevation"));
 
+    private static final int FILTER_SIZE = 2;
+
+    private static final int NB_FILTER = (int) Math.pow(2 * FILTER_SIZE + 1, 2);
+
     private final Path cache;
+
+    private final Path rawCache;
 
     public static IgnElevationService getInstance() {
         if (INSTANCE == null) {
@@ -80,43 +81,52 @@ public class IgnElevationService {
 
     private IgnElevationService() {
         this.cache = Main.getCachePath().resolve("elevation");
+        this.rawCache = Main.getCachePath().resolve("elevation_raw");
+        try {
+            Files.createDirectories(this.rawCache);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     public Path paint(BoundingBox boundingBox) {
         Path cacheFile = this.cache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
 
         if (!Files.exists(cacheFile)) {
-            int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
-            int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
+            int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
+            int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
+
+            Path rawCacheFile = this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".tif");
 
             try {
-                float[][] d = HTTP_CLIENT.execute(new HttpGet(
-                        ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - 0.5) + "," + (boundingBox.getMinLatitude() - 0.5)
-                        + "," + (boundingBox.getMaxLongitude() + 0.5) + "," + (boundingBox.getMaxLatitude() + 0.5)), response -> {
-                    float[] elevations;
-                    try (InputStream inputStream = response.getEntity().getContent()) {
-                        elevations = ((DataBufferFloat) ImageIO.read(inputStream).getRaster().getDataBuffer()).getData();
-                    }
-
-                    float[][] data = new float[width][height];
-
-                    for (int y = 0; y < height; y++) {
-                        for (int x = 0; x < width; x++) {
-                            data[y][x] = (float) (Math.round(elevations[y * width + x] * 2) / 2.0);
+                if (!Files.exists(rawCacheFile)) {
+                    HTTP_CLIENT.execute(new HttpGet(
+                            ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE - 0.5) + "," +
+                            (boundingBox.getMinLatitude() - FILTER_SIZE - 0.5) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE + 0.5) + "," +
+                            (boundingBox.getMaxLatitude() + FILTER_SIZE + 0.5)), response -> {
+                        try (OutputStream outputStream = Files.newOutputStream(rawCacheFile)) {
+                            response.getEntity().writeTo(outputStream);
                         }
-                    }
+                        return null;
+                    });
+                }
 
-                    return data;
-                });
+                float[] rawData;
+                try (InputStream inputStream = Files.newInputStream(rawCacheFile)) {
+                    rawData = ((DataBufferFloat) ImageIO.read(inputStream).getRaster().getDataBuffer()).getData();
+                }
 
-                FeatureTileGraphics buildingsGraphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                       (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
+                float[][] data = new float[height][width];
+
+                for (int y = 0; y < height; y++) {
+                    System.arraycopy(rawData, y * width, data[y], 0, width);
+                }
+
+                FeatureTileGraphics buildingsGraphics = new FeatureTileGraphics(width, height);
                 GeopackageUtils.drawImage(boundingBox, BUILDING_SERVICE.search(boundingBox), buildingsGraphics,
                                           featureRow -> new Paint(new Color((int) featureRow.getId()), 0));
                 BufferedImage buildingsImage = Optional.ofNullable(buildingsGraphics.createImage())
-                                                       .orElseGet(() -> new BufferedImage((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                                          (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()),
-                                                                                          BufferedImage.TYPE_INT_ARGB));
+                                                       .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
 
                 Map<Integer, List<Pair<Integer, Integer>>> points = new HashMap<>();
                 for (int y = 0; y < height; y++) {
@@ -131,102 +141,81 @@ public class IgnElevationService {
                 }
 
                 for (Map.Entry<Integer, List<Pair<Integer, Integer>>> entry : points.entrySet()) {
-                    int average = (int) Math.round(entry.getValue().stream().mapToDouble(point -> d[point.getSecond()][point.getFirst()]).sum() /
+                    int average = (int) Math.round(entry.getValue().stream().mapToDouble(point -> data[point.getSecond()][point.getFirst()]).sum() /
                                          entry.getValue().size()); //cast to int to align buildings with floor
                     for (Pair<Integer, Integer> point : entry.getValue()) {
-                        d[point.getSecond()][point.getFirst()] = average;
+                        data[point.getSecond()][point.getFirst()] = average;
                     }
                 }
 
-                FeatureTileGraphics waterGraphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                            (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
+                FeatureTileGraphics waterGraphics = new FeatureTileGraphics(width, height);
                 GeopackageUtils.drawImage(boundingBox, WATER_SERVICE.search(boundingBox), waterGraphics, Paint.BLUE);
                 BufferedImage waterImage = Optional.ofNullable(waterGraphics.createImage())
-                                                   .orElseGet(() -> new BufferedImage((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                                      (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()),
-                                                                                      BufferedImage.TYPE_INT_ARGB));
-
-                Map<Integer, List<Float>> trainsLines = new HashMap<>();
-                FeatureTileGraphics trainGraphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                            (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
-
-                List<FeatureRow> trainRows = StreamSupport.stream(TRAIN_SERVICE.search(boundingBox).spliterator(), false).toList();
-
-                for (FeatureRow row : trainRows) {
-                    PathIterator iterator = GeopackageUtils.getPath(boundingBox, (LineString) row.getGeometry().getGeometry()).getPathIterator(null, 10);
-
-                    double[] point = new double[2];
-                    iterator.currentSegment(point);
-                    iterator.next();
-
-                    while (!iterator.isDone()) {
-                        Path2D.Double path = new Path2D.Double();
-                        path.moveTo(point[0], point[1]);
-                        iterator.currentSegment(point);
-                        iterator.next();
-                        path.lineTo(point[0], point[1]);
-
-                        Color color;
-
-                        do {
-                            color = new Color(RANDOM.nextInt(255), RANDOM.nextInt(255), RANDOM.nextInt(255));
-                        } while (trainsLines.containsKey(color.getRGB()));
-
-                        trainsLines.put(color.getRGB(), new ArrayList<>());
-                        GeopackageUtils.drawLine(trainGraphics, path,
-                                                 new Paint(color, Optional.ofNullable((Integer) row.getValue("nombre_de_voies")).orElse(1) * 2), width, height,
-                                                 true);
-                    }
-                }
-
-                BufferedImage trainImage = Optional.ofNullable(trainGraphics.createImage())
-                                                   .orElseGet(() -> new BufferedImage((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
-                                                                                      (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()),
-                                                                                      BufferedImage.TYPE_INT_ARGB));
-                DataBuffer trainDataBuffer = trainImage.getRaster().getDataBuffer();
-
-                Future<Map<Integer, List<Float>>> firstHalf = EXECUTOR.submit(
-                        () -> getElevationMap(0, width / 2, width, height, trainDataBuffer, d, trainsLines.keySet()));
-                Future<Map<Integer, List<Float>>> secondHalf = EXECUTOR.submit(
-                        () -> getElevationMap(width / 2, width, width, height, trainDataBuffer, d, trainsLines.keySet()));
-
-                try {
-                    trainsLines.putAll(firstHalf.get());
-                    for (Map.Entry<Integer, List<Float>> entry : secondHalf.get().entrySet()) {
-                        trainsLines.get(entry.getKey()).addAll(entry.getValue());
-                        Collections.sort(trainsLines.get(entry.getKey()));
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-
-                Map<Integer, Integer> leveledTrains = new HashMap<>(trainsLines.size());
-                trainsLines.forEach(
-                        (color, elevations) -> leveledTrains.put(color,
-                                                                 (int) Math.round(elevations.stream().mapToDouble(Float::doubleValue).average().orElse(0d))));
-
-                BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-                ((Graphics2D) image.getGraphics()).setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+                                                   .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
 
                 for (int y = 0; y < height; y++) {
                     for (int x = 0; x < width; x++) {
-                        double i = d[y][x];
+                        double i = data[y][x];
 
                         if (waterImage.getRGB(x, y) != 0) { //Force round elevation for water
-                            i = (int) i;
-                        } else {
-                            int color = trainImage.getRGB(x, y);
-                            if (color != 0 && leveledTrains.containsKey(color)) {
-                                i = leveledTrains.get(color);
+                            data[y][x] = (int) i;
+                        }
+                    }
+                }
+
+                //Smoothing
+                double[][] smoothed = new double[height][width];
+                IntStream.range(FILTER_SIZE, height - FILTER_SIZE).parallel().forEach(y -> {
+                    for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
+                        double mean;
+                        double sum = 0;
+                        double sd = 0;
+
+                        for (int a = y - FILTER_SIZE; a <= y + FILTER_SIZE; a++) {
+                            for (int b = x - FILTER_SIZE; b <= x + FILTER_SIZE; b++) {
+                                sum += data[a][b];
                             }
                         }
+
+                        mean = sum / NB_FILTER;
+
+                        for (int a = y - FILTER_SIZE; a <= y + FILTER_SIZE; a++) {
+                            for (int b = x - FILTER_SIZE; b <= x + FILTER_SIZE; b++) {
+                                sd += Math.pow((data[a][b] - mean), 2);
+                            }
+                        }
+
+                        sd /= NB_FILTER;
+                        sd = Math.sqrt(sd);
+
+                        double ci = sd / mean;
+
+                        if (ci <= 1) {
+                            smoothed[y][x] = mean;
+                        } else if (ci >= Math.sqrt(3)) {
+                            smoothed[y][x] = data[y][x];
+                        } else {
+                            double k = Math.exp(-(ci - 1) / (Math.sqrt(3) - ci));
+                            smoothed[y][x] = mean * k + data[y][x] * (1 - k);
+                        }
+
+                        smoothed[y][x] = Math.round(smoothed[y][x]);
+                    }
+                });
+
+                BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
+                ((Graphics2D) image.getGraphics()).setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+
+                for (int y = FILTER_SIZE; y < height - FILTER_SIZE; y++) {
+                    for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
+                        double i = smoothed[y][x];
 
                         i = (int) (i * 10);
 
                         if (i >= 0) {
-                            image.setRGB(x, y, (int) i);
+                            image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) i);
                         } else {
-                            image.setRGB(x, y, (int) (-i + 1_000_000));
+                            image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) (-i + 1_000_000));
                         }
                     }
                 }
@@ -244,9 +233,9 @@ public class IgnElevationService {
         return cacheFile;
     }
 
-    private Map<Integer, List<Float>> getElevationMap(int minX, int maxX, int width, int height, DataBuffer trainBuffer, float[][] elevation,
+    private Map<Integer, List<Double>> getElevationMap(int minX, int maxX, int width, int height, DataBuffer trainBuffer, double[][] elevation,
                                                       Set<Integer> trainsLines) {
-        Map<Integer, List<Float>> map = new HashMap<>();
+        Map<Integer, List<Double>> map = new HashMap<>();
         for (Integer i : trainsLines) {
             map.put(i, new ArrayList<>(height));
         }

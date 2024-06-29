@@ -27,11 +27,11 @@ public class GeopackageUtils {
 
     private static final Logger log = LoggerFactory.getLogger(GeopackageUtils.class);
 
-    public static void drawImage(BoundingBox boundingBox, FeatureIndexResults resultSet, FeatureTileGraphics graphics, Paint paint) {
+    public static void drawImage(BoundingBox boundingBox, Iterable<FeatureRow> resultSet, FeatureTileGraphics graphics, Paint paint) {
         drawImage(boundingBox, resultSet, graphics, featureRow -> paint);
     }
 
-    public static void drawImage(BoundingBox boundingBox, FeatureIndexResults resultSet, FeatureTileGraphics graphics,
+    public static void drawImage(BoundingBox boundingBox, Iterable<FeatureRow> resultSet, FeatureTileGraphics graphics,
                                  Function<FeatureRow, Paint> paintFunction) {
         for (FeatureRow featureRow : resultSet) {
             drawFeature(boundingBox, graphics, featureRow, paintFunction.apply(featureRow));

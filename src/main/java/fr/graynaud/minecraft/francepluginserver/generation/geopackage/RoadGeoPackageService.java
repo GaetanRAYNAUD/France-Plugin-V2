@@ -61,7 +61,7 @@ public class RoadGeoPackageService implements GeoPackageService {
 
     @Override
     public FeatureIndexResults search(BoundingBox boundingBox) {
-        return this.indexer.query(boundingBox);
+        return this.indexer.query(boundingBox, "position_par_rapport_au_sol == 0");
     }
 
     private Paint paintMapper(FeatureRow row) {

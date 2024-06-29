@@ -41,6 +41,8 @@ public class GenerationManager {
 
     private final Path roadsCache;
 
+    private final Path trainsCache;
+
     private final Path buildingsCache;
 
     public static GenerationManager getInstance() {
@@ -55,6 +57,7 @@ public class GenerationManager {
         this.groundCache = Main.getCachePath().resolve("ground");
         this.roadsCache = Main.getCachePath().resolve("roads");
         this.buildingsCache = Main.getCachePath().resolve("buildings");
+        this.trainsCache = Main.getCachePath().resolve("trains");
     }
 
     public Path ground(BoundingBox boundingBox) {
@@ -73,7 +76,14 @@ public class GenerationManager {
     }
 
     private void roads(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-//        ROAD_SERVICE.paint(boundingBox, graphics);
+        ROAD_SERVICE.paint(boundingBox, graphics);
+    }
+
+    public Path trains(BoundingBox boundingBox) {
+        return generate(boundingBox, this::trains, this.trainsCache);
+    }
+
+    private void trains(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         TRAIN_SERVICE.paint(boundingBox, graphics);
     }
 
