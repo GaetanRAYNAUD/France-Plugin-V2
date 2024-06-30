@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.franceplugin;
 
+import fr.graynaud.minecraft.franceplugin.common.commands.TpAddrCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import io.papermc.paper.datapack.Datapack;
@@ -90,6 +91,9 @@ public class FrancePlugin extends JavaPlugin implements Listener {
         }
 
         LifecycleEventManager<Plugin> manager = getLifecycleManager();
-        manager.registerEventHandler(LifecycleEvents.COMMANDS, event -> TpLocCommand.register(event.registrar()));
+        manager.registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            TpLocCommand.register(event.registrar());
+            TpAddrCommand.register(event.registrar());
+        });
     }
 }
