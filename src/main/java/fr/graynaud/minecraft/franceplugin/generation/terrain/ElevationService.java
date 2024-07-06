@@ -59,6 +59,7 @@ public class ElevationService extends CachedGenerationService<float[][], Float> 
 
                     if (elevation > 1_000_000) {
                         elevation -= 1_000_000;
+                        elevation = -elevation;
                     }
 
                     data[IMAGE_SIZE - y - 1][x] = elevation / 10f;

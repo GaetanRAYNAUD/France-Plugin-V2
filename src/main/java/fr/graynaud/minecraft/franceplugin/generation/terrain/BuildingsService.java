@@ -1,6 +1,5 @@
 package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.hc.core5.http.ClassicHttpResponse;
@@ -13,8 +12,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class BuildingsService extends CachedGenerationService<Color[][], Color> {
-
-    public static final Color BUILDING_COLOR = Color.ORANGE;
 
     private static final Map<Integer, Color> COLOR_MAP = new ConcurrentHashMap<>();
 
