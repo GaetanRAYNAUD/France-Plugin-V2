@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver;
 
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
+import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
 import io.javalin.Javalin;
 import io.javalin.http.ContentType;
 import io.javalin.util.ConcurrencyUtil;
@@ -27,6 +28,8 @@ public class Main {
     private static final GenerationManager GENERATION_MANAGER = GenerationManager.getInstance();
 
     private static final IgnElevationService ELEVATION_SERVICE = IgnElevationService.getInstance();
+
+    private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
 
     private static Path dataPath = Path.of(System.getenv("DATA_PATH"));
 
@@ -56,7 +59,7 @@ public class Main {
         registerLayer(app, "ground", GENERATION_MANAGER::ground);
         registerLayer(app, "roads", GENERATION_MANAGER::roads);
         registerLayer(app, "buildings", GENERATION_MANAGER::buildings);
-        registerLayer(app, "trains", GENERATION_MANAGER::trains);
+        registerLayer(app, "trains", TRAIN_SERVICE::paint);
         registerLayer(app, "elevation", ELEVATION_SERVICE::paint);
 
         app.exception(Exception.class, (exception, ctx) -> {

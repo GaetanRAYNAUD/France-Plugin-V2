@@ -79,15 +79,6 @@ public class GeopackageUtils {
         }
     }
 
-    public static Area getArea(MultiPolygon multiPolygon, BoundingBox boundingBox) {
-        Area area = new Area();
-        for (Polygon polygon : multiPolygon.getSurfaces()) {
-            area.add(getArea(boundingBox, polygon));
-        }
-
-        return area;
-    }
-
     public static synchronized void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint paint) {
         Area area = getArea(boundingBox, polygon);
 
@@ -99,6 +90,23 @@ public class GeopackageUtils {
         polygonGraphics.fill(area);
 
         if (polygonGraphics.hit(new Rectangle(width, height), area, true)) {
+            polygonGraphics.draw(area);
+        }
+    }
+
+    public static synchronized void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint fillPaint, Paint strokePaint) {
+        Area area = getArea(boundingBox, polygon);
+
+        Graphics2D polygonGraphics = graphics.getPolygonGraphics();
+
+        polygonGraphics.setColor(fillPaint.getColor());
+        polygonGraphics.setStroke(fillPaint.getStroke());
+        polygonGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        polygonGraphics.fill(area);
+
+        if (polygonGraphics.hit(new Rectangle(width, height), area, true)) {
+            polygonGraphics.setColor(strokePaint.getColor());
+            polygonGraphics.setStroke(strokePaint.getStroke());
             polygonGraphics.draw(area);
         }
     }

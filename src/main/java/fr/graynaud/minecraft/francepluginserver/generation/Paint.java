@@ -19,8 +19,12 @@ public class Paint {
     }
 
     public Paint(Color color, float strokeWidth) {
+        this(color, strokeWidth, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL);
+    }
+
+    public Paint(Color color, float strokeWidth, int cap, int join) {
         this.color = color;
-        this.stroke = new BasicStroke(strokeWidth, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL);
+        this.stroke = new BasicStroke(strokeWidth, cap, join);
     }
 
     public Color getColor() {

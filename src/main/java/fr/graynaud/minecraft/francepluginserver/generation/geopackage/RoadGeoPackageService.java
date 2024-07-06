@@ -13,6 +13,7 @@ import mil.nga.geopackage.features.index.FeatureIndexType;
 import mil.nga.geopackage.features.user.FeatureDao;
 import mil.nga.geopackage.features.user.FeatureRow;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
+import mil.nga.sf.Geometry;
 
 import java.awt.Color;
 import java.util.HashMap;

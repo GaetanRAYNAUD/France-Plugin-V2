@@ -4,9 +4,7 @@ import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BuildingGeoPackageService;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
-import io.javalin.util.NamedVirtualThreadFactory;
 import kotlin.Pair;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
@@ -20,7 +18,6 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferFloat;
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,9 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
-import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 
 public class IgnElevationService {
@@ -52,10 +46,6 @@ public class IgnElevationService {
     private static final BuildingGeoPackageService BUILDING_SERVICE = BuildingGeoPackageService.getInstance();
 
     private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
-
-    private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
-
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(new NamedVirtualThreadFactory("elevation"));
 
     private static final int FILTER_SIZE = 2;
 
@@ -204,7 +194,6 @@ public class IgnElevationService {
                 });
 
                 BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
-                ((Graphics2D) image.getGraphics()).setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
                 for (int y = FILTER_SIZE; y < height - FILTER_SIZE; y++) {
                     for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
@@ -231,25 +220,5 @@ public class IgnElevationService {
         }
 
         return cacheFile;
-    }
-
-    private Map<Integer, List<Double>> getElevationMap(int minX, int maxX, int width, int height, DataBuffer trainBuffer, double[][] elevation,
-                                                      Set<Integer> trainsLines) {
-        Map<Integer, List<Double>> map = new HashMap<>();
-        for (Integer i : trainsLines) {
-            map.put(i, new ArrayList<>(height));
-        }
-
-        for (int x = minX; x < maxX; x++) {
-            for (int y = 0; y < height; y++) {
-                int color = trainBuffer.getElem(y * width + x);
-
-                if (trainsLines.contains(color)) {
-                    map.get(color).add(elevation[y][x]);
-                }
-            }
-        }
-
-        return map;
     }
 }

@@ -12,6 +12,7 @@ import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 
 import javax.imageio.ImageIO;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -84,7 +85,7 @@ public class GenerationManager {
     }
 
     private void trains(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        TRAIN_SERVICE.paint(boundingBox, graphics);
+        TRAIN_SERVICE.paint(boundingBox);
     }
 
     public Path buildings(BoundingBox boundingBox) {
@@ -107,6 +108,8 @@ public class GenerationManager {
                                           .orElseGet(() -> new BufferedImage((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
                                                                              (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()),
                                                                              BufferedImage.TYPE_INT_ARGB));
+
+            graphics.dispose();
 
             try {
                 ImageIO.write(image, "png", cacheFile.toFile());

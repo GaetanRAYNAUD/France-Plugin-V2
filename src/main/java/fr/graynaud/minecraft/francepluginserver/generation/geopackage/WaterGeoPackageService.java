@@ -13,17 +13,23 @@ import mil.nga.geopackage.features.index.FeatureIndexResults;
 import mil.nga.geopackage.features.index.FeatureIndexType;
 import mil.nga.geopackage.features.user.FeatureDao;
 import mil.nga.geopackage.features.user.FeatureRow;
+import mil.nga.geopackage.geom.GeoPackageGeometryData;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
+import mil.nga.sf.Geometry;
+import mil.nga.sf.LineString;
+import mil.nga.sf.MultiPolygon;
+import mil.nga.sf.Point;
+import mil.nga.sf.Polygon;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,8 +38,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.stream.StreamSupport;
 
 public class WaterGeoPackageService implements GeoPackageService {
 
@@ -42,8 +46,6 @@ public class WaterGeoPackageService implements GeoPackageService {
     private static final Random RANDOM = new Random();
 
     private static final IgnElevationService ELEVATION_SERVICE = IgnElevationService.getInstance();
-
-    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, new NamedVirtualThreadFactory("water"));
 
     private static WaterGeoPackageService INSTANCE;
 
@@ -63,6 +65,10 @@ public class WaterGeoPackageService implements GeoPackageService {
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
         this.indexer.index(FeatureIndexType.RTREE);
+
+        FeatureRow row = featureDao.query("fid = 132984").getRow();
+        Geometry geometry = row.getGeometry().getGeometry();
+        row.getId();
     }
 
     @Override
@@ -70,58 +76,54 @@ public class WaterGeoPackageService implements GeoPackageService {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
 
-        BufferedImage image;
+        DataBuffer elevationBuffer;
         try {
-            image = ImageIO.read(ELEVATION_SERVICE.paint(boundingBox).toFile());
+            BufferedImage image = ImageIO.read(ELEVATION_SERVICE.paint(boundingBox).toFile());
+            BufferedImage elevationImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            Graphics2D elevationGraphics = elevationImage.createGraphics();
+            elevationGraphics.drawImage(image, 0, 0, width, height, null);
+            elevationGraphics.dispose();
+            elevationBuffer = elevationImage.getRaster().getDataBuffer();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
 
-        BufferedImage elevationImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D elevationGraphics = elevationImage.createGraphics();
-        elevationGraphics.drawImage(image, 0, 0, width, height, null);
-        elevationGraphics.dispose();
-
-        DataBuffer elevationBuffer = elevationImage.getRaster().getDataBuffer();
-
-        List<FeatureRow> rows = StreamSupport.stream(search(boundingBox).spliterator(), false).toList();
+        Map<Integer, Integer> leveledBorders = new HashMap<>();
+        Rectangle rectangle = new Rectangle((int) boundingBox.getMinLongitude(), (int) boundingBox.getMinLatitude(), width, height);
 
         FeatureTileGraphics surfaceGraphics = new FeatureTileGraphics(width, height);
-        Map<Integer, List<Integer>> borders = new HashMap<>();
 
-        for (FeatureRow row : rows) {
-            Color color = new Color(RANDOM.nextInt(255), RANDOM.nextInt(255), RANDOM.nextInt(255));
-            borders.put(color.getRGB(), new ArrayList<>());
-            GeopackageUtils.drawFeature(boundingBox, surfaceGraphics, row, new Paint(color));
+        for (FeatureRow row : search(boundingBox)) {
+            GeoPackageGeometryData geometryData = row.getGeometry();
+            if (geometryData != null) {
+                if (geometryData.getGeometry() instanceof MultiPolygon multiPolygon) {
+                    for (Polygon polygon : multiPolygon.getPolygons()) {
+                        Color color = new Color(RANDOM.nextInt(255), RANDOM.nextInt(255), RANDOM.nextInt(255));
+                        GeopackageUtils.drawFeature(boundingBox, surfaceGraphics, row, new Paint(color));
+
+                        List<Double> elevations = new ArrayList<>();
+                        for (LineString ring : polygon.getRings()) {
+                            for (Point point : ring.getPoints()) {
+                                if (rectangle.contains(point.getX(), point.getY())) {
+                                    elevations.add(point.getZ());
+                                }
+                            }
+                        }
+
+                        elevations.sort(null);
+
+                        if (!elevations.isEmpty()) {
+                            leveledBorders.put(color.getRGB(), (int) Math.ceil(elevations.get((int) Math.ceil(95 / 100.0 * elevations.size()) - 1)) * 10);
+                        }
+                    }
+                }
+            }
         }
 
         BufferedImage surfaceImage = Optional.ofNullable(surfaceGraphics.createImage())
                                              .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
         graphics.getPolygonGraphics().setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         DataBuffer surfaceDataBuffer = surfaceImage.getRaster().getDataBuffer();
-
-        Future<Map<Integer, List<Integer>>> firstHalf = EXECUTOR.submit(
-                () -> getMinMap(0, width / 2, width, height, surfaceDataBuffer, elevationBuffer, borders.keySet()));
-        Future<Map<Integer, List<Integer>>> secondHalf = EXECUTOR.submit(
-                () -> getMinMap(width / 2, width, width, height, surfaceDataBuffer, elevationBuffer, borders.keySet()));
-
-        try {
-            borders.putAll(firstHalf.get());
-            for (Map.Entry<Integer, List<Integer>> entry : secondHalf.get().entrySet()) {
-                borders.get(entry.getKey()).addAll(entry.getValue());
-                Collections.sort(borders.get(entry.getKey()));
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
-        Map<Integer, Integer> leveledBorders = new HashMap<>(borders.size());
-
-        for (Map.Entry<Integer, List<Integer>> entry : borders.entrySet()) {
-            if (!entry.getValue().isEmpty()) {
-                leveledBorders.put(entry.getKey(), entry.getValue().get((int) Math.ceil(95 / 100.0 * entry.getValue().size()) - 1));
-            }
-        }
 
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
