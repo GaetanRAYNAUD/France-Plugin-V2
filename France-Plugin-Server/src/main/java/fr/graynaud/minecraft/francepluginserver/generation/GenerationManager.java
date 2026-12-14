@@ -2,8 +2,8 @@ package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.CemeteryGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.RoadGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.VegetationGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
@@ -27,13 +27,13 @@ public class GenerationManager {
 
     private static final VegetationGeoPackageService VEGETATION_SERVICE = VegetationGeoPackageService.getInstance();
 
+    private static final StreamGeoPackageService STREAM_SERVICE = StreamGeoPackageService.getInstance();
+
     private static final RoadGeoPackageService ROAD_SERVICE = RoadGeoPackageService.getInstance();
 
     private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
 
     private static final BeachGeoPackageService BEACH_SERVICE = BeachGeoPackageService.getInstance();
-
-    private static final CemeteryGeoPackageService CEMETERY_SERVICE = CemeteryGeoPackageService.getInstance();
 
     private final Path groundCache;
 
@@ -61,9 +61,9 @@ public class GenerationManager {
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         VEGETATION_SERVICE.paint(boundingBox, graphics);
+        STREAM_SERVICE.paint(boundingBox, graphics); //Before water: rivers keep their computed depth
         WATER_SERVICE.paint(boundingBox, graphics);
         BEACH_SERVICE.paint(boundingBox, graphics);
-        CEMETERY_SERVICE.paint(boundingBox, graphics);
     }
 
     public Path roads(BoundingBox boundingBox) {

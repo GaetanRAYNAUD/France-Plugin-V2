@@ -36,7 +36,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
 
 1. Serveur de génération (`France-Plugin-Server`) — Maven 3.9.16 via `./mvnw`, Javalin 7 :
    - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
-     (liste, lien de téléchargement IGN et choix de l'archive dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
+     (liste, lien de téléchargement IGN, choix de l'archive et allègement par
+     `tools/slim_geopackages.py` dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.

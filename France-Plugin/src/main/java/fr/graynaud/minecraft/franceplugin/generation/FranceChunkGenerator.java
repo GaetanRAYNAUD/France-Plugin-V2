@@ -72,9 +72,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     chunkData.setBlock(x, generateElevation, z, Material.COBBLESTONE);
                 } else if (GroundService.SAND_COLOR.equals(ground)) {
                     chunkData.setBlock(x, generateElevation, z, Material.SAND);
-                } else if (GroundService.CEMETERY_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, generateElevation, z, Material.DIRT_PATH);
-                } else if (ground.getBlue() == 0 && ground.getRed() == 0 && ground.getGreen() > 0) {
+                } else if (ground.getBlue() == 0 && ground.getRed() == 0) { //Vegetation, or no data: BD TOPO has no fields nor meadows
                     chunkData.setBlock(x, generateElevation, z, Material.GRASS_BLOCK);
                 } else {
                     chunkData.setBlock(x, generateElevation, z, Material.STONE);

@@ -9,6 +9,7 @@ import org.bukkit.TreeType;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Bisected.Half;
+import org.bukkit.block.data.type.Leaves;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
@@ -25,7 +26,15 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final Bisected TOP_TALL_GRASS;
 
+    private static final Leaves HEDGE_LEAVES;
+
+    //Poplars only exist with autumn colours in the game
+    private static final TreeType[] POPLARS = {TreeType.YELLOW_POPLAR, TreeType.ORANGE_POPLAR, TreeType.RED_POPLAR};
+
     static {
+        HEDGE_LEAVES = (Leaves) Material.OAK_LEAVES.createBlockData();
+        HEDGE_LEAVES.setPersistent(true); //No log nearby: would decay otherwise
+
         BERRY_BUSH = (Ageable) Material.SWEET_BERRY_BUSH.createBlockData();
         BERRY_BUSH.setAge(BERRY_BUSH.getMaximumAge());
 
@@ -77,6 +86,22 @@ public class FranceBlockPopulator extends BlockPopulator {
                         }
 
                         continue;
+                    } else if (GroundService.HEDGE_COLOR.equals(ground)) {
+                        int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
+                        if (Material.GRASS_BLOCK.equals(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
+                            limitedRegion.setBlockData(blockPos.getX(), y, blockPos.getZ(), HEDGE_LEAVES);
+
+                            if (random.nextInt(4) != 0) {
+                                limitedRegion.setBlockData(blockPos.getX(), y + 1, blockPos.getZ(), HEDGE_LEAVES);
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    TreeType treeType = getTreeType(ground, random);
+                    if (treeType == null) {
+                        continue;
                     }
 
                     Color otherGround = GROUND_SERVICE.getData(blockPos.east());
@@ -99,24 +124,64 @@ public class FranceBlockPopulator extends BlockPopulator {
                         continue;
                     }
 
-                    if (random.nextInt(50) == 1) {
+                    if (random.nextInt(getTreeRarity(ground)) == 0) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
                         if (Material.GRASS_BLOCK.equals(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
-                            if (Color.GREEN.equals(ground)) {
-                                limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random, TreeType.TREE,
-                                                           blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
-                            } else if (GroundService.PINE_TREE_COLOR.equals(ground)) {
-                                limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random,
-                                                           TreeType.REDWOOD, blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
-                            } else if (GroundService.MANGROVE_TREE_COLOR.equals(ground)) {
-                                limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random,
-                                                           TreeType.MANGROVE, blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
-                            }
+                            limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random, treeType,
+                                                       blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Tree species for a ground colour, or {@code null} when that ground has no tree.
+     */
+    private static TreeType getTreeType(Color ground, Random random) {
+        if (Color.GREEN.equals(ground) || GroundService.OPEN_FOREST_COLOR.equals(ground)) {
+            return getBroadleafTree(random);
+        } else if (GroundService.PINE_TREE_COLOR.equals(ground)) {
+            return getConiferTree(random);
+        } else if (GroundService.MIXED_FOREST_COLOR.equals(ground)) {
+            return random.nextBoolean() ? getBroadleafTree(random) : getConiferTree(random);
+        } else if (GroundService.POPLAR_COLOR.equals(ground)) {
+            return POPLARS[random.nextInt(POPLARS.length)];
+        } else if (GroundService.MANGROVE_TREE_COLOR.equals(ground)) {
+            return TreeType.MANGROVE;
+        }
+
+        return null;
+    }
+
+    private static TreeType getBroadleafTree(Random random) {
+        int rand = random.nextInt(100);
+
+        if (rand < 60) {
+            return TreeType.TREE;
+        } else if (rand < 85) {
+            return TreeType.BIRCH;
+        }
+
+        return TreeType.BIG_TREE;
+    }
+
+    private static TreeType getConiferTree(Random random) {
+        return random.nextInt(5) == 0 ? TreeType.TALL_REDWOOD : TreeType.REDWOOD;
+    }
+
+    /**
+     * One tree every {@code n} eligible blocks on average.
+     */
+    private static int getTreeRarity(Color ground) {
+        if (GroundService.OPEN_FOREST_COLOR.equals(ground)) {
+            return 150;
+        } else if (GroundService.POPLAR_COLOR.equals(ground)) {
+            return 25;
+        }
+
+        return 50;
     }
 
     private static boolean isWater(LimitedRegion limitedRegion, int x, int y, int z) {

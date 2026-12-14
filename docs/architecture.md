@@ -44,10 +44,10 @@ Dans `$DATA_PATH` (BD TOPO IGN, une couche par GeoPackage, nom de table = nom de
 
 | Fichier                         | Service serveur               | Usage                                     |
 |---------------------------------|-------------------------------|-------------------------------------------|
-| `zone_de_vegetation.gpkg`       | `VegetationGeoPackageService` | Forêts, landes, mangrove, canne à sucre   |
+| `zone_de_vegetation.gpkg`       | `VegetationGeoPackageService` | Forêts, haies, peupleraies, landes…       |
 | `surface_hydrographique.gpkg`   | `WaterGeoPackageService`      | Lacs, rivières, mer (profondeur calculée) |
+| `troncon_hydrographique.gpkg`   | `StreamGeoPackageService`     | Ruisseaux et canaux permanents, 1 bloc de profondeur |
 | `zone_d_estran.gpkg`            | `BeachGeoPackageService`      | Sable, galets, rochers                    |
-| `cimetiere.gpkg`                | `CemeteryGeoPackageService`   | Cimetières                                |
 | `troncon_de_route.gpkg`         | `RoadGeoPackageService`       | Routes et chemins (au sol uniquement)     |
 | `troncon_de_voie_ferree.gpkg`   | `TrainGeoPackageService`      | Rails (altitude issue du Z des points)    |
 
@@ -64,7 +64,7 @@ Page produit : https://geoservices.ign.fr/bdtopo (gratuit, licence ouverte Etala
 Choisir l'archive dont le nom contient :
 
 - `TOUSTHEMES` : tous les thèmes. Les archives par thème existent aussi, mais il en faudrait
-  trois (occupation du sol, hydrographie, transport, plus le bâti pour les cimetières) ;
+  trois (occupation du sol, hydrographie, transport) ;
 - `GPKG` : format GeoPackage (pas `SHP`) ;
 - `LAMB93` : projection Lambert 93 (EPSG:2154), celle attendue par le code ;
 - `FXX` : France métropolitaine entière (pas un département `Dxxx`, pas les DROM).
@@ -77,9 +77,27 @@ avec 7-Zip (les parties doivent être dans le même dossier).
 
 L'archive décompressée contient déjà un GeoPackage par couche, rangé par thème dans
 `BDTOPO/1_DONNEES_LIVRAISON_*/BDT_*_GPKG_LAMB93_FXX_ED*/<THEME>/<couche>.gpkg`. Copier dans
-`data/` les fichiers du tableau ci-dessus (environ 39 Go) : `OCCUPATION_DU_SOL/zone_de_vegetation`,
-`OCCUPATION_DU_SOL/zone_d_estran`, `HYDROGRAPHIE/surface_hydrographique`, `BATI/cimetiere`,
+`data/` les fichiers du tableau ci-dessus (environ 42 Go) : `OCCUPATION_DU_SOL/zone_de_vegetation`,
+`OCCUPATION_DU_SOL/zone_d_estran`, `HYDROGRAPHIE/surface_hydrographique`,
+`HYDROGRAPHIE/troncon_hydrographique`,
 `TRANSPORT/troncon_de_route`, `TRANSPORT/troncon_de_voie_ferree`.
+
+Ensuite, alléger les fichiers en retirant les colonnes que le serveur ne lit pas :
+
+```
+python -I tools/slim_geopackages.py data
+```
+
+Le script (Python 3 seul, module `sqlite3`) réécrit chaque GeoPackage en gardant `fid`, la
+géométrie (avec Z), l'index RTREE et seulement les colonnes listées dans son dictionnaire `KEEP`.
+Il vérifie le nombre de lignes, le `fid` max, la taille totale des géométries et l'index avant de
+remplacer le fichier. Les lignes ne sont pas filtrées : on peut toujours changer un filtre `WHERE`
+sans retélécharger. Gain mesuré sur l'édition 2026-09-15 : 42,6 Go → 32,2 Go
+(`troncon_de_route` 15,8 → 8,3 ; `zone_de_vegetation` 21,9 → 20,6, c'est surtout de la géométrie ;
+`troncon_hydrographique` 3,4 → 2,1 ; `surface_hydrographique` 1,5 → 1,2), en une vingtaine de
+minutes. Tuiles `ground`, `roads` et `trains` identiques au pixel près avant et après. Une colonne ajoutée dans un `*GeoPackageService` doit aussi être
+ajoutée à `KEEP`, puis les fichiers recopiés depuis l'archive et allégés à nouveau.
+Une fois les fichiers copiés et allégés, l'archive et le dossier décompressé peuvent être supprimés.
 
 Altitude : WMS Géoplateforme, couche `RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS`, format GeoTIFF float,
 avec une marge de `FILTER_SIZE` pixels autour de la zone pour le lissage.
@@ -99,19 +117,29 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 
 | Couleur              | Sens                                  | Bloc / décoration                                         |
 |----------------------|---------------------------------------|-----------------------------------------------------------|
-| `Color.GREEN`        | Forêt de feuillus / végétation défaut | Herbe + chênes (1/50, si les 4 voisins sont verts)        |
-| `(0,100,0)`          | Forêt de conifères                    | Herbe + sapins (`REDWOOD`)                                |
+| `Color.GREEN`        | Forêt fermée de feuillus, bois        | Herbe + chêne 60 %, bouleau 25 %, grand chêne 15 % (1/50, si les 4 voisins sont verts) |
+| `(0,100,0)`          | Forêt fermée de conifères             | Herbe + sapins (`REDWOOD`, 1/5 `TALL_REDWOOD`)            |
+| `(0,120,0)`          | Forêt fermée mixte                    | Herbe + moitié feuillus, moitié sapins                    |
+| `(0,80,0)`           | Forêt ouverte                         | Herbe + feuillus clairsemés (1/150)                       |
+| `(0,170,0)`          | Peupleraie                            | Herbe + peupliers (1/25 ; le jeu ne les a qu'en couleurs d'automne) |
+| `(0,30,0)`           | Haie                                  | Feuilles de chêne persistantes, 1 ou 2 blocs de haut      |
 | `(0,50,0)`           | Mangrove                              | Herbe + palétuviers                                       |
 | `(0,150,0)`          | Canne à sucre                         | Herbe + canne à sucre au bord de l'eau                    |
 | `(0,200,0)`          | Lande ligneuse                        | Herbe + buissons, fougères, rosiers, baies                |
 | `Color.GRAY`         | Graviers ou galets                    | Gravier                                                   |
 | `Color.DARK_GRAY`    | Rocher                                | Cobblestone                                               |
 | `Color.YELLOW`       | Sable                                 | Sable                                                     |
-| `Color.MAGENTA`      | Cimetière                             | `DIRT_PATH`                                               |
-| autre / noir         | Rien                                  | Pierre                                                    |
+| noir / transparent   | Pas de donnée (champs, prairies, villes) | Herbe                                                  |
+| autre                | Inconnu, ou eau (B > 0)               | Pierre (sous l'eau : fond de pierre)                      |
 
-Les bâtiments (couche `buildings`, `batiment.gpkg`) ont été retirés en décembre 2026 : le rendu
-n'était pas satisfaisant. Le code est dans l'historique git, avant le commit qui les retire.
+Vigne, verger, houblonnière, rizière et lande herbacée n'ont pas d'équivalent dans le jeu : le
+serveur ne les dessine pas, elles deviennent de l'herbe. La BD TOPO ne décrit ni les cultures ni
+les prairies : tout ce qui n'est pas couvert par une couche est de l'herbe.
+
+Le projet ne garde que la nature : tout le thème BATI a été retiré en décembre 2026. Les
+bâtiments (couche `buildings`, `batiment.gpkg`) avaient un rendu insatisfaisant ; les cimetières
+(`cimetiere.gpkg`, couleur `Color.MAGENTA`, `DIRT_PATH`) ont suivi. Le code est dans l'historique
+git, avant les commits qui les retirent.
 
 ## Traitements notables côté serveur
 
@@ -121,6 +149,12 @@ n'était pas satisfaisant. Le code est dans l'historique git, avant le commit qu
 - **Profondeur de l'eau** (`WaterGeoPackageService`) : pour chaque polygone, niveau d'eau =
   95e percentile des Z des sommets situés dans la zone ; profondeur = `max(0, niveau - altitude) + 1`.
   Chaque polygone est d'abord dessiné avec une couleur aléatoire pour retrouver ses pixels.
+- **Ruisseaux** (`StreamGeoPackageService`) : tronçons non fictifs, au sol, en service,
+  permanents, de nature écoulement naturel, canal ou écoulement canalisé. Largeur 2 blocs
+  (5 pour « Entre 5 et 15 m », 10 pour « Entre 15 et 50 m »), profondeur 1 bloc (`B = 2`).
+  Dessinés sur la couche polygones **avant** `WaterGeoPackageService`, pour qu'une rivière en
+  surface garde sa profondeur calculée. Les tronçons intermittents (1,5 M, souvent des fossés)
+  sont exclus.
 - **Rails** : même filtre que l'altitude sur une fenêtre 7×7, en ne mélangeant que les pixels de
   rail et le terrain à ±1 m.
 

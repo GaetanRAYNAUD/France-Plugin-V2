@@ -65,10 +65,6 @@ public class WaterGeoPackageService implements GeoPackageService {
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
         this.indexer.index(FeatureIndexType.RTREE);
-
-        FeatureRow row = featureDao.query("fid = 132984").getRow();
-        Geometry geometry = row.getGeometry().getGeometry();
-        row.getId();
     }
 
     @Override

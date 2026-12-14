@@ -54,6 +54,46 @@ public class GeopackageUtils {
         }
     }
 
+    /**
+     * Draws the lines of a feature on the polygon layer instead of the line layer. {@link FeatureTileGraphics#createImage()}
+     * puts the line layer above the polygon layer, so this lets polygons drawn afterwards cover these lines.
+     */
+    public static void drawFeatureOnPolygonLayer(BoundingBox boundingBox, FeatureTileGraphics graphics, FeatureRow featureRow, Paint paint) {
+        try {
+            GeoPackageGeometryData geomData = featureRow.getGeometry();
+
+            if (geomData == null || !boundingBox.intersects(geomData.getBoundingBox(), true)) {
+                return;
+            }
+
+            Geometry geometry = geomData.getGeometry();
+            int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
+            int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
+
+            if (geometry instanceof LineString lineString) {
+                drawLineOnPolygonLayer(graphics, getPath(boundingBox, lineString), paint, width, height);
+            } else if (geometry instanceof MultiLineString multiLineString) {
+                for (LineString lineString : multiLineString.getLineStrings()) {
+                    drawLineOnPolygonLayer(graphics, getPath(boundingBox, lineString), paint, width, height);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Failed to draw feature in tile: {}", e.getMessage(), e);
+        }
+    }
+
+    private static synchronized void drawLineOnPolygonLayer(FeatureTileGraphics graphics, Path2D.Double line, Paint paint, int width, int height) {
+        Graphics2D polygonGraphics = graphics.getPolygonGraphics();
+
+        polygonGraphics.setColor(paint.getColor());
+        polygonGraphics.setStroke(paint.getStroke());
+        polygonGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+
+        if (polygonGraphics.hit(new Rectangle(width, height), line, true)) {
+            polygonGraphics.draw(line);
+        }
+    }
+
     public static void drawGeometry(BoundingBox boundingBox, FeatureTileGraphics graphics, Geometry geometry, Paint paint) {
         GeometryType geometryType = geometry.getGeometryType();
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());

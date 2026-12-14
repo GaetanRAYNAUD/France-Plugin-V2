@@ -12,7 +12,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   par l'enforcer s'il est plus ancien que 3.9). Pas de jar exécutable : lancer
   `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
-  (`surface_hydrographique`, `zone_de_vegetation`, `zone_d_estran`, `cimetiere`,
+  (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
   `troncon_de_route`, `troncon_de_voie_ferree`, chacun en `.gpkg`). Tous obligatoires : un
   fichier manquant empêche le démarrage.
 - Port 7070. Endpoints : `GET /{ground|roads|trains|elevation}?lonMin=&lonMax=&latMin=&latMax=`
@@ -24,7 +24,9 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
   arrondit l'altitude sous l'eau, lisse.
-- `generation/geopackage/*GeoPackageService` — une classe par couche BD TOPO.
+- `generation/geopackage/*GeoPackageService` — une classe par couche BD TOPO. Toute colonne lue
+  (`getValue`, filtre `WHERE`) doit figurer dans `KEEP` de `../tools/slim_geopackages.py`, sinon
+  elle manque dans les fichiers allégés.
 - `GeopackageUtils` — dessin Java2D des géométries (pas d'anticrénelage : chaque couleur est une donnée).
 - Cache : `$DATA_PATH/cache/<couche>/<latMin>_<lonMin>.png`, jamais invalidé automatiquement.
   Supprimer les fichiers après tout changement de rendu.

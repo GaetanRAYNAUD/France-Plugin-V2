@@ -20,9 +20,15 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
 
     public static final Color SAND_COLOR = Color.YELLOW;
 
-    public static final Color CEMETERY_COLOR = Color.MAGENTA;
-
     public static final Color PINE_TREE_COLOR = new Color(0, 100, 0);
+
+    public static final Color MIXED_FOREST_COLOR = new Color(0, 120, 0);
+
+    public static final Color OPEN_FOREST_COLOR = new Color(0, 80, 0);
+
+    public static final Color POPLAR_COLOR = new Color(0, 170, 0);
+
+    public static final Color HEDGE_COLOR = new Color(0, 30, 0);
 
     public static final Color MANGROVE_TREE_COLOR = new Color(0, 50, 0);
 

@@ -1,0 +1,129 @@
+"""Rewrite the BD TOPO GeoPackages of DATA_PATH keeping only the columns the tile server reads.
+
+Usage: python -I tools/slim_geopackages.py <data folder> [layer ...]
+
+Each <layer>.gpkg is rebuilt into <layer>.slim.gpkg next to it, then checked (same row count,
+same geometries) and only then swapped in place of the original. Rows, fids, geometries (with Z)
+and the RTREE spatial index are kept as they are: only the attribute columns are dropped.
+
+Needs nothing but Python 3 and its sqlite3 module (SQLite >= 3.35). Keep KEEP in sync with the
+*GeoPackageService classes: a column read there and missing here makes the server fail.
+"""
+import os
+import pathlib
+import sqlite3
+import sys
+import time
+
+# Attribute columns read by France-Plugin-Server (fid and geometrie are always kept).
+KEEP = {
+    'zone_de_vegetation': ['nature'],  # VegetationGeoPackageService
+    'surface_hydrographique': [],  # WaterGeoPackageService (geometry Z only)
+    'troncon_hydrographique': ['nature', 'fictif', 'etat_de_l_objet', 'position_par_rapport_au_sol',
+                               'persistance', 'classe_de_largeur'],  # StreamGeoPackageService
+    'zone_d_estran': ['nature'],  # BeachGeoPackageService
+    'troncon_de_route': ['nature', 'largeur_de_chaussee', 'position_par_rapport_au_sol'],  # RoadGeoPackageService
+    'troncon_de_voie_ferree': [],  # TrainGeoPackageService (geometry Z only)
+}
+
+GEOMETRY = 'geometrie'
+
+
+def quote(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def slim(data, table):
+    source = os.path.join(data, table + '.gpkg')
+    target = os.path.join(data, table + '.slim.gpkg')
+    if os.path.exists(target):
+        os.remove(target)
+
+    start = time.time()
+    db = sqlite3.connect(target, isolation_level=None, uri=True)
+    db.execute('PRAGMA journal_mode = OFF')
+    db.execute('PRAGMA synchronous = OFF')
+    db.execute('ATTACH DATABASE ? AS src', (pathlib.Path(source).resolve().as_uri() + '?mode=ro',))
+
+    # GeoPackage identity: GeoPackageManager.open checks these.
+    for pragma in ('application_id', 'user_version'):
+        value = db.execute(f'PRAGMA src.{pragma}').fetchone()[0]
+        db.execute(f'PRAGMA main.{pragma} = {value}')
+
+    rtree = f'rtree_{table}_{GEOMETRY}'
+    objects = db.execute("SELECT type, name, tbl_name, sql FROM src.sqlite_master WHERE sql IS NOT NULL").fetchall()
+
+    db.execute('BEGIN')
+
+    # Every metadata table (gpkg_*), as is.
+    for type_, name, tbl_name, sql in objects:
+        if type_ == 'table' and name != table and not name.startswith(rtree) and not name.startswith('sqlite_'):
+            db.execute(sql)
+            db.execute(f'INSERT INTO main.{quote(name)} SELECT * FROM src.{quote(name)}')
+    for type_, name, tbl_name, sql in objects:
+        if type_ == 'index' and tbl_name != table and not tbl_name.startswith(rtree):
+            db.execute(sql)
+
+    # Feature table with the kept columns only, same types and constraints.
+    info = db.execute(f'PRAGMA src.table_info({quote(table)})').fetchall()
+    names = [row[1] for row in info]
+    missing = [column for column in KEEP[table] if column not in names]
+    if missing:
+        raise SystemExit(f'{table}: columns not found {missing}')
+    columns = ['fid', GEOMETRY] + KEEP[table]
+    definitions = []
+    for cid, name, type_, notnull, default, pk in info:
+        if name not in columns:
+            continue
+        if pk:
+            definitions.append(f'{quote(name)} INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL')
+        else:
+            definitions.append(f'{quote(name)} {type_}' + (' NOT NULL' if notnull else '')
+                               + (f' DEFAULT {default}' if default is not None else ''))
+    db.execute(f'CREATE TABLE {quote(table)} ({", ".join(definitions)})')
+    selected = ', '.join(quote(column) for column in columns)
+    db.execute(f'INSERT INTO main.{quote(table)} ({selected}) SELECT {selected} FROM src.{quote(table)} ORDER BY fid')
+    for type_, name, tbl_name, sql in objects:
+        if type_ == 'index' and tbl_name == table:
+            db.execute(sql)
+
+    # Spatial index: copied, not rebuilt (bounding boxes do not change).
+    db.execute(f'CREATE VIRTUAL TABLE {quote(rtree)} USING rtree(id, minx, maxx, miny, maxy)')
+    db.execute(f'INSERT INTO main.{quote(rtree)} SELECT id, minx, maxx, miny, maxy FROM src.{quote(rtree)}')
+    for type_, name, tbl_name, sql in objects:
+        if type_ == 'trigger' and tbl_name == table:
+            db.execute(sql)
+
+    db.execute('COMMIT')
+
+    # Checks before swapping.
+    for query in (f'SELECT count(*) FROM {{db}}.{quote(table)}',
+                  f'SELECT max(fid) FROM {{db}}.{quote(table)}',
+                  f'SELECT sum(length({GEOMETRY})) FROM {{db}}.{quote(table)}',
+                  f'SELECT count(*) FROM {{db}}.{quote(rtree)}'):
+        before = db.execute(query.format(db='src')).fetchone()[0]
+        after = db.execute(query.format(db='main')).fetchone()[0]
+        if before != after:
+            raise SystemExit(f'{table}: mismatch on "{query}": {before} != {after}')
+    if db.execute('PRAGMA main.quick_check').fetchone()[0] != 'ok':
+        raise SystemExit(f'{table}: quick_check failed')
+    db.execute('DETACH DATABASE src')
+    db.close()
+
+    old_size, new_size = os.path.getsize(source), os.path.getsize(target)
+    os.replace(target, source)
+    print(f'{table}: {old_size / 1e9:.2f} Go -> {new_size / 1e9:.2f} Go ({time.time() - start:.0f} s)', flush=True)
+
+
+def main():
+    if len(sys.argv) < 2:
+        raise SystemExit(__doc__)
+    data = sys.argv[1]
+    for table in sys.argv[2:] or KEEP:
+        if table not in KEEP:
+            raise SystemExit(f'unknown layer {table}, known: {", ".join(KEEP)}')
+        slim(data, table)
+
+
+if __name__ == '__main__':
+    main()
