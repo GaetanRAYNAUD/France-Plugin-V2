@@ -36,6 +36,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
 1. Serveur de génération (`France-Plugin-Server`) — Maven 3.9.16 via `./mvnw`, Javalin 7 :
    - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
      (voir liste dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
+     Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
+     IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.
    - pas de plugin shade/exec dans le `pom.xml` : on le lance depuis l'IDE.
    - l'enforcer refuse un JDK < 25 ou un Maven < 3.9.
@@ -54,6 +56,10 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
 
 ## Règles de travail
 
+- Pour toute opération Git (status, diff, commit, branches, fetch, pull, push, stash, PR, CI),
+  utiliser les outils du serveur MCP **gitgr** plutôt que la commande `git` dans un terminal : le
+  profil du dépôt (identité, signature, compte) s'applique et l'action apparaît dans GitGR, où elle
+  peut être annulée.
 - Toute modification du rendu côté serveur ne se voit qu'après suppression des PNG concernés dans
   `$DATA_PATH/cache/<couche>/` (et `elevation_raw/` pour retélécharger le MNT). Les chunks déjà
   générés dans le monde doivent aussi être supprimés/regénérés.

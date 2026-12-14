@@ -12,8 +12,9 @@ bâtiments (BD TOPO).
 
 ## Démarrage rapide
 
-1. Télécharger les couches BD TOPO nécessaires au format GeoPackage dans un dossier, puis définir
-   `DATA_PATH` sur ce dossier (liste des fichiers dans `docs/architecture.md`).
+1. Télécharger les couches BD TOPO nécessaires au format GeoPackage dans le dossier `data/` (ignoré
+   par git), liste des fichiers dans `docs/architecture.md`. Définir `DATA_PATH` sur ce dossier ;
+   la config IntelliJ « Serveur de tuiles » le fait déjà.
 2. Lancer `fr.graynaud.minecraft.francepluginserver.Main` (Java 25), qui écoute sur le port 7070.
 3. Dans `France-Plugin/`, lancer `./gradlew runServer`. Au premier démarrage, le plugin configure
    le monde, puis redémarre le serveur.
