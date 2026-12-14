@@ -1,0 +1,13 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Serveur de tuiles" type="Application" factoryName="Application">
+    <envs>
+      <env name="DATA_PATH" value="CHANGE_ME" />
+    </envs>
+    <option name="MAIN_CLASS_NAME" value="fr.graynaud.minecraft.francepluginserver.Main" />
+    <module name="france-plugin-server" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/France-Plugin-Server" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

@@ -18,7 +18,7 @@ import org.bukkit.Location;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 public abstract class CachedGenerationService<C, D> {
 
@@ -32,7 +32,7 @@ public abstract class CachedGenerationService<C, D> {
 
     protected final LoadingCache<Pair<Integer, Integer>, C> cache = CacheBuilder.newBuilder()
                                                                                 .maximumSize(5)
-                                                                                .expireAfterAccess(5, TimeUnit.MINUTES)
+                                                                                .expireAfterAccess(Duration.ofMinutes(5))
                                                                                 .build(new CacheLoader<>() {
                                                                                     @Override
                                                                                     public C load(Pair<Integer, Integer> region) throws Exception {
@@ -55,7 +55,7 @@ public abstract class CachedGenerationService<C, D> {
     protected abstract C handleResponse(ClassicHttpResponse response);
 
     public D getData(BlockPos pos) {
-        return getData(new ChunkPos(pos), pos.getX(), pos.getZ());
+        return getData(ChunkPos.containing(pos), pos.getX(), pos.getZ());
     }
 
     public D getData(Location pos) {

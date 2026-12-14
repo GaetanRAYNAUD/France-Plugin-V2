@@ -6,11 +6,9 @@ import net.minecraft.world.level.ChunkPos;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
+import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Bisected.Half;
-import org.bukkit.craftbukkit.block.data.CraftBisected;
-import org.bukkit.craftbukkit.block.data.CraftBlockData;
-import org.bukkit.craftbukkit.block.impl.CraftSweetBerryBush;
-import org.bukkit.craftbukkit.block.impl.CraftTallPlant;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
@@ -23,15 +21,15 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
-    private static final CraftSweetBerryBush BERRY_BUSH;
+    private static final Ageable BERRY_BUSH;
 
-    private static final CraftTallPlant TOP_TALL_GRASS;
+    private static final Bisected TOP_TALL_GRASS;
 
     static {
-        BERRY_BUSH = (CraftSweetBerryBush) Material.SWEET_BERRY_BUSH.createBlockData();
+        BERRY_BUSH = (Ageable) Material.SWEET_BERRY_BUSH.createBlockData();
         BERRY_BUSH.setAge(BERRY_BUSH.getMaximumAge());
 
-        TOP_TALL_GRASS = (CraftTallPlant) Material.TALL_GRASS.createBlockData();
+        TOP_TALL_GRASS = (Bisected) Material.TALL_GRASS.createBlockData();
         TOP_TALL_GRASS.setHalf(Half.TOP);
     }
 
@@ -53,10 +51,7 @@ public class FranceBlockPopulator extends BlockPopulator {
                                 limitedRegion.setBlockData(blockPos.getX(), y, blockPos.getZ(), BERRY_BUSH);
                             } else if (rand == 1) {
                                 limitedRegion.setType(blockPos.getX(), y, blockPos.getZ(), Material.TALL_GRASS);
-
-                                if (random.nextBoolean()) {
-                                    limitedRegion.setBlockData(blockPos.getX(), y + 1, blockPos.getZ(), TOP_TALL_GRASS);
-                                }
+                                limitedRegion.setBlockData(blockPos.getX(), y + 1, blockPos.getZ(), TOP_TALL_GRASS);
                             } else if (rand == 2) {
                                 limitedRegion.setType(blockPos.getX(), y, blockPos.getZ(), Material.ROSE_BUSH);
                             } else if (rand == 3) {
@@ -68,10 +63,10 @@ public class FranceBlockPopulator extends BlockPopulator {
                     } else if (GroundService.SUGAR_COLOR.equals(ground)) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ()) - 1;
 
-                        if (limitedRegion.getWorld().getBlockAt(blockPos.getX() - 1, y, blockPos.getZ()).isLiquid() ||
-                            limitedRegion.getWorld().getBlockAt(blockPos.getX() + 1, y, blockPos.getZ()).isLiquid() ||
-                            limitedRegion.getWorld().getBlockAt(blockPos.getX(), y, blockPos.getZ() - 1).isLiquid() ||
-                            limitedRegion.getWorld().getBlockAt(blockPos.getX(), y, blockPos.getZ() + 1).isLiquid()) {
+                        if (isWater(limitedRegion, blockPos.getX() - 1, y, blockPos.getZ()) ||
+                            isWater(limitedRegion, blockPos.getX() + 1, y, blockPos.getZ()) ||
+                            isWater(limitedRegion, blockPos.getX(), y, blockPos.getZ() - 1) ||
+                            isWater(limitedRegion, blockPos.getX(), y, blockPos.getZ() + 1)) {
                             if (random.nextInt(5) == 1) {
                                 int size = random.nextInt(3) + 1;
 
@@ -122,5 +117,9 @@ public class FranceBlockPopulator extends BlockPopulator {
                 }
             }
         }
+    }
+
+    private static boolean isWater(LimitedRegion limitedRegion, int x, int y, int z) {
+        return limitedRegion.isInRegion(x, y, z) && Material.WATER.equals(limitedRegion.getType(x, y, z));
     }
 }

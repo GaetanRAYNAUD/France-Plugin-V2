@@ -4,6 +4,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
 import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.ContentType;
 import io.javalin.util.ConcurrencyUtil;
 import mil.nga.geopackage.BoundingBox;
@@ -31,13 +32,25 @@ public class Main {
 
     private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
 
-    private static Path dataPath = Path.of(System.getenv("DATA_PATH"));
+    private static Path dataPath = getDataPath();
 
     private static Path cachePath = getDataPath().resolve("cache");
 
     public static Path getDataPath() {
         if (dataPath == null) {
-            dataPath = Path.of(System.getenv("DATA_PATH"));
+            String value = System.getenv("DATA_PATH");
+
+            if (value == null || value.isBlank()) {
+                throw new IllegalStateException("DATA_PATH environment variable is not set: point it to the folder containing the BD TOPO GeoPackage files");
+            }
+
+            Path path = Path.of(value);
+
+            if (!Files.isDirectory(path)) {
+                throw new IllegalStateException("DATA_PATH does not point to an existing directory: " + path.toAbsolutePath());
+            }
+
+            dataPath = path;
         }
 
         return dataPath;
@@ -54,17 +67,23 @@ public class Main {
     public static void main(String[] args) throws IOException {
         Files.createDirectories(cachePath);
 
-        Javalin app = Javalin.create(config -> config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true));
+        for (String layer : new String[]{"ground", "roads", "buildings", "trains", "elevation"}) {
+            Files.createDirectories(cachePath.resolve(layer));
+        }
 
-        registerLayer(app, "ground", GENERATION_MANAGER::ground);
-        registerLayer(app, "roads", GENERATION_MANAGER::roads);
-        registerLayer(app, "buildings", GENERATION_MANAGER::buildings);
-        registerLayer(app, "trains", TRAIN_SERVICE::paint);
-        registerLayer(app, "elevation", ELEVATION_SERVICE::paint);
+        Javalin app = Javalin.create(config -> {
+            config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true);
 
-        app.exception(Exception.class, (exception, ctx) -> {
-            ctx.status(500);
-            LOGGER.error(exception.getMessage(), exception);
+            registerLayer(config.routes, "ground", GENERATION_MANAGER::ground);
+            registerLayer(config.routes, "roads", GENERATION_MANAGER::roads);
+            registerLayer(config.routes, "buildings", GENERATION_MANAGER::buildings);
+            registerLayer(config.routes, "trains", TRAIN_SERVICE::paint);
+            registerLayer(config.routes, "elevation", ELEVATION_SERVICE::paint);
+
+            config.routes.exception(Exception.class, (exception, ctx) -> {
+                ctx.status(500);
+                LOGGER.error(exception.getMessage(), exception);
+            });
         });
 
         Runtime.getRuntime().addShutdownHook(new Thread(app::stop));
@@ -72,9 +91,8 @@ public class Main {
         app.start(7070);
     }
 
-    private static void registerLayer(Javalin app, String path, Function<BoundingBox, Path> consumer) throws IOException {
-        Files.createDirectories(cachePath.resolve(path));
-        app.get(path, ctx -> {
+    private static void registerLayer(RoutesConfig routes, String path, Function<BoundingBox, Path> consumer) {
+        routes.get("/" + path, ctx -> {
             Instant start = Instant.now();
             int latMin = ctx.queryParamAsClass("latMin", int.class).get();
             int latMax = ctx.queryParamAsClass("latMax", int.class).check(aDouble -> aDouble > latMin, "lat max must be greater than lat min").get();

@@ -12,7 +12,7 @@ via `git subtree add`. Les anciens commits ont leurs fichiers sans préfixe de d
 
 | Dossier                 | Rôle                                                   | Build  |
 |-------------------------|--------------------------------------------------------|--------|
-| `France-Plugin/`        | Plugin Paper 1.21 : `ChunkGenerator` + commandes de TP | Gradle |
+| `France-Plugin/`        | Plugin Paper 26.4 : `ChunkGenerator` + commandes de TP | Gradle |
 | `France-Plugin-Server/` | Serveur HTTP (Javalin) qui rend les couches en PNG     | Maven  |
 
 Un changement du format des pixels touche les deux dossiers : le faire dans un seul commit.
@@ -29,14 +29,25 @@ en cache disque.
 
 ## Lancer
 
-1. Serveur de génération (`France-Plugin-Server`) — Java 21, Maven :
+Tout est en **Java 25**. Les versions d'outils sont figées par des wrappers : utiliser `./mvnw`
+et `./gradlew`, jamais un `mvn`/`gradle` système. Configurations de lancement IntelliJ partagées
+dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
+
+1. Serveur de génération (`France-Plugin-Server`) — Maven 3.9.16 via `./mvnw`, Javalin 7 :
    - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
      (voir liste dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.
    - pas de plugin shade/exec dans le `pom.xml` : on le lance depuis l'IDE.
-2. Plugin (`France-Plugin`) — Java 21, Gradle + paperweight userdev :
-   - `./gradlew runServer` (run-paper, Minecraft 1.21) lance un serveur Paper de dev avec le plugin.
-   - `./gradlew build` produit le jar (mapping Mojang, pas de reobf).
+   - l'enforcer refuse un JDK < 25 ou un Maven < 3.9.
+2. Plugin (`France-Plugin`) — Gradle 9.9.4, paperweight userdev 2, Paper **26.4** (build alpha) :
+   - JVM du démon Gradle figée à 25 (`gradle/gradle-daemon-jvm.properties`, plugin foojay
+     pour télécharger un JDK au besoin).
+   - `./gradlew runServer` (run-paper) lance un serveur Paper 26.4 de dev avec le plugin.
+   - `./gradlew build` produit le jar. Depuis Minecraft 26.1 le jeu n'est plus obfusqué : pas de reobf.
+   - Monter de version Paper : `paperweight.paperDevBundle(...)` et `runServer.minecraftVersion(...)`
+     dans `build.gradle.kts`, `api-version` dans `plugin.yml`, puis vérifier le datapack
+     (`pack.mcmeta` `min_format`/`max_format` et `dimension_type/overworld.json` calqué sur celui
+     du jar vanilla de la version).
    - L'URL du serveur est en dur : `http://localhost:7070/` (`CachedGenerationService.ROOT_URL`).
    - Au premier démarrage le plugin modifie `server.properties`, installe un datapack et
      `bukkit.yml`, puis **redémarre le serveur** (voir docs).

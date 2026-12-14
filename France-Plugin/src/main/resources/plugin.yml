@@ -3,10 +3,10 @@ version: 1.0.0
 main: fr.graynaud.minecraft.franceplugin.FrancePlugin
 description: Plugin to create Earth like world only for France
 author: Assassin Blanc
-api-version: '1.21'
+api-version: '26.4'
 load: STARTUP
 libraries:
-  - org.apache.httpcomponents.client5:httpclient5:5.3.1
+  - org.apache.httpcomponents.client5:httpclient5:5.6.6
 commands:
   tploc:
     description: "Teleport to a location in Lambert 93 projection"

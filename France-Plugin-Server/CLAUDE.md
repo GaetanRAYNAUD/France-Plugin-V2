@@ -1,6 +1,6 @@
 # France-Plugin-Server
 
-Serveur HTTP Javalin (Java 21, Maven) qui rend les couches du monde France en PNG pour le
+Serveur HTTP Javalin 7 (Java 25, Maven) qui rend les couches du monde France en PNG pour le
 plugin `France-Plugin`. 1 pixel = 1 m = 1 bloc, coordonnées Lambert 93.
 
 Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) :
@@ -8,7 +8,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 
 ## Lancer
 
-- `mvn compile` pour vérifier ; pas de jar exécutable configuré, lancer
+- `./mvnw compile` pour vérifier (wrapper figé sur Maven 3.9.16 ; le `mvn` système est refusé
+  par l'enforcer s'il est plus ancien que 3.9). Pas de jar exécutable : lancer
   `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
   (`batiment`, `surface_hydrographique`, `zone_de_vegetation`, `zone_d_estran`, `cimetiere`,

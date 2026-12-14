@@ -5,7 +5,6 @@ import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BuildingGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
-import kotlin.Pair;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -118,23 +117,23 @@ public class IgnElevationService {
                 BufferedImage buildingsImage = Optional.ofNullable(buildingsGraphics.createImage())
                                                        .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
 
-                Map<Integer, List<Pair<Integer, Integer>>> points = new HashMap<>();
+                Map<Integer, List<Map.Entry<Integer, Integer>>> points = new HashMap<>();
                 for (int y = 0; y < height; y++) {
                     for (int x = 0; x < width; x++) {
                         int color = buildingsImage.getRGB(x, y);
 
                         if (color != 0) {
                             points.putIfAbsent(color, new ArrayList<>());
-                            points.get(color).add(new Pair<>(x, y));
+                            points.get(color).add(Map.entry(x, y));
                         }
                     }
                 }
 
-                for (Map.Entry<Integer, List<Pair<Integer, Integer>>> entry : points.entrySet()) {
-                    int average = (int) Math.round(entry.getValue().stream().mapToDouble(point -> data[point.getSecond()][point.getFirst()]).sum() /
+                for (Map.Entry<Integer, List<Map.Entry<Integer, Integer>>> entry : points.entrySet()) {
+                    int average = (int) Math.round(entry.getValue().stream().mapToDouble(point -> data[point.getValue()][point.getKey()]).sum() /
                                          entry.getValue().size()); //cast to int to align buildings with floor
-                    for (Pair<Integer, Integer> point : entry.getValue()) {
-                        data[point.getSecond()][point.getFirst()] = average;
+                    for (Map.Entry<Integer, Integer> point : entry.getValue()) {
+                        data[point.getValue()][point.getKey()] = average;
                     }
                 }
 

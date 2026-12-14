@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 ```
- Minecraft (Paper 1.21)                         France-Plugin-Server (Javalin :7070)
+ Minecraft (Paper 26.4)                         France-Plugin-Server (Javalin :7070)
  ┌─────────────────────────────┐   GET /<couche>?lonMin&lonMax&latMin&latMax
  │ FranceChunkGenerator        │ ───────────────────────────────────────────► ┌──────────────────────────┐
  │  ├ ElevationService ─┐      │                                              │ Main.registerLayer       │
@@ -117,7 +117,7 @@ Commandes (permission `minecraft.command.teleport`) :
 - `/tpaddr <adresse>` : géocode via `api-adresse.data.gouv.fr` (renvoie du Lambert 93) puis TP au
   bloc le plus haut.
 
-## Points faibles connus (état juillet 2024)
+## Points faibles connus (état juillet 2024, revu en décembre 2026)
 
 - `DATA_PATH` non défini → crash au chargement de `Main` (`Path.of(null)`).
 - `WaterGeoPackageService` : reste de debug dans le constructeur (`featureDao.query("fid = 132984")`)
@@ -129,9 +129,8 @@ Commandes (permission `minecraft.command.teleport`) :
   précision décimétrique est perdue.
 - `IgnElevationService` découpe le GeoTIFF en `width` colonnes alors que la `BBOX` demandée a une
   marge de 0,5 m de plus : léger décalage possible.
-- Les singletons `getInstance()` ne sont pas thread-safe alors que le générateur est
-  `isParallelCapable()` et que Jetty sert jusqu'à 16 requêtes en parallèle.
-- Le serveur utilise `kotlin.Pair` (dépendance transitive), pas une dépendance déclarée.
+- Les singletons `getInstance()` ne sont pas thread-safe alors que Paper génère les chunks
+  en parallèle et que Jetty sert jusqu'à 16 requêtes en parallèle.
 - `/tpaddr` n'est pas déclarée dans `plugin.yml` (enregistrée via Brigadier, ça marche quand même).
 - L'URL `api-adresse.data.gouv.fr` et le WMS `data.geopf.fr/wms-r` sont des services publics
   susceptibles d'avoir évolué depuis 2024 : à vérifier en cas d'erreur.

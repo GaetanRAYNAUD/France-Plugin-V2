@@ -3,7 +3,6 @@ package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
-import kotlin.Pair;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
 import mil.nga.geopackage.GeoPackageManager;
@@ -16,13 +15,14 @@ import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 import mil.nga.sf.Geometry;
 
 import java.awt.Color;
+import java.util.AbstractMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 public class RoadGeoPackageService implements GeoPackageService {
 
-    private static final Map<Pair<Integer, String>, Paint> PAINT_MAP = new HashMap<>();
+    private static final Map<Map.Entry<Integer, String>, Paint> PAINT_MAP = new HashMap<>();
 
     private static final Color DEFAULT = new Color(1, 1, 1);
 
@@ -68,7 +68,7 @@ public class RoadGeoPackageService implements GeoPackageService {
     private Paint paintMapper(FeatureRow row) {
         int width = ((Double) Optional.ofNullable(row.getValue("largeur_de_chaussee")).orElse(1d)).intValue();
         String nature = (String) row.getValue("nature");
-        Pair<Integer, String> pair = new Pair<>(width, nature);
+        Map.Entry<Integer, String> pair = new AbstractMap.SimpleImmutableEntry<>(width, nature);
         Paint paint = PAINT_MAP.get(pair);
 
         if (paint != null) {

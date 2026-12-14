@@ -21,8 +21,11 @@ import org.jetbrains.annotations.Nullable;
 import org.spigotmc.RestartCommand;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -40,10 +43,15 @@ public class FrancePlugin extends JavaPlugin implements Listener {
         try {
             Path propertiesPath = Path.of("server.properties");
             Properties properties = new Properties();
-            properties.load(Files.newInputStream(propertiesPath));
+            try (InputStream in = Files.newInputStream(propertiesPath)) {
+                properties.load(in);
+            }
+
             properties.setProperty("generate-structures", "false");
 
-            properties.store(Files.newOutputStream(propertiesPath), "#Minecraft server properties");
+            try (OutputStream out = Files.newOutputStream(propertiesPath)) {
+                properties.store(out, "#Minecraft server properties");
+            }
 
             DedicatedServerProperties serverProperties = DedicatedServerProperties.fromFile(propertiesPath, new OptionParser().parse());
             Path datapackPath = getServer().getWorldContainer()
@@ -54,17 +62,12 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             FileUtils.forceMkdir(datapackPath.toFile());
 
             Path metaPath = datapackPath.resolve("pack.mcmeta");
+            Path dimensionPath = datapackPath.resolve("data").resolve("minecraft").resolve("dimension_type").resolve("overworld.json");
 
-            if (!Files.exists(metaPath)) {
-                Files.copy(getResource("datapack/pack.mcmeta"), metaPath);
-            }
-
-            Path dimentionPath = datapackPath.resolve("data").resolve("minecraft").resolve("dimension_type").resolve("overworld.json");
-
-            if (!Files.exists(dimentionPath)) {
-                FileUtils.forceMkdirParent(dimentionPath.toFile());
-                Files.copy(getResource("datapack/overworld.json"), dimentionPath);
-            }
+            // Keep the installed datapack in sync with the plugin: a world created by an older version
+            // would otherwise keep an incompatible pack format and dimension type.
+            boolean datapackChanged = syncResource("datapack/pack.mcmeta", metaPath);
+            datapackChanged |= syncResource("datapack/overworld.json", dimensionPath);
 
             Path bukkitYml = getServer().getWorldContainer().toPath().resolve("bukkit.yml");
 
@@ -83,7 +86,8 @@ public class FrancePlugin extends JavaPlugin implements Listener {
 
             Optional<Datapack> datapack = getServer().getDatapackManager().getPacks().stream().filter(d -> "file/FrancePlugin".equals(d.getName())).findFirst();
 
-            if (datapack.isEmpty() || !datapack.get().isEnabled()) {
+            if (datapackChanged || datapack.isEmpty() || !datapack.get().isEnabled()) {
+                getLogger().info("FrancePlugin datapack installed or updated, restarting to load it");
                 RestartCommand.restart();
             }
         } catch (IOException e) {
@@ -95,5 +99,29 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             TpLocCommand.register(event.registrar());
             TpAddrCommand.register(event.registrar());
         });
+    }
+
+    /**
+     * Writes the bundled resource to the target file when it is missing or its content differs.
+     *
+     * @return true if the file was written
+     */
+    private boolean syncResource(String resource, Path target) throws IOException {
+        byte[] expected;
+        try (InputStream in = getResource(resource)) {
+            if (in == null) {
+                throw new IOException("Missing plugin resource " + resource);
+            }
+
+            expected = in.readAllBytes();
+        }
+
+        if (Files.exists(target) && Arrays.equals(expected, Files.readAllBytes(target))) {
+            return false;
+        }
+
+        Files.createDirectories(target.getParent());
+        Files.write(target, expected);
+        return true;
     }
 }

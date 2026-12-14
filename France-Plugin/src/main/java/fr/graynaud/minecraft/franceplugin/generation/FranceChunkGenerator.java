@@ -42,11 +42,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public boolean isParallelCapable() {
-        return true;
-    }
-
-    @Override
     public boolean shouldGenerateNoise() {
         return false;
     }
