@@ -1,0 +1,48 @@
+# France Minecraft — monde Minecraft à la topographie de la France
+
+Projet perso (dernier commit : juillet 2024). Génère un monde Minecraft à l'échelle 1:1
+(1 bloc = 1 m) de la France métropolitaine à partir des données IGN : relief, eau, végétation,
+plages, routes, voies ferrées, bâtiments.
+
+Ce dossier n'est **pas** un dépôt git : il contient deux dépôts indépendants.
+
+| Dossier                 | Rôle                                                   | Build  | Remote GitHub                        |
+|-------------------------|--------------------------------------------------------|--------|--------------------------------------|
+| `France-Plugin/`        | Plugin Paper 1.21 : `ChunkGenerator` + commandes de TP | Gradle | `GaetanRAYNAUD/France-Plugin`        |
+| `France-Plugin-Server/` | Serveur HTTP (Javalin) qui rend les couches en PNG     | Maven  | `GaetanRAYNAUD/France-Plugin-Server` |
+
+Architecture détaillée, contrat d'encodage des PNG et pistes connues : [docs/architecture.md](docs/architecture.md).
+
+## Fonctionnement en une phrase
+
+Le plugin demande au serveur, pour chaque zone de 1024×1024 blocs, une image PNG par couche
+(`elevation`, `ground`, `roads`, `trains`, `buildings`) ; chaque pixel = un bloc, et la couleur du
+pixel encode la donnée (altitude, type de sol, hauteur du bâtiment…). Le serveur lit les
+GeoPackage BD TOPO en local et le MNT RGE ALTI via le WMS de la Géoplateforme IGN, puis met les PNG
+en cache disque.
+
+## Lancer
+
+1. Serveur de génération (`France-Plugin-Server`) — Java 21, Maven :
+   - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
+     (voir liste dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
+   - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.
+   - pas de plugin shade/exec dans le `pom.xml` : on le lance depuis l'IDE.
+2. Plugin (`France-Plugin`) — Java 21, Gradle + paperweight userdev :
+   - `./gradlew runServer` (run-paper, Minecraft 1.21) lance un serveur Paper de dev avec le plugin.
+   - `./gradlew build` produit le jar (mapping Mojang, pas de reobf).
+   - L'URL du serveur est en dur : `http://localhost:7070/` (`CachedGenerationService.ROOT_URL`).
+   - Au premier démarrage le plugin modifie `server.properties`, installe un datapack et
+     `bukkit.yml`, puis **redémarre le serveur** (voir docs).
+
+## Règles de travail
+
+- Toute modification du rendu côté serveur ne se voit qu'après suppression des PNG concernés dans
+  `$DATA_PATH/cache/<couche>/` (et `elevation_raw/` pour retélécharger le MNT). Les chunks déjà
+  générés dans le monde doivent aussi être supprimés/regénérés.
+- Le format des pixels est un **contrat entre les deux dépôts** : changer l'encodage d'un côté
+  impose de changer le décodage de l'autre (voir tableau dans docs/architecture.md).
+- Coordonnées : tout est en Lambert 93 (EPSG:2154). Dans le code serveur, les champs
+  `BoundingBox` « longitude » = X Lambert et « latitude » = Y Lambert (mètres, pas des degrés).
+- Pas de tests automatisés. Vérifier en jeu (`/tploc`, `/tpaddr`) ou en ouvrant le PNG produit
+  par `http://localhost:7070/<couche>?lonMin=..&lonMax=..&latMin=..&latMax=..`.
