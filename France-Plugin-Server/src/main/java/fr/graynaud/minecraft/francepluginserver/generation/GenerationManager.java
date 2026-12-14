@@ -2,7 +2,6 @@ package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BuildingGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.CemeteryGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.RoadGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
@@ -32,8 +31,6 @@ public class GenerationManager {
 
     private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
 
-    private static final BuildingGeoPackageService BUILDING_SERVICE = BuildingGeoPackageService.getInstance();
-
     private static final BeachGeoPackageService BEACH_SERVICE = BeachGeoPackageService.getInstance();
 
     private static final CemeteryGeoPackageService CEMETERY_SERVICE = CemeteryGeoPackageService.getInstance();
@@ -43,8 +40,6 @@ public class GenerationManager {
     private final Path roadsCache;
 
     private final Path trainsCache;
-
-    private final Path buildingsCache;
 
     public static GenerationManager getInstance() {
         if (INSTANCE == null) {
@@ -57,7 +52,6 @@ public class GenerationManager {
     private GenerationManager() {
         this.groundCache = Main.getCachePath().resolve("ground");
         this.roadsCache = Main.getCachePath().resolve("roads");
-        this.buildingsCache = Main.getCachePath().resolve("buildings");
         this.trainsCache = Main.getCachePath().resolve("trains");
     }
 
@@ -86,14 +80,6 @@ public class GenerationManager {
 
     private void trains(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         TRAIN_SERVICE.paint(boundingBox);
-    }
-
-    public Path buildings(BoundingBox boundingBox) {
-        return generate(boundingBox, this::buildings, this.buildingsCache);
-    }
-
-    private void buildings(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        BUILDING_SERVICE.paint(boundingBox, graphics);
     }
 
     private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, Path cachePath) {

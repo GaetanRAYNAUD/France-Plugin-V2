@@ -1,8 +1,8 @@
 # France Minecraft
 
 Génère un monde Minecraft à l'échelle 1:1 (1 bloc = 1 m) de la France métropolitaine à partir
-des données de l'IGN : relief (RGE ALTI), eau, végétation, plages, routes, voies ferrées et
-bâtiments (BD TOPO).
+des données de l'IGN : relief (RGE ALTI), eau, végétation, plages, routes et voies ferrées
+(BD TOPO).
 
 | Dossier                                        | Contenu                                                        |
 |------------------------------------------------|----------------------------------------------------------------|
@@ -12,9 +12,11 @@ bâtiments (BD TOPO).
 
 ## Démarrage rapide
 
-1. Télécharger les couches BD TOPO nécessaires au format GeoPackage dans le dossier `data/` (ignoré
-   par git), liste des fichiers dans `docs/architecture.md`. Définir `DATA_PATH` sur ce dossier ;
-   la config IntelliJ « Serveur de tuiles » le fait déjà.
+1. Télécharger la BD TOPO (https://geoservices.ign.fr/bdtopo, archive
+   `BDTOPO_*_TOUSTHEMES_GPKG_LAMB93_FXX_*`) et copier les couches nécessaires dans le dossier
+   `data/` (ignoré par git). Le choix de l'archive et la liste des fichiers sont dans
+   [`docs/architecture.md`](docs/architecture.md#où-télécharger-la-bd-topo). Définir `DATA_PATH`
+   sur ce dossier ; la config IntelliJ « Serveur de tuiles » le fait déjà.
 2. Lancer `fr.graynaud.minecraft.francepluginserver.Main` (Java 25), qui écoute sur le port 7070.
 3. Dans `France-Plugin/`, lancer `./gradlew runServer`. Au premier démarrage, le plugin configure
    le monde, puis redémarre le serveur.

@@ -3,7 +3,6 @@ package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BuildingGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
@@ -13,7 +12,6 @@ import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 
 import javax.imageio.ImageIO;
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -23,10 +21,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.stream.IntStream;
@@ -41,8 +35,6 @@ public class IgnElevationService {
             "https://data.geopf.fr/wms-r?LAYERS=RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS&FORMAT=image/geotiff&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&CRS=IGNF:LAMB93&WIDTH=";
 
     private static final CloseableHttpClient HTTP_CLIENT;
-
-    private static final BuildingGeoPackageService BUILDING_SERVICE = BuildingGeoPackageService.getInstance();
 
     private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
 
@@ -109,32 +101,6 @@ public class IgnElevationService {
 
                 for (int y = 0; y < height; y++) {
                     System.arraycopy(rawData, y * width, data[y], 0, width);
-                }
-
-                FeatureTileGraphics buildingsGraphics = new FeatureTileGraphics(width, height);
-                GeopackageUtils.drawImage(boundingBox, BUILDING_SERVICE.search(boundingBox), buildingsGraphics,
-                                          featureRow -> new Paint(new Color((int) featureRow.getId()), 0));
-                BufferedImage buildingsImage = Optional.ofNullable(buildingsGraphics.createImage())
-                                                       .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
-
-                Map<Integer, List<Map.Entry<Integer, Integer>>> points = new HashMap<>();
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
-                        int color = buildingsImage.getRGB(x, y);
-
-                        if (color != 0) {
-                            points.putIfAbsent(color, new ArrayList<>());
-                            points.get(color).add(Map.entry(x, y));
-                        }
-                    }
-                }
-
-                for (Map.Entry<Integer, List<Map.Entry<Integer, Integer>>> entry : points.entrySet()) {
-                    int average = (int) Math.round(entry.getValue().stream().mapToDouble(point -> data[point.getValue()][point.getKey()]).sum() /
-                                         entry.getValue().size()); //cast to int to align buildings with floor
-                    for (Map.Entry<Integer, Integer> point : entry.getValue()) {
-                        data[point.getValue()][point.getKey()] = average;
-                    }
                 }
 
                 FeatureTileGraphics waterGraphics = new FeatureTileGraphics(width, height);

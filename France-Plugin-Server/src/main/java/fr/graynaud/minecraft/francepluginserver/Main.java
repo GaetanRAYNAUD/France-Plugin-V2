@@ -67,7 +67,7 @@ public class Main {
     public static void main(String[] args) throws IOException {
         Files.createDirectories(cachePath);
 
-        for (String layer : new String[]{"ground", "roads", "buildings", "trains", "elevation"}) {
+        for (String layer : new String[]{"ground", "roads", "trains", "elevation"}) {
             Files.createDirectories(cachePath.resolve(layer));
         }
 
@@ -76,7 +76,6 @@ public class Main {
 
             registerLayer(config.routes, "ground", GENERATION_MANAGER::ground);
             registerLayer(config.routes, "roads", GENERATION_MANAGER::roads);
-            registerLayer(config.routes, "buildings", GENERATION_MANAGER::buildings);
             registerLayer(config.routes, "trains", TRAIN_SERVICE::paint);
             registerLayer(config.routes, "elevation", ELEVATION_SERVICE::paint);
 

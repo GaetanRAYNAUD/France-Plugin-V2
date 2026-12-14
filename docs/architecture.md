@@ -9,8 +9,8 @@
  │  ├ ElevationService ─┐      │                                              │ Main.registerLayer       │
  │  ├ GroundService     │ Cached│ ◄─────────── PNG 1024×1024 (1 px = 1 bloc) ─ │  ├ IgnElevationService   │──► WMS RGE ALTI (data.geopf.fr)
  │  ├ RoadsService      ├ Gen.  │                                              │  ├ GenerationManager     │
- │  ├ TrainsService     │ Service                                              │  │   ├ ground/roads/...  │──► GeoPackage BD TOPO ($DATA_PATH)
- │  └ BuildingsService ─┘      │                                              │  └ TrainGeoPackageService│
+ │  └ TrainsService    ─┘ Service                                              │  │   ├ ground/roads/...  │──► GeoPackage BD TOPO ($DATA_PATH)
+ │                             │                                              │  └ TrainGeoPackageService│
  │ FranceBlockPopulator (arbres, buissons, canne à sucre)                     │ cache: $DATA_PATH/cache/ │
  │ Commandes /tploc, /tpaddr   │                                              └──────────────────────────┘
  └─────────────────────────────┘
@@ -50,9 +50,36 @@ Dans `$DATA_PATH` (BD TOPO IGN, une couche par GeoPackage, nom de table = nom de
 | `cimetiere.gpkg`                | `CemeteryGeoPackageService`   | Cimetières                                |
 | `troncon_de_route.gpkg`         | `RoadGeoPackageService`       | Routes et chemins (au sol uniquement)     |
 | `troncon_de_voie_ferree.gpkg`   | `TrainGeoPackageService`      | Rails (altitude issue du Z des points)    |
-| `batiment.gpkg`                 | `BuildingGeoPackageService`   | Bâtiments (hauteur, matériaux)            |
 
-Au premier accès, chaque service construit un index RTREE dans le GeoPackage (peut être long).
+Tous les services sont des singletons ouverts au chargement de `Main` / `GenerationManager` :
+un fichier manquant empêche le serveur de démarrer. Les fichiers des routes et des rails sont donc
+nécessaires même si on ne veut que le terrain.
+
+Au premier accès, chaque service construit un index RTREE dans le GeoPackage s'il n'existe pas
+(peut être long). Les fichiers livrés par l'IGN l'ont déjà.
+
+### Où télécharger la BD TOPO
+
+Page produit : https://geoservices.ign.fr/bdtopo (gratuit, licence ouverte Etalab 2.0).
+Choisir l'archive dont le nom contient :
+
+- `TOUSTHEMES` : tous les thèmes. Les archives par thème existent aussi, mais il en faudrait
+  trois (occupation du sol, hydrographie, transport, plus le bâti pour les cimetières) ;
+- `GPKG` : format GeoPackage (pas `SHP`) ;
+- `LAMB93` : projection Lambert 93 (EPSG:2154), celle attendue par le code ;
+- `FXX` : France métropolitaine entière (pas un département `Dxxx`, pas les DROM).
+
+Exemple (édition du 15/09/2026, la dernière utilisée) :
+`BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_FXX_2026-09-15`, en 6 parties
+`.7z.001` à `.7z.006`, environ 23,5 Gio au total, téléchargeables depuis
+`https://data.geopf.fr/telechargement/download/BDTOPO/<nom>/<nom>.7z.00N`. Ouvrir la `.001`
+avec 7-Zip (les parties doivent être dans le même dossier).
+
+L'archive décompressée contient déjà un GeoPackage par couche, rangé par thème dans
+`BDTOPO/1_DONNEES_LIVRAISON_*/BDT_*_GPKG_LAMB93_FXX_ED*/<THEME>/<couche>.gpkg`. Copier dans
+`data/` les fichiers du tableau ci-dessus (environ 39 Go) : `OCCUPATION_DU_SOL/zone_de_vegetation`,
+`OCCUPATION_DU_SOL/zone_d_estran`, `HYDROGRAPHIE/surface_hydrographique`, `BATI/cimetiere`,
+`TRANSPORT/troncon_de_route`, `TRANSPORT/troncon_de_voie_ferree`.
 
 Altitude : WMS Géoplateforme, couche `RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS`, format GeoTIFF float,
 avec une marge de `FILTER_SIZE` pixels autour de la zone pour le lissage.
@@ -67,7 +94,6 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs).                                                                                                              | `GroundService` constantes + tests de canaux dans `FranceChunkGenerator`.                                           |
 | `roads`     | `(1,1,1)` = route (épaisseur = `largeur_de_chaussee`), `(88,41,0)` = sentier/chemin.                                                                                                                  | Béton gris / `DIRT_PATH`.                                                                                           |
 | `trains`    | Entier = altitude du rail en mètres (interpolée par `GradientPaint` entre les points, puis lissée). Négatif : `-v + 1 000 000`.                                                                       | `TrainsService` ; pose cobblestone + rail à `altitude + min_y + 64`, vide le bloc au-dessus si c'est de la pierre.  |
-| `buildings` | `R + G*256` = hauteur (m). `B = mur + toit*10`. Intérieur du polygone : mur = 0 (toit seul) ; contour : mur + toit.                                                                                    | `FranceChunkGenerator` : colonne de mur sur `h` blocs, dalle de toit à `h+1`, sol en planches de chêne.             |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -84,19 +110,14 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `Color.MAGENTA`      | Cimetière                             | `DIRT_PATH`                                               |
 | autre / noir         | Rien                                  | Pierre                                                    |
 
-Codes matériaux des bâtiments (`BuildingGeoPackageService.getWallCode/getRoofCode`, à partir des
-codes BD TOPO `materiaux_des_murs` / `materiaux_de_la_toiture`) :
-
-- Mur : 1 béton blanc, 2 briques, 3 cobblestone, 4 poudre de béton blanc, 5 planches de chêne, 6 pierre taillée.
-- Toit : 1 dalle de briques, 2 dalle de blackstone polie, 3 dalle de pierre lisse.
-- Hauteur : `hauteur`, sinon `nombre_d_etages * 2.1`, sinon 2.2 m.
+Les bâtiments (couche `buildings`, `batiment.gpkg`) ont été retirés en décembre 2026 : le rendu
+n'était pas satisfaisant. Le code est dans l'historique git, avant le commit qui les retire.
 
 ## Traitements notables côté serveur
 
 - **Lissage de l'altitude** (`IgnElevationService`) : filtre adaptatif type Lee/Kuan sur une
   fenêtre 5×5 (coefficient de variation `sd/mean` : ≤ 1 → moyenne, ≥ √3 → valeur brute, entre
-  les deux → mélange exponentiel). Avant lissage, les pixels d'un même bâtiment prennent
-  l'altitude moyenne de son emprise et les pixels d'eau sont tronqués à l'entier.
+  les deux → mélange exponentiel). Avant lissage, les pixels d'eau sont tronqués à l'entier.
 - **Profondeur de l'eau** (`WaterGeoPackageService`) : pour chaque polygone, niveau d'eau =
   95e percentile des Z des sommets situés dans la zone ; profondeur = `max(0, niveau - altitude) + 1`.
   Chaque polygone est d'abord dessiné avec une couleur aléatoire pour retrouver ses pixels.
@@ -123,8 +144,6 @@ Commandes (permission `minecraft.command.teleport`) :
 - `WaterGeoPackageService` : reste de debug dans le constructeur (`featureDao.query("fid = 132984")`)
   qui peut planter sur un autre jeu de données ; méthodes `getMinMap` / `anyNeighbourIsNotWater` inutilisées.
 - `FranceChunkGenerator` : log de debug sur une coordonnée en dur.
-- Bâtiments : test `building.getRed() > 0` ⇒ un bâtiment de hauteur multiple de 256 m est ignoré ;
-  hauteur 0 aussi.
 - Altitude encodée en décimètres mais arrondie au mètre avant (`Math.round` puis `*10`) : la
   précision décimétrique est perdue.
 - `IgnElevationService` découpe le GeoTIFF en `width` colonnes alors que la `BBOX` demandée a une

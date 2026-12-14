@@ -15,7 +15,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 
 ## Repères
 
-- `generation/FranceChunkGenerator` — pose pierre, sol, eau, bâtiments, rails par colonne.
+- `generation/FranceChunkGenerator` — pose pierre, sol, eau, routes, rails par colonne.
 - `generation/FranceBlockPopulator` — arbres, buissons, canne à sucre selon la couleur de sol.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.

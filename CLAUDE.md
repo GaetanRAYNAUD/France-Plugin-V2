@@ -2,7 +2,7 @@
 
 Projet perso (dernier commit : juillet 2024). Génère un monde Minecraft à l'échelle 1:1
 (1 bloc = 1 m) de la France métropolitaine à partir des données IGN : relief, eau, végétation,
-plages, routes, voies ferrées, bâtiments.
+plages, routes, voies ferrées.
 
 Monorepo git (branche `master`). Il regroupe les anciens dépôts GitHub
 `GaetanRAYNAUD/France-Plugin` et `GaetanRAYNAUD/France-Plugin-Server`, importés avec leur historique
@@ -22,8 +22,9 @@ Architecture détaillée, contrat d'encodage des PNG et pistes connues : [docs/a
 ## Fonctionnement en une phrase
 
 Le plugin demande au serveur, pour chaque zone de 1024×1024 blocs, une image PNG par couche
-(`elevation`, `ground`, `roads`, `trains`, `buildings`) ; chaque pixel = un bloc, et la couleur du
-pixel encode la donnée (altitude, type de sol, hauteur du bâtiment…). Le serveur lit les
+(`elevation`, `ground`, `roads`, `trains`) ; chaque pixel = un bloc, et la couleur du
+pixel encode la donnée (altitude, type de sol, altitude du rail…). Les bâtiments ont été retirés
+(rendu insatisfaisant). Le serveur lit les
 GeoPackage BD TOPO en local et le MNT RGE ALTI via le WMS de la Géoplateforme IGN, puis met les PNG
 en cache disque.
 
@@ -35,7 +36,7 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
 
 1. Serveur de génération (`France-Plugin-Server`) — Maven 3.9.16 via `./mvnw`, Javalin 7 :
    - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
-     (voir liste dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
+     (liste, lien de téléchargement IGN et choix de l'archive dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.

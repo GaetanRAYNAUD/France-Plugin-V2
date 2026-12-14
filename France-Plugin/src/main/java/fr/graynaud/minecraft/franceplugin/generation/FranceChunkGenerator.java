@@ -1,7 +1,6 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
-import fr.graynaud.minecraft.franceplugin.generation.terrain.BuildingsService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.RoadsService;
@@ -30,8 +29,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
     private static final RoadsService ROADS_SERVICE = RoadsService.getInstance();
 
     private static final TrainsService TRAINS_SERVICE = TrainsService.getInstance();
-
-    private static final BuildingsService BUILDINGS_SERVICE = BuildingsService.getInstance();
 
     private static final float NEGATIVE_MARGIN = 64f;
     private static final Logger log = LoggerFactory.getLogger(FranceChunkGenerator.class);
@@ -62,7 +59,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
                 Color ground = GROUND_SERVICE.getData(blockPos);
                 Color road = ROADS_SERVICE.getData(blockPos);
                 Integer train = TRAINS_SERVICE.getData(blockPos);
-                Color building = BUILDINGS_SERVICE.getData(blockPos);
 
                 chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, generateElevation, z + 1, Material.STONE);
 
@@ -82,36 +78,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     chunkData.setBlock(x, generateElevation, z, Material.GRASS_BLOCK);
                 } else {
                     chunkData.setBlock(x, generateElevation, z, Material.STONE);
-                }
-
-                if (building.getRed() > 0) {
-                    chunkData.setBlock(x, generateElevation, z, Material.OAK_PLANKS);
-                    int h = building.getRed() + building.getGreen() * 256;
-                    int wall = building.getBlue() % 10;
-                    int roof = building.getBlue() / 10;
-
-                    if (wall > 0) {
-                        Material material = switch (wall) {
-                            case 1 -> Material.WHITE_CONCRETE;
-                            case 2 -> Material.BRICKS;
-                            case 3 -> Material.COBBLESTONE;
-                            case 4 -> Material.WHITE_CONCRETE_POWDER;
-                            case 5 -> Material.OAK_PLANKS;
-                            case 6 -> Material.STONE_BRICKS;
-                            default -> Material.WHITE_CONCRETE;
-                        };
-                        chunkData.setRegion(x, generateElevation + 1, z, x + 1, generateElevation + h + 1, z + 1, material);
-                    }
-
-                    if (roof > 0) {
-                        Material material = switch (roof) {
-                            case 1 -> Material.BRICK_SLAB;
-                            case 2 -> Material.POLISHED_BLACKSTONE_BRICK_SLAB;
-                            case 3 -> Material.SMOOTH_STONE_SLAB;
-                            default -> Material.BRICK_SLAB;
-                        };
-                        chunkData.setBlock(x, generateElevation + h + 1, z, material);
-                    }
                 }
 
                 if (ground.getBlue() > 0 && ground.getRed() == 0 && ground.getGreen() == 0) {
