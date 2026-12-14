@@ -6,7 +6,9 @@ plages, routes, voies ferrées, bâtiments.
 
 Monorepo git (branche `master`). Il regroupe les anciens dépôts GitHub
 `GaetanRAYNAUD/France-Plugin` et `GaetanRAYNAUD/France-Plugin-Server`, importés avec leur historique
-via `git subtree add` (voir `git log -- <dossier>/`).
+via `git subtree add`. Les anciens commits ont leurs fichiers sans préfixe de dossier :
+`git log -- <dossier>/` ne les montre pas ; utiliser `git log 996ea44^2` (plugin) ou
+`git log 3888ec5^2` (serveur).
 
 | Dossier                 | Rôle                                                   | Build  |
 |-------------------------|--------------------------------------------------------|--------|

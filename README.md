@@ -20,4 +20,7 @@ bâtiments (BD TOPO).
 4. En jeu : `/tpaddr Tour Eiffel, Paris` ou `/tploc 652000 ~ 6862000`.
 
 Historique : ce dépôt regroupe les anciens dépôts `France-Plugin` et `France-Plugin-Server`.
-Leur historique est conservé (`git log -- France-Plugin/`).
+Leur historique est conservé : `git log --graph` montre tous les commits. Les commits antérieurs à
+la fusion ont leurs fichiers à la racine, sans le préfixe de dossier, donc `git log -- France-Plugin/`
+ne les liste pas. Utiliser `git log 996ea44^2` (France-Plugin) ou `git log 3888ec5^2`
+(France-Plugin-Server).
