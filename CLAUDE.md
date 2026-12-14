@@ -4,12 +4,16 @@ Projet perso (dernier commit : juillet 2024). Génère un monde Minecraft à l'�
 (1 bloc = 1 m) de la France métropolitaine à partir des données IGN : relief, eau, végétation,
 plages, routes, voies ferrées, bâtiments.
 
-Ce dossier n'est **pas** un dépôt git : il contient deux dépôts indépendants.
+Monorepo git (branche `master`). Il regroupe les anciens dépôts GitHub
+`GaetanRAYNAUD/France-Plugin` et `GaetanRAYNAUD/France-Plugin-Server`, importés avec leur historique
+via `git subtree add` (voir `git log -- <dossier>/`).
 
-| Dossier                 | Rôle                                                   | Build  | Remote GitHub                        |
-|-------------------------|--------------------------------------------------------|--------|--------------------------------------|
-| `France-Plugin/`        | Plugin Paper 1.21 : `ChunkGenerator` + commandes de TP | Gradle | `GaetanRAYNAUD/France-Plugin`        |
-| `France-Plugin-Server/` | Serveur HTTP (Javalin) qui rend les couches en PNG     | Maven  | `GaetanRAYNAUD/France-Plugin-Server` |
+| Dossier                 | Rôle                                                   | Build  |
+|-------------------------|--------------------------------------------------------|--------|
+| `France-Plugin/`        | Plugin Paper 1.21 : `ChunkGenerator` + commandes de TP | Gradle |
+| `France-Plugin-Server/` | Serveur HTTP (Javalin) qui rend les couches en PNG     | Maven  |
+
+Un changement du format des pixels touche les deux dossiers : le faire dans un seul commit.
 
 Architecture détaillée, contrat d'encodage des PNG et pistes connues : [docs/architecture.md](docs/architecture.md).
 

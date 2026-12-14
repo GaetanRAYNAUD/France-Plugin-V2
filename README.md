@@ -1,0 +1,23 @@
+# France Minecraft
+
+Génère un monde Minecraft à l'échelle 1:1 (1 bloc = 1 m) de la France métropolitaine à partir
+des données de l'IGN : relief (RGE ALTI), eau, végétation, plages, routes, voies ferrées et
+bâtiments (BD TOPO).
+
+| Dossier                                        | Contenu                                                        |
+|------------------------------------------------|----------------------------------------------------------------|
+| [`France-Plugin/`](France-Plugin)              | Plugin Paper 1.21 : générateur de chunks, commandes `/tploc` et `/tpaddr` |
+| [`France-Plugin-Server/`](France-Plugin-Server) | Serveur HTTP qui rend chaque couche en PNG à partir des données IGN |
+| [`docs/architecture.md`](docs/architecture.md)  | Architecture, coordonnées, encodage des PNG, problèmes connus  |
+
+## Démarrage rapide
+
+1. Télécharger les couches BD TOPO nécessaires au format GeoPackage dans un dossier, puis définir
+   `DATA_PATH` sur ce dossier (liste des fichiers dans `docs/architecture.md`).
+2. Lancer `fr.graynaud.minecraft.francepluginserver.Main` (Java 21), qui écoute sur le port 7070.
+3. Dans `France-Plugin/`, lancer `./gradlew runServer`. Au premier démarrage, le plugin configure
+   le monde, puis redémarre le serveur.
+4. En jeu : `/tpaddr Tour Eiffel, Paris` ou `/tploc 652000 ~ 6862000`.
+
+Historique : ce dépôt regroupe les anciens dépôts `France-Plugin` et `France-Plugin-Server`.
+Leur historique est conservé (`git log -- France-Plugin/`).
