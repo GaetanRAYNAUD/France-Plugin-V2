@@ -53,8 +53,9 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      (`pack.mcmeta` `min_format`/`max_format` et `dimension_type/overworld.json` calqué sur celui
      du jar vanilla de la version).
    - L'URL du serveur est en dur : `http://localhost:7070/` (`CachedGenerationService.ROOT_URL`).
-   - Au premier démarrage le plugin modifie `server.properties`, installe un datapack et
-     `bukkit.yml`, puis **redémarre le serveur** (voir docs).
+   - Au premier démarrage le plugin modifie `server.properties`, installe un datapack, déclare
+     son générateur dans `config/paper-global.yml` (`world-generators` : Paper 26 n'a plus de
+     `bukkit.yml`), puis **arrête le serveur** : le relancer une fois (voir docs).
 
 ## Règles de travail
 

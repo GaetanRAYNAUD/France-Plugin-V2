@@ -10,7 +10,6 @@ import joptsimple.OptionParser;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import org.apache.commons.io.FileUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.Listener;
 import org.bukkit.generator.ChunkGenerator;
@@ -18,7 +17,6 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.spigotmc.RestartCommand;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -54,10 +52,19 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             }
 
             DedicatedServerProperties serverProperties = DedicatedServerProperties.fromFile(propertiesPath, new OptionParser().parse());
-            Path datapackPath = getServer().getWorldContainer()
-                                           .toPath()
-                                           .resolve(serverProperties.levelName)
-                                           .resolve("datapacks")
+            Path worldPath = getServer().getWorldContainer().toPath().resolve(serverProperties.levelName);
+            Path resetMarker = getDataPath().resolve("reset-world");
+
+            // The plugin is enabled (load: STARTUP) before the world is loaded, but after datapacks: chunks generated during
+            // the setup run have the vanilla height. Now that the datapack is loaded, drop them so they are generated again.
+            if (Files.exists(resetMarker)) {
+                getLogger().info("Deleting the chunks generated before the FrancePlugin datapack was loaded");
+                FileUtils.deleteDirectory(worldPath.resolve("dimensions").toFile());
+                Files.delete(resetMarker);
+            }
+
+            boolean newWorld = !Files.exists(worldPath.resolve("level.dat"));
+            Path datapackPath = worldPath.resolve("datapacks")
                                            .resolve(FrancePlugin.class.getSimpleName());
             FileUtils.forceMkdir(datapackPath.toFile());
 
@@ -69,26 +76,24 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             boolean datapackChanged = syncResource("datapack/pack.mcmeta", metaPath);
             datapackChanged |= syncResource("datapack/overworld.json", dimensionPath);
 
-            Path bukkitYml = getServer().getWorldContainer().toPath().resolve("bukkit.yml");
-
-            if (Files.exists(bukkitYml)) {
-                YamlConfiguration bukkitConfig = YamlConfiguration.loadConfiguration(bukkitYml.toFile());
-                Object worlds = bukkitConfig.get("worlds");
-
-                if (worlds == null) {
-                    ConfigurationSection worldsSection = bukkitConfig.createSection("worlds");
-                    ConfigurationSection worldSection = worldsSection.createSection(serverProperties.levelName);
-                    worldSection.set("generator", FrancePlugin.class.getSimpleName());
-                    bukkitConfig.save(bukkitYml.toFile());
-                    RestartCommand.restart();
-                }
-            }
+            boolean generatorDeclared = declareGenerator(serverProperties.levelName);
 
             Optional<Datapack> datapack = getServer().getDatapackManager().getPacks().stream().filter(d -> "file/FrancePlugin".equals(d.getName())).findFirst();
 
-            if (datapackChanged || datapack.isEmpty() || !datapack.get().isEnabled()) {
-                getLogger().info("FrancePlugin datapack installed or updated, restarting to load it");
-                RestartCommand.restart();
+            if (generatorDeclared || datapackChanged || datapack.isEmpty() || !datapack.get().isEnabled()) {
+                // Paper only restarts through a start script, which run-paper does not have: stop and let the user start again.
+                getLogger().warning("FrancePlugin setup changed (world generator: " + generatorDeclared + ", datapack: " + datapackChanged + "). "
+                                    + "Stopping: start the server again to load it.");
+
+                if (newWorld) {
+                    Files.createDirectories(resetMarker.getParent());
+                    Files.createFile(resetMarker);
+                } else {
+                    getLogger().warning("World '" + serverProperties.levelName + "' already existed: delete it if it was generated "
+                                        + "without FrancePlugin, its chunks will not be generated again.");
+                }
+
+                Bukkit.shutdown();
             }
         } catch (IOException e) {
             getLogger().warning("Could not create datapack: " + e.getMessage());
@@ -99,6 +104,33 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             TpLocCommand.register(event.registrar());
             TpAddrCommand.register(event.registrar());
         });
+    }
+
+    /**
+     * Declares this plugin as the generator of the main world. Since Paper 26 there is no bukkit.yml: world generators are
+     * set in {@code world-generators} of {@code config/paper-global.yml}, read when a world is created.
+     *
+     * @return true if the configuration was written
+     */
+    private boolean declareGenerator(String levelName) throws IOException {
+        Path paperGlobal = Path.of("config", "paper-global.yml");
+
+        if (!Files.exists(paperGlobal)) {
+            getLogger().warning(paperGlobal + " not found: declare 'world-generators: {" + levelName + ": {generator: "
+                                + FrancePlugin.class.getSimpleName() + "}}' in the Paper global configuration");
+            return false;
+        }
+
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(paperGlobal.toFile());
+        String key = "world-generators." + levelName + ".generator";
+
+        if (FrancePlugin.class.getSimpleName().equals(config.getString(key))) {
+            return false;
+        }
+
+        config.set(key, FrancePlugin.class.getSimpleName());
+        config.save(paperGlobal.toFile());
+        return true;
     }
 
     /**

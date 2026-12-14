@@ -21,7 +21,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.
 - `common/Lambert93Utils` — conversion bloc ⇄ Lambert 93.
-- `FrancePlugin.onEnable` — modifie `server.properties`, `bukkit.yml`, installe le datapack
-  (monde de -2000 à 2000) et redémarre le serveur au premier lancement.
+- `FrancePlugin.onEnable` — modifie `server.properties`, `config/paper-global.yml`, installe le datapack
+  (monde de -2000 à 2000) et arrête le serveur au premier lancement (à relancer une fois).
 - Les constantes de couleur de `GroundService` / `RoadsService` doivent rester identiques aux
   couleurs émises par le serveur.

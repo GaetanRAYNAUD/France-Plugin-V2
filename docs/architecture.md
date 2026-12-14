@@ -160,12 +160,24 @@ git, avant les commits qui les retirent.
 
 ## Plugin : démarrage
 
-`FrancePlugin.onEnable` :
-1. Force `generate-structures=false` dans `server.properties`.
-2. Copie le datapack (`pack.mcmeta`, `dimension_type/overworld.json`) dans
+`FrancePlugin.onEnable` (`load: STARTUP` : après le chargement des datapacks, mais avant celui du
+monde) :
+1. Si le marqueur `plugins/FrancePlugin/reset-world` existe, supprime `<monde>/dimensions` (les
+   chunks du lancement d'installation) puis le marqueur.
+2. Force `generate-structures=false` dans `server.properties`.
+3. Copie le datapack (`pack.mcmeta`, `dimension_type/overworld.json`) dans
    `<monde>/datapacks/FrancePlugin`.
-3. Si `bukkit.yml` n'a pas de section `worlds`, y déclare `generator: FrancePlugin` pour le monde.
-4. Redémarre le serveur (`RestartCommand.restart()`) tant que la config ou le datapack ne sont pas actifs.
+4. Déclare le générateur dans `config/paper-global.yml` :
+   `world-generators: {<monde>: {generator: FrancePlugin}}`. Paper 26 n'a plus de `bukkit.yml`, et ce
+   réglage n'est lu qu'à la **création** d'un monde.
+5. Si la config ou le datapack viennent d'être écrits, ou que le datapack n'est pas actif : arrête
+   le serveur (`Bukkit.shutdown()`). Paper ne sait redémarrer qu'avec un script `start.sh`, absent
+   avec run-paper. Si le monde a été créé pendant ce lancement, pose le marqueur de l'étape 1.
+
+Premier lancement sur une installation neuve : le serveur s'arrête une fois, il suffit de le relancer.
+Le monde créé à ce premier lancement l'est avant que le datapack et le générateur soient actifs
+(hauteur vanilla, terrain vanilla). Ses chunks sont effacés au lancement suivant.
+Un monde qui existait déjà, généré sans le plugin, n'est pas effacé : le supprimer à la main.
 
 Commandes (permission `minecraft.command.teleport`) :
 - `/tploc <x> <y> <z>` : x et z en Lambert 93, y en coordonnée Minecraft.

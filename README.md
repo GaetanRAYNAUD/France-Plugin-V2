@@ -19,7 +19,7 @@ des données de l'IGN : relief (RGE ALTI), eau, végétation, plages, routes et 
    sur ce dossier ; la config IntelliJ « Serveur de tuiles » le fait déjà.
 2. Lancer `fr.graynaud.minecraft.francepluginserver.Main` (Java 25), qui écoute sur le port 7070.
 3. Dans `France-Plugin/`, lancer `./gradlew runServer`. Au premier démarrage, le plugin configure
-   le monde, puis redémarre le serveur.
+   le monde puis arrête le serveur : le relancer une fois.
 4. En jeu : `/tpaddr Tour Eiffel, Paris` ou `/tploc 652000 ~ 6862000`.
 
 Historique : ce dépôt regroupe les anciens dépôts `France-Plugin` et `France-Plugin-Server`.
