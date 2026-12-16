@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver;
 
+import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
@@ -16,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -64,16 +64,7 @@ public class Main {
         LithologyService.getInstance();
         Charm50Service.getInstance();
 
-        for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome", "corine_raw", "geology", "soil_raw"}) {
-            Path layerPath = Files.createDirectories(getCachePath().resolve(layer));
-
-            // Left over by a stop during a write, prefetch threads included
-            try (DirectoryStream<Path> tempFiles = Files.newDirectoryStream(layerPath, "*.tmp")) {
-                for (Path tempFile : tempFiles) {
-                    Files.deleteIfExists(tempFile);
-                }
-            }
-        }
+        CacheLayer.prepareAll();
 
         Javalin app = Javalin.create(config -> {
             config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true);
@@ -133,7 +124,7 @@ public class Main {
                                                         boundingBox.getMaxLongitude() + dx * width, boundingBox.getMaxLatitude() + dy * height);
                 String key = (int) neighbour.getMinLatitude() + "_" + (int) neighbour.getMinLongitude();
 
-                if (FULL_BOUNDING_BOX.contains(neighbour) && !Files.exists(getCachePath().resolve("ground").resolve(key + ".png")) && PREFETCHING.add(key)) {
+                if (FULL_BOUNDING_BOX.contains(neighbour) && !Files.exists(CacheLayer.GROUND.tile(neighbour, "png")) && PREFETCHING.add(key)) {
                     PREFETCH_EXECUTOR.execute(new Prefetch(key, neighbour));
                 }
             }

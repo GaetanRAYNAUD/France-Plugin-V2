@@ -1,6 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 
-import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
@@ -65,9 +65,7 @@ public class IgnElevationService {
 
     private static final int NB_FILTER = (int) Math.pow(2 * FILTER_SIZE + 1, 2);
 
-    private final Path cache;
 
-    private final Path rawCache;
 
     public static IgnElevationService getInstance() {
         return Holder.INSTANCE;
@@ -90,24 +88,17 @@ public class IgnElevationService {
     }
 
     private IgnElevationService() {
-        this.cache = DataPaths.getCachePath().resolve("elevation");
-        this.rawCache = DataPaths.getCachePath().resolve("elevation_raw");
-        try {
-            Files.createDirectories(this.rawCache);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     public Path paint(BoundingBox boundingBox) {
-        Path cacheFile = this.cache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        Path cacheFile = CacheLayer.ELEVATION.tile(boundingBox, "png");
 
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
             int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
             Path rawCacheFile = TileCacheUtils.getOrCreate(
-                    this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".tif"),
+                    CacheLayer.ELEVATION_RAW.tile(boundingBox, "tif"),
                     rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
                             // One pixel per metre: the BBOX spans exactly width × height metres, so that each pixel is sampled at
                             // the centre of its block, like the vector layers drawn with Java2D.

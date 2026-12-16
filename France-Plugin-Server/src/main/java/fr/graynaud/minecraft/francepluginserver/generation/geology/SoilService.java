@@ -1,8 +1,8 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geology;
 
-import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
@@ -84,7 +84,6 @@ public final class SoilService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
-    private final Path rawCache;
 
     public static SoilService getInstance() {
         return Holder.INSTANCE;
@@ -99,12 +98,6 @@ public final class SoilService {
     }
 
     private SoilService() {
-        this.rawCache = DataPaths.getCachePath().resolve("soil_raw");
-        try {
-            Files.createDirectories(this.rawCache);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     /**
@@ -112,7 +105,7 @@ public final class SoilService {
      */
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) throws IOException {
         Path raw = TileCacheUtils.getOrCreate(
-                this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".json"),
+                CacheLayer.SOIL_RAW.tile(boundingBox, "json"),
                 tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + (int) boundingBox.getMinLongitude() + "," + (int) boundingBox.getMinLatitude() + "," +
                                                             (int) boundingBox.getMaxLongitude() + "," + (int) boundingBox.getMaxLatitude() +
                                                             ",EPSG:2154"), response -> {

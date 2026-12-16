@@ -1,0 +1,181 @@
+package fr.graynaud.minecraft.francepluginserver.generation;
+
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import mil.nga.geopackage.BoundingBox;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+
+/**
+ * The disk cache folders, one per layer, each split by render version: {@code cache/<layer>/<version>/<tile>}.
+ * <p>
+ * Bump {@link #version} after any change to what a layer writes: its tiles, and those of the layers built from it
+ * (see {@link #sources}), then go to a new folder and the old tiles are no longer read. No cache to empty by hand. The
+ * raw downloads have a version too, bumped only when the download itself changes (another WMS request, another
+ * resolution).
+ * <p>
+ * At startup {@link #prepareAll()} keeps the current folder and the {@link #KEPT_VERSIONS} - 1 most recent others
+ * (to go back to an older version without downloading again), and deletes the rest.
+ */
+public enum CacheLayer {
+
+    ELEVATION_RAW("elevation_raw", 1),
+    CORINE_RAW("corine_raw", 1),
+    SOIL_RAW("soil_raw", 1),
+    ELEVATION("elevation", 1, ELEVATION_RAW),
+    GROUND("ground", 1),
+    BIOME("biome", 1, GROUND, ELEVATION, CORINE_RAW),
+    GEOLOGY("geology", 1, SOIL_RAW);
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CacheLayer.class);
+
+    /**
+     * Version folders kept on disk for each layer, the current one included.
+     */
+    public static final int KEPT_VERSIONS = 3;
+
+    private final String name;
+
+    private final int version;
+
+    private final CacheLayer[] sources;
+
+    private final Path folder;
+
+    CacheLayer(String name, int version, CacheLayer... sources) {
+        this.name = name;
+        this.version = version;
+        this.sources = sources;
+        this.folder = DataPaths.getCachePath().resolve(name).resolve(versionName());
+    }
+
+    /**
+     * Folder name of the current version: this layer's version, then the version of every layer it is built from,
+     * directly or not, for example {@code v1_corine_raw-1_elevation-1_elevation_raw-1_ground-1} for the biomes.
+     */
+    public String versionName() {
+        TreeSet<String> parts = new TreeSet<>();
+        collectSources(parts);
+        StringBuilder builder = new StringBuilder("v").append(this.version);
+        parts.forEach(part -> builder.append('_').append(part));
+        return builder.toString();
+    }
+
+    private void collectSources(TreeSet<String> parts) {
+        for (CacheLayer source : this.sources) {
+            parts.add(source.name + "-" + source.version);
+            source.collectSources(parts);
+        }
+    }
+
+    public Path folder() {
+        return this.folder;
+    }
+
+    /**
+     * Cache file of the tile whose south-west corner is that of {@code boundingBox}.
+     */
+    public Path tile(BoundingBox boundingBox, String extension) {
+        return this.folder.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + "." + extension);
+    }
+
+    /**
+     * Creates the current folders, moves the tiles of the unversioned layout ({@code cache/<layer>/<tile>}, before
+     * versions existed) into them, deletes the temporary files left by a stop during a write, and the versions beyond
+     * {@link #KEPT_VERSIONS}.
+     */
+    public static void prepareAll() {
+        for (CacheLayer layer : values()) {
+            try {
+                layer.prepare();
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot prepare the cache folder " + layer.folder, e);
+            }
+        }
+    }
+
+    private void prepare() throws IOException {
+        Path layerRoot = this.folder.getParent();
+        Files.createDirectories(this.folder);
+
+        List<Path> legacyTiles = new ArrayList<>();
+        List<Path> versions = new ArrayList<>();
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(layerRoot)) {
+            for (Path entry : entries) {
+                if (Files.isDirectory(entry)) {
+                    if (!entry.equals(this.folder)) {
+                        versions.add(entry);
+                    }
+                } else {
+                    legacyTiles.add(entry);
+                }
+            }
+        }
+
+        // Unversioned tiles were made by version 1 of every layer: kept only while this layer is still at version 1
+        boolean legacyIsCurrent = versionName().equals(legacyVersionName());
+        for (Path tile : legacyTiles) {
+            if (legacyIsCurrent && !tile.getFileName().toString().endsWith(".tmp")) {
+                Files.move(tile, this.folder.resolve(tile.getFileName()));
+            } else {
+                Files.delete(tile);
+            }
+        }
+
+        if (!legacyTiles.isEmpty()) {
+            LOGGER.info("Cache {}: {} unversioned tiles {}", this.name, legacyTiles.size(), legacyIsCurrent ? "moved to " + this.folder.getFileName() : "deleted");
+        }
+
+        try (DirectoryStream<Path> tempFiles = Files.newDirectoryStream(this.folder, "*.tmp")) {
+            for (Path tempFile : tempFiles) {
+                Files.deleteIfExists(tempFile);
+            }
+        }
+
+        // Newest first: the folder of a version is touched each time it becomes the current one again
+        Files.setLastModifiedTime(this.folder, FileTime.fromMillis(System.currentTimeMillis()));
+        versions.sort(Comparator.comparing(CacheLayer::lastModified).reversed());
+        for (Path old : versions.subList(Math.min(versions.size(), KEPT_VERSIONS - 1), versions.size())) {
+            LOGGER.info("Cache {}: deleting old version {}", this.name, old.getFileName());
+            deleteRecursively(old);
+        }
+    }
+
+    /**
+     * Version name the layer had when every layer was at version 1: the name the unversioned tiles belong to.
+     */
+    private String legacyVersionName() {
+        TreeSet<String> parts = new TreeSet<>();
+        collectSources(parts);
+        StringBuilder builder = new StringBuilder("v1");
+        parts.forEach(part -> builder.append('_').append(part.substring(0, part.lastIndexOf('-'))).append("-1"));
+        return builder.toString();
+    }
+
+    private static FileTime lastModified(Path path) {
+        try {
+            return Files.getLastModifiedTime(path);
+        } catch (IOException e) {
+            return FileTime.fromMillis(0);
+        }
+    }
+
+    private static void deleteRecursively(Path folder) throws IOException {
+        try (Stream<Path> paths = Files.walk(folder)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(path);
+            }
+        }
+    }
+}

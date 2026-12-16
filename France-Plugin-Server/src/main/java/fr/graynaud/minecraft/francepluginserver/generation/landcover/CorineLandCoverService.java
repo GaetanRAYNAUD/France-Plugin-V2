@@ -1,6 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation.landcover;
 
-import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import mil.nga.geopackage.BoundingBox;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -57,7 +57,6 @@ public final class CorineLandCoverService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
-    private final Path rawCache;
 
     public static CorineLandCoverService getInstance() {
         return Holder.INSTANCE;
@@ -72,12 +71,6 @@ public final class CorineLandCoverService {
     }
 
     private CorineLandCoverService() {
-        this.rawCache = DataPaths.getCachePath().resolve("corine_raw");
-        try {
-            Files.createDirectories(this.rawCache);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     /**
@@ -88,7 +81,7 @@ public final class CorineLandCoverService {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
         Path raw = TileCacheUtils.getOrCreate(
-                this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png"),
+                CacheLayer.CORINE_RAW.tile(boundingBox, "png"),
                 tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (int) boundingBox.getMinLongitude() +
                                                             "," + (int) boundingBox.getMinLatitude() + "," + (int) boundingBox.getMaxLongitude() +
                                                             "," + (int) boundingBox.getMaxLatitude()), response -> {

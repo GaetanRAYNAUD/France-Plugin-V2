@@ -72,12 +72,14 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
   utiliser les outils du serveur MCP **gitgr** plutôt que la commande `git` dans un terminal : le
   profil du dépôt (identité, signature, compte) s'applique et l'action apparaît dans GitGR, où elle
   peut être annulée.
-- Toute modification du rendu côté serveur ne se voit qu'après suppression des PNG concernés dans
-  `$DATA_PATH/cache/<couche>/` (et `elevation_raw/` pour retélécharger le MNT). Les chunks déjà
-  générés dans le monde doivent aussi être supprimés/regénérés. Claude peut, de lui-même et sans
-  demander quand un changement l'exige : vider ces caches (garder `elevation_raw/` sauf si le
-  téléchargement du MNT change), supprimer le monde de dev (`France-Plugin/run/world`) et arrêter
-  le serveur de tuiles ou le serveur Paper de dev lancés par l'utilisateur.
+- Toute modification du rendu côté serveur se publie en **montant la version** de la couche dans
+  `CacheLayer` (serveur) : les tuiles vont dans un nouveau dossier `$DATA_PATH/cache/<couche>/<version>/`,
+  les couches qui en dépendent changent de dossier aussi, et seules les 3 dernières versions sont
+  gardées. Ne monter la version d'une couche brute (`elevation_raw`, `corine_raw`, `soil_raw`) que si
+  son téléchargement change. Les chunks déjà générés dans le monde doivent aussi être
+  supprimés/regénérés. Claude peut, de lui-même et sans demander quand un changement l'exige :
+  vider les caches, supprimer le monde de dev (`France-Plugin/run/world`) et arrêter le serveur de
+  tuiles ou le serveur Paper de dev lancés par l'utilisateur.
 - Le format des pixels est un **contrat entre les deux dépôts** : changer l'encodage d'un côté
   impose de changer le décodage de l'autre (voir tableau dans docs/architecture.md).
 - Coordonnées : tout est en Lambert 93 (EPSG:2154). Dans le code serveur, les champs

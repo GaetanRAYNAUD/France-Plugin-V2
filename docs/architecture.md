@@ -33,9 +33,17 @@
   inférieur → zone de 2×2 régions = 1024×1024 blocs (`CachedGenerationService.getData`).
 - Une requête HTTP par couche et par zone ; le résultat est décodé en tableau 1024×1024 et gardé
   dans un cache Guava (max 5 zones, expiration 5 min d'inactivité) **par couche**.
-- Côté serveur, chaque réponse est écrite dans `$DATA_PATH/cache/<couche>/<latMin>_<lonMin>.png`
-  et resservie telle quelle ensuite. Le MNT brut est dans `$DATA_PATH/cache/elevation_raw/*.tif`.
-  Aucune invalidation : supprimer les fichiers pour regénérer.
+- Côté serveur, chaque réponse est écrite dans
+  `$DATA_PATH/cache/<couche>/<version>/<latMin>_<lonMin>.png` et resservie telle quelle ensuite. Le
+  MNT brut est dans `$DATA_PATH/cache/elevation_raw/v1/*.tif`.
+- **Versions** (`CacheLayer`, 10.1) : chaque couche a un numéro de version de rendu, à monter après
+  tout changement de ce qu'elle écrit. Le nom du dossier reprend aussi les versions des couches
+  dont elle est tirée (`biome/v1_corine_raw-1_elevation-1_elevation_raw-1_ground-1`) : monter
+  `ground` change aussi le dossier des biomes. Au démarrage le serveur garde le dossier courant et
+  les 2 plus récents des autres (retour arrière sans retélécharger), et supprime le reste. Les
+  tuiles de l'ancien rangement sans version (avant décembre 2026) sont déplacées dans `v1`.
+  Les couches brutes (`elevation_raw`, `corine_raw`, `soil_raw`) ne changent de version que si
+  leur téléchargement change.
 
 ## Données sources
 
@@ -326,7 +334,7 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     (`Charm50Service.KEYWORDS` ; « Alluvions récentes : limons, galets… » donne du sable,
     « Marnes de Bresse » de l'argile). Les formations sans mot-clé (remblais, réseau
     hydrographique) et les lieux sans fichier gardent le 1/1 000 000, dessiné dessous. Les règles
-    changent sans retélécharger : vider `cache/geology/`. L'archive `Outils.zip` d'InfoTerre
+    changent sans retélécharger : monter la version de `geology` dans `CacheLayer`. L'archive `Outils.zip` d'InfoTerre
     (symboles, polices, notice de 2004) n'apporte rien à la génération.
   - **Profondeur** (2.2, `FranceChunkGenerator.fillRock`) : la roche de la carte sur 200 blocs
     sous la surface, de la pierre en dessous, de la `deepslate` sous le niveau de la mer.
@@ -427,8 +435,8 @@ Pour vérifier un changement sans lancer le jeu :
 
 1. **Tuiles** : lancer le serveur de tuiles (config IntelliJ « Serveur de tuiles », `DATA_PATH`
    défini) et ouvrir `http://localhost:7070/ground?lonMin=..&lonMax=..&latMin=..&latMax=..`
-   (Lambert 93 ; zones de 1024 m alignées comme le demande le plugin). Vider d'abord les PNG de
-   `$DATA_PATH/cache/<couche>/` concernés.
+   (Lambert 93 ; zones de 1024 m alignées comme le demande le plugin). Monter d'abord la version
+   des couches changées dans `CacheLayer` (ou vider `$DATA_PATH/cache/<couche>/`).
 2. **Blocs** : `./gradlew runServer` dans `France-Plugin/`. La tâche active **RCON** dans
    `run/server.properties` (`enableDevRcon` dans `build.gradle.kts` : `enable-rcon=true`, port
    25575, mot de passe aléatoire généré une fois et gardé dans ce fichier ignoré par git). RCON

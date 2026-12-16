@@ -29,10 +29,10 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat.
 - `generation/GeologyLayer` — roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par
   `geology/Charm50Service`, 1/50 000) et sol (`geology/SoilService`,
-  INRAE, brut dans `cache/soil_raw/`) par pixel.
+  INRAE, brut dans `cache/soil_raw/v1/`) par pixel.
 - `generation/climate/ClimateService` — température moyenne annuelle interpolée entre les stations Météo-France.
 - `generation/landcover/CorineLandCoverService` — classes CORINE Land Cover 2018 lues sur le WMS vectoriel (brut dans
-  `cache/corine_raw/`).
+  `cache/corine_raw/v1/`).
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
   arrondit l'altitude sous l'eau, lisse, puis met chaque eau dormante à son niveau plat (la tuile
   `elevation` donne la surface de l'eau, le plugin creuse le lit dessous).
@@ -40,5 +40,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   (`getValue`, filtre `WHERE`) doit figurer dans `KEEP` de `../tools/slim_geopackages.py`, sinon
   elle manque dans les fichiers allégés.
 - `GeopackageUtils` — dessin Java2D des géométries (pas d'anticrénelage : chaque couleur est une donnée).
-- Cache : `$DATA_PATH/cache/<couche>/<latMin>_<lonMin>.png`, jamais invalidé automatiquement.
-  Supprimer les fichiers après tout changement de rendu.
+- `generation/CacheLayer` — dossiers de cache par couche et par version :
+  `$DATA_PATH/cache/<couche>/<version>/<latMin>_<lonMin>.png`. Après tout changement de rendu, monter
+  la version de la couche (les couches qui en dépendent changent de dossier d'elles-mêmes) ; au
+  démarrage, seules les 3 dernières versions sont gardées.

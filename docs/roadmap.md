@@ -15,6 +15,7 @@ de coder : seules les couches BD TOPO de `data/explore/` ont déjà été ouvert
   côtes (5.1). `warm_ocean` est écarté : il pose des récifs coralliens tropicaux.
 - **Côte méditerranéenne, terre ferme (16/12/2026)** : `plains` (pas de vrai biome méditerranéen
   dans Minecraft ; savane et prairie de montagne écartées).
+- **Densité des minerais vanilla (17/12/2026)** : la moitié de vanilla (4.1).
 - **Bois urbains (16/12/2026)** : sujet clos, on les garde (7.5).
 - **Relecture complète (16/12/2026)** : toute idée sans mention est **retenue**. Les choix
   particuliers sont notés dans la colonne Comment de chaque ligne (**Décidé**, **Écarté**,
@@ -49,6 +50,7 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 16/12/2026 | 1.4 à 1.7 Climat, CORINE, marais complet, mangrove retirée | `6fe2cf2` |
 | 16/12/2026 | 2.1 à 2.6 Géologie : roche BRGM, sols INRAE, roche à nu sur les pentes, dunes | « Add the geology layer » |
 | 16/12/2026 | 6.1 Glaciers, 6.3 en partie (neige des pics), 7.4 en partie (pierre au-dessus de la limite des arbres), mer à 0 m | `0e269b3` |
+| 17/12/2026 | 10.1 Versions des caches | « Version the tile caches » |
 
 ---
 
@@ -164,7 +166,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 
 | Idée | Comment | Effort |
 |---|---|---|
-| 10.1 Version des caches | Un numéro de version de rendu dans le nom des tuiles : plus besoin de vider les caches à la main **Décidé** : oui, en gardant 3 versions de cache au plus. | S |
+| 10.1 Version des caches | Un numéro de version de rendu dans le nom des tuiles : plus besoin de vider les caches à la main **Décidé** : oui, en gardant 3 versions de cache au plus. **Fait** le 17/12/2026 (`CacheLayer` côté serveur : `cache/<couche>/<version>/`). | S |
 | 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE **Décidé** : les deux (jar exécutable et image Docker). | S |
 | 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) **Décidé** : oui. | M |
 | 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel **Décidé** : oui, tests unitaires et non-régression. | M |

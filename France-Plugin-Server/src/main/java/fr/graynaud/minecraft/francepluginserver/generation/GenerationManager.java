@@ -1,6 +1,5 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
-import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CorineLandCoverService;
@@ -30,12 +29,6 @@ public class GenerationManager {
 
     private static final BeachGeoPackageService BEACH_SERVICE = BeachGeoPackageService.getInstance();
 
-    private final Path groundCache;
-
-    private final Path biomeCache;
-
-    private final Path geologyCache;
-
     public static GenerationManager getInstance() {
         return Holder.INSTANCE;
     }
@@ -49,20 +42,17 @@ public class GenerationManager {
     }
 
     private GenerationManager() {
-        this.groundCache = DataPaths.getCachePath().resolve("ground");
-        this.biomeCache = DataPaths.getCachePath().resolve("biome");
-        this.geologyCache = DataPaths.getCachePath().resolve("geology");
     }
 
     public Path ground(BoundingBox boundingBox) {
-        return generate(boundingBox, this::ground, this.groundCache);
+        return generate(boundingBox, this::ground, CacheLayer.GROUND);
     }
 
     /**
      * Biome tile, computed from the ground and elevation tiles (generated first if needed), CORINE Land Cover and the climate: see {@link BiomeLayer}.
      */
     public Path biome(BoundingBox boundingBox) {
-        Path cacheFile = this.biomeCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        Path cacheFile = CacheLayer.BIOME.tile(boundingBox, "png");
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             Path ground = ground(boundingBox);
             Path elevation = IgnElevationService.getInstance().paint(boundingBox);
@@ -75,7 +65,7 @@ public class GenerationManager {
      * Geology tile: rock type and soil class of each pixel, see {@link GeologyLayer}.
      */
     public Path geology(BoundingBox boundingBox) {
-        Path cacheFile = this.geologyCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        Path cacheFile = CacheLayer.GEOLOGY.tile(boundingBox, "png");
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> GeologyLayer.paint(boundingBox, tempFile));
     }
 
@@ -86,8 +76,8 @@ public class GenerationManager {
         BEACH_SERVICE.paint(boundingBox, graphics);
     }
 
-    private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, Path cachePath) {
-        Path cacheFile = cachePath.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+    private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, CacheLayer layer) {
+        Path cacheFile = layer.tile(boundingBox, "png");
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             FeatureTileGraphics graphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
                                                                    (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
