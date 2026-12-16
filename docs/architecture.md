@@ -201,3 +201,14 @@ Commandes (permission `minecraft.command.teleport`) :
   susceptibles d'avoir évolué depuis 2024 : à vérifier en cas d'erreur.
 - Aucune gestion des DOM-TOM (projection et emprise propres à la métropole), malgré les couleurs
   mangrove / canne à sucre.
+- **Régression Paper 26.4 (`26.4-70-main` alpha) — pourquoi le plugin est resté en 26.3** :
+  en Minecraft 26.4, Mojang a extrait le corps du lambda de `NoiseBasedChunkGenerator.buildTerrain`
+  dans une méthode privée `buildTerrain(..., NoiseSettings)`. Lors du rebase du patch Paper sur
+  26.4, `CustomChunkGenerator` n'a pas été passé à cette méthode privée : seuls les mondes vides
+  (`noiseSettings.height() <= 0 || SharedConstants.debugVoidTerrain(...)`) appellent
+  `customGenerator.fillFromNoise` / `buildSurface` / `applyCarvers`, tandis que les mondes normaux
+  (`height > 0`) exécutent la génération vanilla (`doFill`, `buildSurface`, `generateCarvers`) sans
+  jamais appeler `FranceChunkGenerator.generateNoise` ni `generateBedrock` (`FranceBlockPopulator`
+  continue en revanche de tourner à l'étape suivante, ce qui pose des haies sur un terrain vanilla).
+  Avant de repasser en 26.4, vérifier dans `NoiseBasedChunkGenerator` (ou le patch Paper 26.4) que
+  la méthode privée `buildTerrain` reçoit bien `CustomChunkGenerator` et appelle `fillFromNoise`.

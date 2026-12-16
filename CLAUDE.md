@@ -12,7 +12,7 @@ via `git subtree add`. Les anciens commits ont leurs fichiers sans préfixe de d
 
 | Dossier                 | Rôle                                                   | Build  |
 |-------------------------|--------------------------------------------------------|--------|
-| `France-Plugin/`        | Plugin Paper 26.4 : `ChunkGenerator` + commandes de TP | Gradle |
+| `France-Plugin/`        | Plugin Paper 26.3 : `ChunkGenerator` + commandes de TP | Gradle |
 | `France-Plugin-Server/` | Serveur HTTP (Javalin) qui rend les couches en PNG     | Maven  |
 
 Un changement du format des pixels touche les deux dossiers : le faire dans un seul commit.
@@ -43,15 +43,16 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.
    - pas de plugin shade/exec dans le `pom.xml` : on le lance depuis l'IDE.
    - l'enforcer refuse un JDK < 25 ou un Maven < 3.9.
-2. Plugin (`France-Plugin`) — Gradle 9.9.4, paperweight userdev 2, Paper **26.4** (build alpha) :
+2. Plugin (`France-Plugin`) — Gradle 9.9.4, paperweight userdev 2, Paper **26.3** :
    - JVM du démon Gradle figée à 25 (`gradle/gradle-daemon-jvm.properties`, plugin foojay
      pour télécharger un JDK au besoin).
-   - `./gradlew runServer` (run-paper) lance un serveur Paper 26.4 de dev avec le plugin.
+   - `./gradlew runServer` (run-paper) lance un serveur Paper 26.3 de dev avec le plugin.
    - `./gradlew build` produit le jar. Depuis Minecraft 26.1 le jeu n'est plus obfusqué : pas de reobf.
    - Monter de version Paper : `paperweight.paperDevBundle(...)` et `runServer.minecraftVersion(...)`
      dans `build.gradle.kts`, `api-version` dans `plugin.yml`, puis vérifier le datapack
      (`pack.mcmeta` `min_format`/`max_format` et `dimension_type/overworld.json` calqué sur celui
-     du jar vanilla de la version).
+     du jar vanilla de la version). **Attention pour Paper 26.4** : voir la note dans
+     [docs/architecture.md](docs/architecture.md) sur la régression `NoiseBasedChunkGenerator.buildTerrain`.
    - L'URL du serveur est en dur : `http://localhost:7070/` (`CachedGenerationService.ROOT_URL`).
    - Au premier démarrage le plugin modifie `server.properties`, installe un datapack, déclare
      son générateur dans `config/paper-global.yml` (`world-generators` : Paper 26 n'a plus de

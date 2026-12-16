@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.franceplugin;
 
+import fr.graynaud.minecraft.franceplugin.common.commands.PosInfoCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpAddrCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
@@ -103,33 +104,41 @@ public class FrancePlugin extends JavaPlugin implements Listener {
         manager.registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             TpLocCommand.register(event.registrar());
             TpAddrCommand.register(event.registrar());
+            PosInfoCommand.register(event.registrar());
         });
     }
 
     /**
-     * Declares this plugin as the generator of the main world. Since Paper 26 there is no bukkit.yml: world generators are
-     * set in {@code world-generators} of {@code config/paper-global.yml}, read when a world is created.
+     * Declares this plugin as the generator of the main world: in {@code bukkit.yml} ({@code worlds.<name>.generator})
+     * when it exists (Paper <= 26.3), or in {@code config/paper-global.yml} ({@code world-generators.<name>.generator},
+     * Paper 26.4+).
      *
      * @return true if the configuration was written
      */
     private boolean declareGenerator(String levelName) throws IOException {
-        Path paperGlobal = Path.of("config", "paper-global.yml");
+        Path bukkitYml = getServer().getWorldContainer().toPath().resolve("bukkit.yml");
+        if (Files.exists(bukkitYml)) {
+            return setGeneratorKey(bukkitYml, "worlds." + levelName + ".generator");
+        }
 
+        Path paperGlobal = Path.of("config", "paper-global.yml");
         if (!Files.exists(paperGlobal)) {
             getLogger().warning(paperGlobal + " not found: declare 'world-generators: {" + levelName + ": {generator: "
                                 + FrancePlugin.class.getSimpleName() + "}}' in the Paper global configuration");
             return false;
         }
 
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(paperGlobal.toFile());
-        String key = "world-generators." + levelName + ".generator";
+        return setGeneratorKey(paperGlobal, "world-generators." + levelName + ".generator");
+    }
 
+    private boolean setGeneratorKey(Path configPath, String key) throws IOException {
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(configPath.toFile());
         if (FrancePlugin.class.getSimpleName().equals(config.getString(key))) {
             return false;
         }
 
         config.set(key, FrancePlugin.class.getSimpleName());
-        config.save(paperGlobal.toFile());
+        config.save(configPath.toFile());
         return true;
     }
 

@@ -13,7 +13,7 @@ repositories {
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.4.build.67-alpha")
+    paperweight.paperDevBundle("26.3.build.+")
 
     implementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
 }
@@ -30,6 +30,6 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("26.4")
+        minecraftVersion("26.3")
     }
 }

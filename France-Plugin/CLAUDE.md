@@ -1,6 +1,6 @@
 # France-Plugin
 
-Plugin Paper 26.4 (Java 25) qui génère un monde Minecraft 1:1 de la France. Il ne lit aucune
+Plugin Paper 26.3 (Java 25) qui génère un monde Minecraft 1:1 de la France. Il ne lit aucune
 donnée géographique lui-même : il consomme les PNG produits par le dépôt voisin
 `France-Plugin-Server` sur `http://localhost:7070/` (en dur dans `CachedGenerationService`).
 

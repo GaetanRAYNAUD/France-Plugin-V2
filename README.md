@@ -6,7 +6,7 @@ des données de l'IGN : relief (RGE ALTI), eau, végétation, plages, routes et 
 
 | Dossier                                        | Contenu                                                        |
 |------------------------------------------------|----------------------------------------------------------------|
-| [`France-Plugin/`](France-Plugin)              | Plugin Paper 26.4 : générateur de chunks, commandes `/tploc` et `/tpaddr` |
+| [`France-Plugin/`](France-Plugin)              | Plugin Paper 26.3 : générateur de chunks, commandes `/tploc` et `/tpaddr` |
 | [`France-Plugin-Server/`](France-Plugin-Server) | Serveur HTTP qui rend chaque couche en PNG à partir des données IGN |
 | [`docs/architecture.md`](docs/architecture.md)  | Architecture, coordonnées, encodage des PNG, problèmes connus  |
 
