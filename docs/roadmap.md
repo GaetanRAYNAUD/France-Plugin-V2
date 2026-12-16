@@ -173,7 +173,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **Décidé** : oui. Intérêt : Claude vérifie seul, après un changement, que forêts et eau tombent au bon endroit. | S |
 | 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) **Fait** le 16/12/2026 (voir « Points faibles connus » dans l'architecture). | S |
 | 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |
-| 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. | M |
+| 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. **Clos** le 17/12/2026 après mesure : sur 617 jonctions de tuiles en cache, les écarts d'altitude au joint sont ceux de l'intérieur (61 594 pixels à 1 m ou plus au joint, 62 098 sur la colonne voisine ; 3 000 contre 3 050 à 2 m ou plus). La marge de 2 pixels est égale au rayon du lissage : rien à corriger. | M |
 
 ---
 

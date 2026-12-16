@@ -455,8 +455,6 @@ Pour vérifier un changement sans lancer le jeu :
 
 - Altitude encodée en décimètres mais arrondie au mètre avant (`Math.round` puis `*10`) : la
   précision décimétrique est perdue (roadmap 8.3 : demi-dalles).
-- Joints entre tuiles d'altitude : marge de 2 pixels seulement, une marche d'un bloc reste
-  possible à la jonction (roadmap 10.8).
 - Les services d'accès aux données (GeoPackage, cache Guava du plugin) n'ont pas été audités pour
   l'accès concurrent ; seuls les singletons sont sûrs (holder).
 - Aucune gestion des DOM-TOM (projection et emprise propres à la métropole), malgré la couleur
@@ -468,7 +466,8 @@ thread-safe (création paresseuse par classe holder), commande `tploc` déclaré
 `plugin.yml` (toutes les commandes passent par Brigadier), `BBOX` WMS élargie de 0,5 m de chaque
 côté (pixels étirés de 1/1028, décalage jusqu'à 0,5 m sur la tuile ; il faut retélécharger
 `elevation_raw/` téléchargé avant), géocodage `api-adresse.data.gouv.fr` remplacé par son
-successeur Géoplateforme `data.geopf.fr/geocodage` (même réponse).
+successeur Géoplateforme `data.geopf.fr/geocodage` (même réponse). Joints entre tuiles d'altitude (10.8) : mesurés sans
+défaut, la marge de 2 pixels égale le rayon du lissage.
 
 - **Régression Paper 26.4 (`26.4-70-main` alpha) — pourquoi le plugin est resté en 26.3** :
   en Minecraft 26.4, Mojang a extrait le corps du lambda de `NoiseBasedChunkGenerator.buildTerrain`
