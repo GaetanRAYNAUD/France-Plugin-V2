@@ -5,7 +5,15 @@ import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
 import mil.nga.geopackage.BoundingBox;
+import mil.nga.geopackage.features.user.FeatureRow;
+import mil.nga.geopackage.geom.GeoPackageGeometryData;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
+import mil.nga.sf.Geometry;
+import mil.nga.sf.LineString;
+import mil.nga.sf.MultiLineString;
+import mil.nga.sf.Point;
+import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
+import java.util.List;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
@@ -37,12 +45,20 @@ public class IgnElevationService {
 
     private static final StreamGeoPackageService STREAM_SERVICE = StreamGeoPackageService.getInstance();
 
-    private static final int FILTER_SIZE = 2;
+    public static final int FILTER_SIZE = 2;
 
     /**
      * Half-width in pixels of the window in which flowing water takes its lowest elevation (see {@link #levelWater}).
      */
     private static final int RIVER_WINDOW = 8;
+
+    /**
+     * Extra pixels around the tile in which centre lines are looked for: a pixel takes the level of the nearest one, so
+     * the margin must exceed the distance from a shore to the centre line of the widest rivers.
+     */
+    private static final int RIVER_MARGIN = 300;
+
+    private static final double UNKNOWN_Z = -1000;
 
     private static final int NB_FILTER = (int) Math.pow(2 * FILTER_SIZE + 1, 2);
 
@@ -110,7 +126,10 @@ public class IgnElevationService {
             }
 
             // Same extent as the raw data, margin included, so that water pixels line up with elevation pixels.
-            WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, FILTER_SIZE);
+            // Drawn with the margin of the ground tile, then cut down: Java2D does not always fill the same pixels for a
+            // polygon drawn on a canvas shifted by a few pixels, and both tiles must agree on every water pixel.
+            WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, WaterGeoPackageService.DEPTH_MARGIN)
+                                                                 .shrink(WaterGeoPackageService.DEPTH_MARGIN - FILTER_SIZE);
 
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
@@ -160,8 +179,8 @@ public class IgnElevationService {
                 }
             });
 
-            levelWater(smoothed, water);
-            sinkStreams(smoothed, water, streams(boundingBox, width, height));
+            levelWater(smoothed, water, riverLevels(boundingBox));
+            sinkStreams(smoothed, water, STREAM_SERVICE.draw(boundingBox, FILTER_SIZE));
 
             BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
 
@@ -188,13 +207,15 @@ public class IgnElevationService {
      * water has a bank on every side instead of spilling out.
      * <ul>
      *     <li>Still water (lake, pond, reservoir, marsh): its flat level.</li>
-     *     <li>Flowing water: the lowest elevation of the flowing water within {@value #RIVER_WINDOW} pixels. Along the
-     *     shore the elevation model climbs the bank (outline and model do not line up, and smoothing mixes in the land):
-     *     left as is, the water would sit on the bank above the river and spill into it.</li>
+     *     <li>Flowing water: the Z of the nearest centre line ({@link #riverLevels}), so that the surface only steps down
+     *     across the course, the same way in every tile. Without a centre line in reach: the lowest elevation of the
+     *     flowing water within {@value #RIVER_WINDOW} pixels. The elevation model itself climbs the bank along the shore
+     *     (outline and model do not line up, and smoothing mixes in the land): left as is, the water would sit on the bank
+     *     above the river and spill into it.</li>
      * </ul>
      * Only the pixels inside the smoothed area ({@link #FILTER_SIZE} from the edge) are read and written.
      */
-    private static void levelWater(double[][] smoothed, WaterGeoPackageService.Surfaces water) {
+    private static void levelWater(double[][] smoothed, WaterGeoPackageService.Surfaces water, double[][] riverLevels) {
         int height = water.height();
         int width = water.width();
         int min = FILTER_SIZE;
@@ -224,6 +245,8 @@ public class IgnElevationService {
                     surfaces[y][x] = Double.NaN;
                 } else if (surface.level() != null) {
                     surfaces[y][x] = surface.level() / 10.0;
+                } else if (!Double.isNaN(riverLevels[y][x])) {
+                    surfaces[y][x] = Math.round(riverLevels[y][x]);
                 } else {
                     double m = Double.POSITIVE_INFINITY;
                     for (int a = Math.max(min, y - RIVER_WINDOW); a <= Math.min(maxY - 1, y + RIVER_WINDOW); a++) {
@@ -260,31 +283,10 @@ public class IgnElevationService {
     }
 
     /**
-     * Pixels of the streams drawn in the ground tile, on the same extent as the raw data (margin included).
-     */
-    private static boolean[][] streams(BoundingBox boundingBox, int width, int height) {
-        BoundingBox rawBoundingBox = new BoundingBox(boundingBox.getMinLongitude() - FILTER_SIZE, boundingBox.getMinLatitude() - FILTER_SIZE,
-                                                     boundingBox.getMaxLongitude() + FILTER_SIZE, boundingBox.getMaxLatitude() + FILTER_SIZE);
-        FeatureTileGraphics graphics = new FeatureTileGraphics(width, height);
-        STREAM_SERVICE.paint(rawBoundingBox, graphics);
-        BufferedImage image = graphics.createImage();
-        graphics.dispose();
-
-        boolean[][] streams = new boolean[height][width];
-        if (image != null) {
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    streams[y][x] = (image.getRGB(x, y) >>> 24) != 0;
-                }
-            }
-        }
-
-        return streams;
-    }
-
-    /**
-     * Lowers each stream pixel (outside the water surfaces) to its lowest land neighbour: streams follow the elevation
-     * model, which on a slope leaves land beside them lower than the water, and the water would spill onto it.
+     * Lowers each stream pixel (outside the water surfaces) to its lowest neighbour outside the water surfaces: streams
+     * follow the elevation model, which on a slope leaves land beside them lower than the water, and the water would spill
+     * onto it. Stream neighbours count too, so that a whole stream steps down
+     * with its banks.
      */
     private static void sinkStreams(double[][] smoothed, WaterGeoPackageService.Surfaces water, boolean[][] streams) {
         int maxY = water.height() - FILTER_SIZE;
@@ -308,7 +310,7 @@ public class IgnElevationService {
                     int a = n[0];
                     int b = n[1];
 
-                    if (a >= FILTER_SIZE && a < maxY && b >= FILTER_SIZE && b < maxX && !streams[a][b] && water.get(b, a) == null) {
+                    if (a >= FILTER_SIZE && a < maxY && b >= FILTER_SIZE && b < maxX && water.get(b, a) == null) {
                         level = Math.min(level, smoothed[a][b]);
                     }
                 }
@@ -320,5 +322,105 @@ public class IgnElevationService {
         for (int y = 0; y < smoothed.length; y++) {
             smoothed[y] = sunk[y];
         }
+    }
+
+    /**
+     * Water level (metres) of each flowing water pixel, on the extent of the raw data: the Z of the nearest centre line
+     * point, nearest along the water (chamfer 3-4 propagation through flowing water pixels only, so a river never takes
+     * the level of another one across the land). Centre line Z is interpolated between vertices. {@code NaN} where no
+     * centre line is in reach.
+     */
+    private static double[][] riverLevels(BoundingBox boundingBox) {
+        WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, RIVER_MARGIN);
+        int width = water.width();
+        int height = water.height();
+        BoundingBox area = new BoundingBox(boundingBox.getMinLongitude() - RIVER_MARGIN, boundingBox.getMinLatitude() - RIVER_MARGIN,
+                                           boundingBox.getMaxLongitude() + RIVER_MARGIN, boundingBox.getMaxLatitude() + RIVER_MARGIN);
+        int infinity = Integer.MAX_VALUE / 2;
+        int[] distances = new int[width * height];
+        double[] levels = new double[width * height];
+        java.util.Arrays.fill(distances, infinity);
+        java.util.Arrays.fill(levels, Double.NaN);
+
+        for (FeatureRow row : STREAM_SERVICE.centerLines(area)) {
+            GeoPackageGeometryData geometryData = row.getGeometry();
+            Geometry geometry = geometryData == null ? null : geometryData.getGeometry();
+            List<LineString> lines = geometry instanceof LineString line ? List.of(line)
+                                     : geometry instanceof MultiLineString multiLine ? multiLine.getLineStrings() : List.of();
+
+            for (LineString line : lines) {
+                List<Point> points = line.getPoints();
+
+                for (int i = 1; i < points.size(); i++) {
+                    Point from = points.get(i - 1);
+                    Point to = points.get(i);
+
+                    if (from.getZ() == null || to.getZ() == null || from.getZ() <= UNKNOWN_Z || to.getZ() <= UNKNOWN_Z) {
+                        continue;
+                    }
+
+                    double x0 = GeopackageUtils.getXPixel(area, from.getX());
+                    double y0 = GeopackageUtils.getYPixel(area, from.getY());
+                    double x1 = GeopackageUtils.getXPixel(area, to.getX());
+                    double y1 = GeopackageUtils.getYPixel(area, to.getY());
+                    int steps = (int) Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) + 1;
+
+                    for (int s = 0; s <= steps; s++) {
+                        double t = (double) s / steps;
+                        int x = (int) Math.floor(x0 + (x1 - x0) * t);
+                        int y = (int) Math.floor(y0 + (y1 - y0) * t);
+
+                        if (x >= 0 && x < width && y >= 0 && y < height && isFlowing(water.get(x, y))) {
+                            distances[y * width + x] = 0;
+                            levels[y * width + x] = from.getZ() + (to.getZ() - from.getZ()) * t;
+                        }
+                    }
+                }
+            }
+        }
+
+        int[] dx = {-1, 0, 1, -1};
+        int[] dy = {-1, -1, -1, 0};
+        int[] cost = {4, 3, 4, 3};
+
+        for (int pass = 0; pass < 2; pass++) {
+            int sign = pass == 0 ? 1 : -1;
+
+            for (int k = 0; k < width * height; k++) {
+                int index = pass == 0 ? k : width * height - 1 - k;
+                int x = index % width;
+                int y = index / width;
+
+                if (distances[index] == 0 || !isFlowing(water.get(x, y))) {
+                    continue;
+                }
+
+                for (int n = 0; n < 4; n++) {
+                    int nx = x + sign * dx[n];
+                    int ny = y + sign * dy[n];
+
+                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                        int neighbour = ny * width + nx;
+                        if (distances[neighbour] + cost[n] < distances[index]) {
+                            distances[index] = distances[neighbour] + cost[n];
+                            levels[index] = levels[neighbour];
+                        }
+                    }
+                }
+            }
+        }
+
+        int offset = RIVER_MARGIN - FILTER_SIZE;
+        int rawWidth = width - 2 * offset;
+        int rawHeight = height - 2 * offset;
+        double[][] result = new double[rawHeight][rawWidth];
+
+        for (int y = 0; y < rawHeight; y++) {
+            for (int x = 0; x < rawWidth; x++) {
+                result[y][x] = levels[(y + offset) * width + x + offset];
+            }
+        }
+
+        return result;
     }
 }

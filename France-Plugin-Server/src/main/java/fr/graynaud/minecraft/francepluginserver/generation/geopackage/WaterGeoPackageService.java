@@ -92,7 +92,7 @@ public class WaterGeoPackageService implements GeoPackageService {
      * Extra pixels drawn around a ground tile, so that the distance to the shore does not depend on where the tile cuts
      * the water: the deepest bed (40 blocks for a lake, / {@link #DEPTH_PER_BLOCK}) is reached within this distance.
      */
-    private static final int DEPTH_MARGIN = 134;
+    public static final int DEPTH_MARGIN = 134;
 
     private static final int MAX_DEPTH = 254;
 
@@ -127,6 +127,21 @@ public class WaterGeoPackageService implements GeoPackageService {
 
         public Surface get(int x, int y) {
             return this.surfaces.get(this.pixels[y * this.width + x]);
+        }
+
+        /**
+         * The same surfaces without {@code by} pixels on each side.
+         */
+        public Surfaces shrink(int by) {
+            int newWidth = this.width - 2 * by;
+            int newHeight = this.height - 2 * by;
+            int[] newPixels = new int[newWidth * newHeight];
+
+            for (int y = 0; y < newHeight; y++) {
+                System.arraycopy(this.pixels, (y + by) * this.width + by, newPixels, y * newWidth, newWidth);
+            }
+
+            return new Surfaces(newPixels, newWidth, newHeight, this.surfaces);
         }
     }
 

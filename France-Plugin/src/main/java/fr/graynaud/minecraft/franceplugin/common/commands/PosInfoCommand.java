@@ -59,13 +59,11 @@ public class PosInfoCommand {
         Component message = Component.text()
                                      .append(Component.text("=== Infos position ===", NamedTextColor.GOLD))
                                      .appendNewline()
-                                     .append(line("Minecraft", x + ", " + y + ", " + z))
+                                     .append(copyableLine("Minecraft", x + " " + y + " " + z, "Copier les coordonnées Minecraft"))
                                      .appendNewline()
-                                     .append(line("Lambert 93", lambertX + ", " + lambertZ))
+                                     .append(copyableLine("Lambert 93", lambertX + ", " + lambertZ, "Copier X, Y Lambert 93"))
                                      .appendNewline()
-                                     .append(line("GPS", gpsText)
-                                                     .clickEvent(ClickEvent.copyToClipboard(gpsText))
-                                                     .hoverEvent(HoverEvent.showText(Component.text("Copier la latitude, longitude"))))
+                                     .append(copyableLine("GPS", gpsText, "Copier la latitude, longitude"))
                                      .appendNewline()
                                      .append(line("Élévation", String.format("%.1f m (Y=%d)", elevation, generatedY)))
                                      .appendNewline()
@@ -74,6 +72,10 @@ public class PosInfoCommand {
 
         context.getSource().getSender().sendMessage(message);
         return 1;
+    }
+
+    private static Component copyableLine(String label, String value, String hover) {
+        return line(label, value).clickEvent(ClickEvent.copyToClipboard(value)).hoverEvent(HoverEvent.showText(Component.text(hover)));
     }
 
     private static Component line(String label, String value) {

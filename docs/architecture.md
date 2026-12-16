@@ -239,13 +239,17 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
 - **Lissage de l'altitude** (`IgnElevationService`) : filtre adaptatif type Lee/Kuan sur une
   fenêtre 5×5 (coefficient de variation `sd/mean` : ≤ 1 → moyenne, ≥ √3 → valeur brute, entre
   les deux → mélange exponentiel). Avant lissage, les pixels d'eau sont tronqués à l'entier.
-  Après lissage, chaque eau dormante est mise à son niveau plat ; une eau courante prend le
-  minimum de l'eau courante dans une fenêtre de 17×17 (le MNT remonte sur la berge au bord du
-  polygone : sans ça l'eau était posée en gradins sur la rive et coulait dans la rivière). Les
-  terres qui bordent l'eau sont ensuite relevées au moins à sa surface, pour qu'elle ne déborde
-  pas, et chaque pixel de ruisseau (`StreamGeoPackageService`, absent des surfaces) est abaissé
-  au niveau de son voisin de terre le plus bas. La fenêtre est tronquée au bord de la tuile (marge
-  de 2 pixels seulement) : une marche d'un bloc reste possible à la jonction de deux tuiles.
+  Après lissage, chaque eau dormante est mise à son niveau plat. Une eau courante prend le Z de
+  l'axe (`troncon_hydrographique`, axes fictifs compris, Z interpolé entre sommets) le plus proche
+  en restant dans l'eau courante (propagation de chanfrein sur une tuile élargie de 300 pixels) :
+  la surface ne descend que par marches d'un bloc en travers du courant, identiques d'une tuile à
+  l'autre. Avant (décembre 2026), elle suivait le MNT : plaques irrégulières et eau posée en
+  gradins sur la berge, qui coulait. Sans axe à portée, minimum de l'eau courante dans une
+  fenêtre de 17×17 (tronquée au bord de la tuile). Les terres qui bordent l'eau sont ensuite
+  relevées au moins à sa surface, et chaque pixel de ruisseau est abaissé au niveau de son voisin
+  le plus bas hors des surfaces d'eau. Les surfaces d'eau et les ruisseaux sont dessinés comme dans
+  la tuile `ground` (même marge, puis découpés) : Java2D ne remplit pas toujours les mêmes pixels
+  pour un polygone décalé de quelques pixels, et les deux tuiles doivent s'accorder pixel à pixel.
 - **Profondeur de l'eau** (`WaterGeoPackageService`, refaite en décembre 2026) : le MNT donne la
   surface de l'eau, pas le fond, et la BD TOPO n'a pas de bathymétrie (`plan_d_eau.hauteur_d_eau_maximale`
   est vide). La surface vient donc de la tuile `elevation` : niveau plat pour une eau dormante

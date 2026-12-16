@@ -3,6 +3,7 @@ package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
 import mil.nga.geopackage.GeoPackageManager;
@@ -15,6 +16,7 @@ import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.util.Map;
 
 /**
@@ -29,6 +31,8 @@ public class StreamGeoPackageService implements GeoPackageService {
     private static final String WHERE = "fictif = 0 AND position_par_rapport_au_sol = '0' AND etat_de_l_objet = 'En service' "
                                         + "AND persistance = 'Permanent' "
                                         + "AND nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé')";
+
+    private static final String CENTER_LINES = "nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé')";
 
     private static final Map<String, Paint> PAINTS = Map.of("Entre 5 et 15 m", paint(5),
                                                             "Entre 15 et 50 m", paint(10));
@@ -61,11 +65,56 @@ public class StreamGeoPackageService implements GeoPackageService {
 
     @Override
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        for (FeatureRow row : search(boundingBox)) {
+        // Drawn with the margin of the elevation tile, so that both tiles get exactly the same stream pixels
+        int margin = IgnElevationService.FILTER_SIZE;
+        boolean[][] streams = draw(boundingBox, margin);
+
+        for (int y = margin; y < streams.length - margin; y++) {
+            for (int x = margin; x < streams[y].length - margin; x++) {
+                if (streams[y][x]) {
+                    graphics.getPolygonImage().setRGB(x - margin, y - margin, COLOR.getRGB());
+                }
+            }
+        }
+    }
+
+    /**
+     * Stream pixels of {@code boundingBox} widened by {@code margin} pixels on each side.
+     */
+    public boolean[][] draw(BoundingBox boundingBox, int margin) {
+        BoundingBox area = new BoundingBox(boundingBox.getMinLongitude() - margin, boundingBox.getMinLatitude() - margin,
+                                           boundingBox.getMaxLongitude() + margin, boundingBox.getMaxLatitude() + margin);
+        int width = (int) (area.getMaxLongitude() - area.getMinLongitude());
+        int height = (int) (area.getMaxLatitude() - area.getMinLatitude());
+        FeatureTileGraphics graphics = new FeatureTileGraphics(width, height);
+
+        for (FeatureRow row : search(area)) {
             String widthClass = (String) row.getValue("classe_de_largeur");
             Paint paint = widthClass != null ? PAINTS.getOrDefault(widthClass, DEFAULT_PAINT) : DEFAULT_PAINT;
-            GeopackageUtils.drawFeatureOnPolygonLayer(boundingBox, graphics, row, paint);
+            GeopackageUtils.drawFeatureOnPolygonLayer(area, graphics, row, paint);
         }
+
+        BufferedImage image = graphics.createImage();
+        graphics.dispose();
+        boolean[][] streams = new boolean[height][width];
+
+        if (image != null) {
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    streams[y][x] = (image.getRGB(x, y) >>> 24) != 0;
+                }
+            }
+        }
+
+        return streams;
+    }
+
+    /**
+     * Centre lines of the flowing water, wide rivers included ({@code fictif = 1} inside the water surfaces): their Z is the
+     * water level along the course.
+     */
+    public FeatureIndexResults centerLines(BoundingBox boundingBox) {
+        return this.indexer.query(boundingBox, CENTER_LINES);
     }
 
     @Override
