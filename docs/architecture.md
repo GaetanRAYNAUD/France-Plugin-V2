@@ -113,8 +113,8 @@ Copiées sans allègement dans `data/explore/` (ignoré par git, environ 1,8 Go)
 | `foret_publique` (ZONES_REGLEMENTEES), surfaces   | Forêts domaniales 1 285 et autres forêts publiques : nom et périmètre, redondant avec `zone_de_vegetation`. |
 | `lieu_dit_non_habite` (LIEUX_NOMMES), points      | Noms de lieux, dont Bois 94 806 et Arbre 1 223 (arbres remarquables). |
 
-Déjà dans `surface_hydrographique` et à traiter avec les biomes : `Glacier, névé` (1 532 surfaces,
-rendues en eau aujourd'hui : glace ou neige serait plus juste). Rien dans la BD TOPO ne décrit le sous-sol
+Les `Glacier, névé` de `surface_hydrographique` (1 532 surfaces) sont rendus en glace depuis
+décembre 2026 (voir « Glaciers »). Rien dans la BD TOPO ne décrit le sous-sol
 (géologie, galeries) : pour des grottes réalistes, il faudrait une autre source, par exemple la
 carte géologique du BRGM (calcaires karstiques) ou la base des cavités souterraines
 (Géorisques).
@@ -146,7 +146,8 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `Color.DARK_GRAY`    | Rocher                                | Cobblestone                                               |
 | `Color.YELLOW`       | Sable                                 | Sable                                                     |
 | `(0,0,profondeur+1)` | Eau                                   | Lit creusé sous la surface : terre (≤ 2) ou gravier, eau au-dessus |
-| `(0,1,profondeur+1)` | Marais                                | Fond de boue + eau (biome marais à venir)                 |
+| `(0,1,profondeur+1)` | Marais                                | Fond de boue + eau, nénuphars, chênes des marais          |
+| `Color.WHITE`        | Glacier, névé                         | Neige sur 4 blocs de glace compacte, suit le relief       |
 | noir / transparent   | Pas de donnée (champs, prairies, villes) | Herbe                                                  |
 | autre                | Inconnu                               | Pierre                                                    |
 
@@ -256,10 +257,10 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   (médiane des Z de tous les sommets du contour, identique dans toutes les tuiles qu'elle
   traverse ; si ces Z s'étalent sur plus de 2 m, comme les retenues qui sont des biefs de
   rivière, ou sont inconnus (`-1000`), la surface suit le MNT), relief du MNT pour une eau courante (`Ecoulement naturel`, `Ecoulement canalisé`,
-  `Canal`, `Estuaire`, `Glacier, névé`). Le lit est creusé sous la surface selon la distance à
+  `Canal`, `Estuaire`). Le lit est creusé sous la surface selon la distance à
   la rive (distance de chanfrein 3-4 sur la tuile élargie de 134 pixels, pour rester continue
   d'une tuile à l'autre) : profondeur = `distance × 0,3`, au moins 1, au plus un plafond par nature
-  (marais et glacier 1, mare et écoulement canalisé 2, lagune, canal et bassins 3, rivière et port 8,
+  (marais 1, mare et écoulement canalisé 2, lagune, canal et bassins 3, rivière et port 8,
   estuaire, gravière et mine 10, retenues 30, lac 40, autre 3). Les polygones sont dessinés avec leur
   numéro comme couleur pour retrouver leurs pixels. Avant : niveau = 95e percentile des sommets de
   la tuile, eau empilée **au-dessus** du MNT, soit une pellicule d'un bloc sur la plupart des lacs.
@@ -292,6 +293,19 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   arbres et des neiges monte d'environ 200 m dans les Pyrénées et les Alpes du Sud. Sans
   `BiomeProvider`, Minecraft tirait avant ses biomes vanilla au hasard. La tuile `biome` dépend des
   deux autres : la vider aussi quand on vide `ground` ou `elevation`.
+- **Glaciers** (roadmap 6.1, décembre 2026) : les `Glacier, névé` ne sont plus de l'eau. En eau
+  courante, ils prenaient le niveau du torrent le plus proche, à leur front, et creusaient des
+  fosses de plusieurs centaines de mètres (1 445 m sous l'Aiguille du Midi, au lieu de 2 400 m).
+  Ils suivent maintenant le MNT et sont peints en blanc dans `ground` ; le plugin pose de la neige
+  sur 4 blocs de glace compacte, comme sur les glaciers CORINE (biome `frozen_peaks`).
+- **Surface selon le biome** (`FranceChunkGenerator`) : neige sur `jagged_peaks`, pierre sur
+  `stony_peaks` et `windswept_hills` (roches nues et éboulis CORINE, ou au-dessus de la limite des
+  arbres), glace sur l'eau en `jagged_peaks` et `frozen_peaks`. Ailleurs, la neige vient du jeu :
+  il neige dans les biomes froids (`grove`, pics), et la neige s'accumule en couches pendant les
+  intempéries.
+- **Mer, en attendant 5.1** : le RGE ALTI n'a pas de donnée en mer (-99999). Ces pixels sont mis à
+  0 m avant le lissage : avant, ces colonnes tombaient au fond du monde (bedrock seule) et
+  tiraient le rivage vers le bas. La mer est donc pour l'instant une plaine d'herbe au niveau 0.
 - **Climat** (`ClimateService`, roadmap 1.4) : normales Météo-France 1991-2020 des ~1 450 stations
   métropolitaines (fiches climatologiques, licence ouverte), dans `$DATA_PATH/climate_stations.csv`
   écrit par `python -I tools/fetch_climate.py data` (≈ 9 Mo téléchargés, une minute). Fichier

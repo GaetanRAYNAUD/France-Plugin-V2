@@ -105,6 +105,8 @@ public class PosInfoCommand {
             return "Lande ligneuse (buissons)";
         } else if (GroundService.SUGAR_COLOR.equals(ground)) {
             return "Canne à sucre";
+        } else if (GroundService.GLACIER_COLOR.equals(ground)) {
+            return "Glacier, névé";
         } else if (GroundService.isMarsh(ground)) {
             return "Marais (profondeur : " + GroundService.waterDepth(ground) + " bloc(s))";
         } else if (GroundService.isWater(ground)) {

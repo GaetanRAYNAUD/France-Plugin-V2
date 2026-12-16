@@ -97,7 +97,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) | L |
+| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) En attendant : la mer (pas de donnée RGE ALTI) est mise à 0 m, une plaine d'herbe, au lieu de colonnes vides. | L |
 | 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte | M |
 | 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) | S |
 | 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable | S |
@@ -107,9 +107,9 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? **Décidé** : oui. | S |
+| 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? **Décidé** : oui. **Fait** le 16/12/2026 : neige sur 4 blocs de `packed_ice`, suit le relief (en eau, ils prenaient le niveau du torrent et creusaient des fosses). Glace sur l'eau des pics. | S |
 | 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman | M |
-| 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition | S |
+| 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. | S |
 | 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés | M |
 | 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
 

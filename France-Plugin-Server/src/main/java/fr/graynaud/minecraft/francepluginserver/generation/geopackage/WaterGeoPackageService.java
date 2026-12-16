@@ -54,22 +54,31 @@ public class WaterGeoPackageService implements GeoPackageService {
      */
     private static final String WHERE = "coalesce(nature, '') NOT IN ('Réservoir-bassin d''orage', 'Conduit buse') "
                                         + "AND NOT (coalesce(persistance, '') = 'Intermittent' AND coalesce(nature, '') IN ('Réservoir-bassin', 'Retenue')) "
-                                        + "AND coalesce(persistance, '') NOT IN ('Sec', 'Ephémère')";
+                                        + "AND coalesce(persistance, '') NOT IN ('Sec', 'Ephémère') "
+                                        + "AND coalesce(nature, '') <> 'Glacier, névé'";
 
     /**
-     * Natures whose surface slopes and follows the elevation model: rivers, canals (locks), estuaries, glaciers. Every other
-     * nature is still water, flattened to one level.
+     * Glaciers are not water: they follow the elevation model and are painted {@link #GLACIER_COLOR} (roadmap 6.1). As
+     * water they took the level of the nearest stream, the torrent at their snout, and left pits hundreds of metres deep.
      */
-    public static final String GLACIER_NATURE = "Glacier, névé";
+    private static final String GLACIER_WHERE = "nature = 'Glacier, névé'";
 
-    private static final Set<String> FLOWING_NATURES = Set.of("Ecoulement naturel", "Ecoulement canalisé", "Canal", "Estuaire", "Glacier, névé");
+    /**
+     * Ground colour of a glacier or a permanent snowfield. Must match the plugin's {@code GroundService.GLACIER_COLOR}.
+     */
+    public static final Color GLACIER_COLOR = Color.WHITE;
+
+    /**
+     * Natures whose surface slopes and follows the elevation model: rivers, canals (locks), estuaries. Every other nature is
+     * still water, flattened to one level.
+     */
+    private static final Set<String> FLOWING_NATURES = Set.of("Ecoulement naturel", "Ecoulement canalisé", "Canal", "Estuaire");
 
     /**
      * Deepest bed in blocks for each nature, reached far enough from the shore. Real depths are not in the BD TOPO
      * ({@code plan_d_eau.hauteur_d_eau_maximale} is empty): these are plausible values, capped to keep lakes playable.
      */
     private static final Map<String, Integer> MAX_DEPTHS = Map.ofEntries(Map.entry("Marais", 1),
-                                                                         Map.entry("Glacier, névé", 1),
                                                                          Map.entry("Mare", 2),
                                                                          Map.entry("Ecoulement canalisé", 2),
                                                                          Map.entry("Lagune", 3),
@@ -115,9 +124,8 @@ public class WaterGeoPackageService implements GeoPackageService {
      * @param level    flat water level in decimetres, or {@code null} when the surface follows the elevation model (flowing
      *                 water, or still water without a known altitude or with a sloping outline)
      * @param maxDepth deepest bed in blocks
-     * @param nature   BD TOPO {@code nature}, may be {@code null}
      */
-    public record Surface(Integer level, int maxDepth, boolean marsh, String nature) {
+    public record Surface(Integer level, int maxDepth, boolean marsh) {
     }
 
     /**
@@ -190,7 +198,7 @@ public class WaterGeoPackageService implements GeoPackageService {
             String nature = (String) row.getValue("nature");
             boolean flowing = nature != null && FLOWING_NATURES.contains(nature);
             Surface surface = new Surface(flowing ? null : medianLevel(multiPolygon), nature == null ? DEFAULT_MAX_DEPTH : MAX_DEPTHS.getOrDefault(nature, DEFAULT_MAX_DEPTH),
-                                          MARSH_NATURE.equals(nature), nature);
+                                          MARSH_NATURE.equals(nature));
 
             int id = nextId++;
             surfaces.put(id, surface);
@@ -233,6 +241,8 @@ public class WaterGeoPackageService implements GeoPackageService {
                 }
             }
         }
+
+        GeopackageUtils.drawImage(boundingBox, this.indexer.query(true, boundingBox, GLACIER_WHERE), graphics, new Paint(GLACIER_COLOR, 0));
     }
 
     @Override

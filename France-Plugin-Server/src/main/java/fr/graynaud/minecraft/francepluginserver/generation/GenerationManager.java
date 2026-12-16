@@ -63,9 +63,7 @@ public class GenerationManager {
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             Path ground = ground(boundingBox);
             Path elevation = IgnElevationService.getInstance().paint(boundingBox);
-            WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, WaterGeoPackageService.DEPTH_MARGIN)
-                                                                 .shrink(WaterGeoPackageService.DEPTH_MARGIN);
-            BiomeLayer.paint(ground, elevation, water, CorineLandCoverService.getInstance().codes(boundingBox),
+            BiomeLayer.paint(ground, elevation, CorineLandCoverService.getInstance().codes(boundingBox),
                              ClimateService.getInstance().seaLevelTemperature(boundingBox), tempFile);
         });
     }

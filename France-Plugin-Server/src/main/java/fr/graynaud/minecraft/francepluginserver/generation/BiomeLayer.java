@@ -73,6 +73,8 @@ public final class BiomeLayer {
 
     private static final int ROCK = Color.DARK_GRAY.getRGB() & 0xFFFFFF;
 
+    private static final int GLACIER = WaterGeoPackageService.GLACIER_COLOR.getRGB() & 0xFFFFFF;
+
     private BiomeLayer() {
     }
 
@@ -80,7 +82,7 @@ public final class BiomeLayer {
      * @param corine      CORINE code of each pixel, 0 when unknown ({@code CorineLandCoverService})
      * @param temperature sea-level annual mean temperature of each pixel ({@code ClimateService})
      */
-    public static void paint(Path groundTile, Path elevationTile, WaterGeoPackageService.Surfaces water, short[][] corine, float[][] temperature,
+    public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature,
                              Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
@@ -94,7 +96,7 @@ public final class BiomeLayer {
                 int rgb = (argb >>> 24) == 0 ? 0 : argb & 0xFFFFFF;
                 double altitude = metres(elevation.getRGB(x, y) & 0xFFFFFF);
                 double celsius = temperature[y][x] - ClimateService.LAPSE_RATE * Math.max(0, altitude);
-                image.setRGB(x, y, biome(rgb, corine[y][x], celsius, water.get(x, y)).id());
+                image.setRGB(x, y, biome(rgb, corine[y][x], celsius).id());
             }
         }
 
@@ -105,18 +107,17 @@ public final class BiomeLayer {
      * @param ground      ground colour (BD TOPO)
      * @param corine      CORINE Land Cover code, 0 when unknown
      * @param temperature annual mean temperature on the ground (°C)
-     * @param surface     water surface under the pixel, if any
      */
-    static Biome biome(int ground, int corine, double temperature, WaterGeoPackageService.Surface surface) {
+    static Biome biome(int ground, int corine, double temperature) {
         int red = ground >> 16 & 0xFF;
         int green = ground >> 8 & 0xFF;
         int blue = ground & 0xFF;
 
-        // Water and foreshore: drawn by the BD TOPO, the most precise
+        // Glaciers, water and foreshore: drawn by the BD TOPO, the most precise
+        if (ground == GLACIER) {
+            return Biome.FROZEN_PEAKS;
+        }
         if (red == 0 && blue > 0 && green <= WaterGeoPackageService.MARSH_GREEN) {
-            if (surface != null && WaterGeoPackageService.GLACIER_NATURE.equals(surface.nature())) {
-                return Biome.FROZEN_PEAKS;
-            }
             return green == WaterGeoPackageService.MARSH_GREEN ? Biome.SWAMP : Biome.RIVER;
         }
         if (ground == SAND) {

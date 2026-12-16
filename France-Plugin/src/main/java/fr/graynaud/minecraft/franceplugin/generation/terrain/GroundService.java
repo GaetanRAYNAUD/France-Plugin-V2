@@ -28,6 +28,11 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
 
     public static final Color SUGAR_COLOR = new Color(0, 150, 0);
 
+    /**
+     * Glacier or permanent snowfield, as written by the server's {@code WaterGeoPackageService.GLACIER_COLOR}.
+     */
+    public static final Color GLACIER_COLOR = Color.WHITE;
+
     public static final Color BUSH_COLOR = new Color(0, 200, 0);
 
     /**

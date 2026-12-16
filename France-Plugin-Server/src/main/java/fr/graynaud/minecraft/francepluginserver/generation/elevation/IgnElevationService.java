@@ -58,6 +58,11 @@ public class IgnElevationService {
 
     private static final double UNKNOWN_Z = -1000;
 
+    /**
+     * Below this, an elevation pixel is the RGE ALTI no-data value (-99999).
+     */
+    private static final float NO_DATA = -1000;
+
     private static final int NB_FILTER = (int) Math.pow(2 * FILTER_SIZE + 1, 2);
 
     private final Path cache;
@@ -127,6 +132,15 @@ public class IgnElevationService {
 
             for (int y = 0; y < height; y++) {
                 System.arraycopy(rawData, y * width, data[y], 0, width);
+
+                // The RGE ALTI has no data at sea (-99999): sea level until the sea gets its own layer (roadmap 5.1).
+                // Left as it was, it dropped those columns to the bottom of the world and pulled the shore down when
+                // smoothing.
+                for (int x = 0; x < width; x++) {
+                    if (!(data[y][x] > NO_DATA)) {
+                        data[y][x] = 0;
+                    }
+                }
             }
 
             // Same extent as the raw data, margin included, so that water pixels line up with elevation pixels.
