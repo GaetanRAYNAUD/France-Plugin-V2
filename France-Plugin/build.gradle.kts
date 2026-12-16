@@ -43,17 +43,18 @@ tasks {
             modrinth("essentialsx", "2.22.0")
         }
 
-        // Dev server only: RCON lets tools/rcon.py (and Claude) send commands without a game client.
+        // Dev server only: RCON lets tools/rcon.py (and Claude) send commands without a game client, creative mode to fly around.
         val properties = runDirectory.file("server.properties").map { it.asFile }
-        doFirst { enableDevRcon(properties.get()) }
+        doFirst { configureDevServer(properties.get()) }
     }
 }
 
 /**
- * Turns RCON on in the dev server's server.properties, with a random password generated once and kept in that
- * git-ignored file. Minecraft adds every other key with its default value on first start.
+ * Dev server's server.properties: RCON on, with a random password generated once and kept in that git-ignored file,
+ * and every player in creative mode (force-gamemode also switches players who joined before). Minecraft adds every
+ * other key with its default value on first start.
  */
-fun enableDevRcon(file: File) {
+fun configureDevServer(file: File) {
     val properties = Properties()
     if (file.exists()) {
         file.inputStream().use<java.io.InputStream, Unit> { properties.load(it) }
@@ -61,6 +62,8 @@ fun enableDevRcon(file: File) {
 
     properties["enable-rcon"] = "true"
     properties["broadcast-rcon-to-ops"] = "false"
+    properties["gamemode"] = "creative"
+    properties["force-gamemode"] = "true"
     properties.putIfAbsent("rcon.port", "25575")
     if (properties.getProperty("rcon.password").isNullOrBlank()) {
         val bytes = ByteArray(18).also { SecureRandom().nextBytes(it) }

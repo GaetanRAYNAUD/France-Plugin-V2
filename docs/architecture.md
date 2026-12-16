@@ -317,6 +317,9 @@ Commandes (permission `minecraft.command.teleport`) :
 - `/posinfo [<x> <y> <z>]` : coordonnées Minecraft (`x y z`, prêtes pour `/tp`), Lambert 93 et GPS,
   chacune copiable d'un clic, altitude et type de sol décodés.
 
+Le serveur de dev est en mode créatif pour tous (`gamemode=creative`, `force-gamemode=true`, posés par
+`configureDevServer` dans `build.gradle.kts` avec RCON).
+
 Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlugins` dans
 `France-Plugin/build.gradle.kts` (dans `run/plugins` au lancement de `./gradlew runServer`) :
 - **Chunky** : prégénération du monde (`/chunky center <x> <z>`, `/chunky radius <r>`,
