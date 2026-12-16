@@ -116,18 +116,9 @@ public class WaterGeoPackageService implements GeoPackageService {
                 if (geometryData.getGeometry() instanceof MultiPolygon multiPolygon) {
                     for (Polygon polygon : multiPolygon.getPolygons()) {
                         Color color = new Color(ThreadLocalRandom.current().nextInt(255), ThreadLocalRandom.current().nextInt(255), ThreadLocalRandom.current().nextInt(255));
-                        GeopackageUtils.drawFeature(boundingBox, surfaceGraphics, row, new Paint(color));
+                        GeopackageUtils.drawPolygon(surfaceGraphics, boundingBox, polygon, width, height, new Paint(color));
 
-                        List<Double> elevations = new ArrayList<>();
-                        for (LineString ring : polygon.getRings()) {
-                            for (Point point : ring.getPoints()) {
-                                if (rectangle.contains(point.getX(), point.getY())) {
-                                    elevations.add(point.getZ());
-                                }
-                            }
-                        }
-
-                        elevations.sort(null);
+                        List<Double> elevations = nearbyElevations(polygon, rectangle);
 
                         if (!elevations.isEmpty()) {
                             leveledBorders.put(color.getRGB(), (int) Math.ceil(elevations.get((int) Math.ceil(95 / 100.0 * elevations.size()) - 1)) * 10);
@@ -158,6 +149,34 @@ public class WaterGeoPackageService implements GeoPackageService {
                 }
             }
         }
+    }
+
+    /**
+     * Z of the polygon's vertices inside the tile, sorted. When none is (the tile lies inside a large lake), the tile is
+     * widened step by step until some are: a long river keeps a level close to its local one.
+     */
+    private static List<Double> nearbyElevations(Polygon polygon, Rectangle tile) {
+        List<Double> elevations = new ArrayList<>();
+
+        for (int margin = 0; elevations.isEmpty(); margin = margin == 0 ? tile.width : margin * 2) {
+            Rectangle area = new Rectangle(tile.x - margin, tile.y - margin, tile.width + 2 * margin, tile.height + 2 * margin);
+            boolean everything = margin > 100_000; // Past 100 km, any vertex will do
+
+            for (LineString ring : polygon.getRings()) {
+                for (Point point : ring.getPoints()) {
+                    if (everything || area.contains(point.getX(), point.getY())) {
+                        elevations.add(point.getZ());
+                    }
+                }
+            }
+
+            if (everything) {
+                break;
+            }
+        }
+
+        elevations.sort(null);
+        return elevations;
     }
 
     @Override

@@ -19,7 +19,6 @@ import org.slf4j.LoggerFactory;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.util.function.Function;
 
@@ -120,51 +119,54 @@ public class GeopackageUtils {
     }
 
     public static synchronized void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint paint) {
-        Area area = getArea(boundingBox, polygon);
+        Path2D.Double shape = getShape(boundingBox, polygon);
 
         Graphics2D polygonGraphics = graphics.getPolygonGraphics();
 
         polygonGraphics.setColor(paint.getColor());
         polygonGraphics.setStroke(paint.getStroke());
         polygonGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        polygonGraphics.fill(area);
+        polygonGraphics.fill(shape);
 
-        if (polygonGraphics.hit(new Rectangle(width, height), area, true)) {
-            polygonGraphics.draw(area);
+        if (polygonGraphics.hit(new Rectangle(width, height), shape, true)) {
+            polygonGraphics.draw(shape);
         }
     }
 
     public static synchronized void drawPolygon(FeatureTileGraphics graphics, BoundingBox boundingBox, Polygon polygon, int width, int height, Paint fillPaint, Paint strokePaint) {
-        Area area = getArea(boundingBox, polygon);
+        Path2D.Double shape = getShape(boundingBox, polygon);
 
         Graphics2D polygonGraphics = graphics.getPolygonGraphics();
 
         polygonGraphics.setColor(fillPaint.getColor());
         polygonGraphics.setStroke(fillPaint.getStroke());
         polygonGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        polygonGraphics.fill(area);
+        polygonGraphics.fill(shape);
 
-        if (polygonGraphics.hit(new Rectangle(width, height), area, true)) {
+        if (polygonGraphics.hit(new Rectangle(width, height), shape, true)) {
             polygonGraphics.setColor(strokePaint.getColor());
             polygonGraphics.setStroke(strokePaint.getStroke());
-            polygonGraphics.draw(area);
+            polygonGraphics.draw(shape);
         }
     }
 
-    public static Area getArea(BoundingBox boundingBox, Polygon polygon) {
-        Area area = null;
+    /**
+     * The polygon as one path, its holes as sub-paths filled with the even-odd rule. Same pixels as subtracting each
+     * hole from the outer ring with {@link java.awt.geom.Area}, which took a minute on a polygon with thousands of holes.
+     */
+    public static Path2D.Double getShape(BoundingBox boundingBox, Polygon polygon) {
+        Path2D.Double shape = new Path2D.Double(Path2D.WIND_EVEN_ODD);
 
         for (LineString ring : polygon.getRings()) {
-            Area ringArea = new Area(getPath(boundingBox, ring));
+            Path2D.Double path = getPath(boundingBox, ring);
 
-            if (area == null) {
-                area = ringArea;
-            } else {
-                area.subtract(ringArea);
+            if (path != null) {
+                path.closePath();
+                shape.append(path, false);
             }
         }
 
-        return area;
+        return shape;
     }
 
     public static Path2D.Double getPath(BoundingBox boundingBox, LineString lineString) {

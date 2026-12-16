@@ -13,10 +13,16 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 public class Main {
@@ -28,6 +34,17 @@ public class Main {
     private static final GenerationManager GENERATION_MANAGER = GenerationManager.getInstance();
 
     private static final IgnElevationService ELEVATION_SERVICE = IgnElevationService.getInstance();
+
+    /**
+     * Generates the 8 neighbours of each ground tile served, so that the next zone a player walks into is ready: a new
+     * zone otherwise waits 1 to 6 s for the IGN elevation download. Two threads, so that they never take all the IGN
+     * connections; when players move faster than that, the oldest pending neighbours are dropped.
+     */
+    private static final ThreadPoolExecutor PREFETCH_EXECUTOR = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(32),
+                                                                                       Thread.ofPlatform().daemon().name("prefetch-", 0).factory(),
+                                                                                       Main::dropOldestPrefetch);
+
+    private static final Set<String> PREFETCHING = ConcurrentHashMap.newKeySet();
 
     private static Path dataPath = getDataPath();
 
@@ -64,14 +81,25 @@ public class Main {
     public static void main(String[] args) throws IOException {
         Files.createDirectories(cachePath);
 
-        for (String layer : new String[]{"ground", "elevation"}) {
-            Files.createDirectories(cachePath.resolve(layer));
+        for (String layer : new String[]{"ground", "elevation", "elevation_raw"}) {
+            Path layerPath = Files.createDirectories(cachePath.resolve(layer));
+
+            // Left over by a stop during a write, prefetch threads included
+            try (DirectoryStream<Path> tempFiles = Files.newDirectoryStream(layerPath, "*.tmp")) {
+                for (Path tempFile : tempFiles) {
+                    Files.deleteIfExists(tempFile);
+                }
+            }
         }
 
         Javalin app = Javalin.create(config -> {
             config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true);
 
-            registerLayer(config.routes, "ground", GENERATION_MANAGER::ground);
+            registerLayer(config.routes, "ground", boundingBox -> {
+                Path tile = GENERATION_MANAGER.ground(boundingBox);
+                prefetchNeighbours(boundingBox);
+                return tile;
+            });
             registerLayer(config.routes, "elevation", ELEVATION_SERVICE::paint);
 
             config.routes.exception(Exception.class, (exception, ctx) -> {
@@ -104,6 +132,49 @@ public class Main {
             copy(cacheFile, ctx.res().getOutputStream());
             LOGGER.info("Response time {} ({}): {}ms", path, cacheFile.getFileName().toString(), Duration.between(start, Instant.now()).toMillis());
         });
+    }
+
+    private static void prefetchNeighbours(BoundingBox boundingBox) {
+        double width = boundingBox.getMaxLongitude() - boundingBox.getMinLongitude();
+        double height = boundingBox.getMaxLatitude() - boundingBox.getMinLatitude();
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx == 0 && dy == 0) {
+                    continue;
+                }
+
+                BoundingBox neighbour = new BoundingBox(boundingBox.getMinLongitude() + dx * width, boundingBox.getMinLatitude() + dy * height,
+                                                        boundingBox.getMaxLongitude() + dx * width, boundingBox.getMaxLatitude() + dy * height);
+                String key = (int) neighbour.getMinLatitude() + "_" + (int) neighbour.getMinLongitude();
+
+                if (FULL_BOUNDING_BOX.contains(neighbour) && !Files.exists(getCachePath().resolve("ground").resolve(key + ".png")) && PREFETCHING.add(key)) {
+                    PREFETCH_EXECUTOR.execute(new Prefetch(key, neighbour));
+                }
+            }
+        }
+    }
+
+    private static void dropOldestPrefetch(Runnable task, ThreadPoolExecutor executor) {
+        if (executor.getQueue().poll() instanceof Prefetch dropped) {
+            PREFETCHING.remove(dropped.key());
+        }
+
+        executor.execute(task);
+    }
+
+    private record Prefetch(String key, BoundingBox boundingBox) implements Runnable {
+
+        @Override
+        public void run() {
+            try {
+                GENERATION_MANAGER.ground(this.boundingBox);
+            } catch (Exception e) {
+                LOGGER.warn("Prefetch of ground {} failed: {}", this.key, e.getMessage());
+            } finally {
+                PREFETCHING.remove(this.key);
+            }
+        }
     }
 
     private static void copy(Path path, OutputStream outputStream) throws IOException {

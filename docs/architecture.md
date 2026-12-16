@@ -240,7 +240,9 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   fenêtre 5×5 (coefficient de variation `sd/mean` : ≤ 1 → moyenne, ≥ √3 → valeur brute, entre
   les deux → mélange exponentiel). Avant lissage, les pixels d'eau sont tronqués à l'entier.
 - **Profondeur de l'eau** (`WaterGeoPackageService`) : pour chaque polygone, niveau d'eau =
-  95e percentile des Z des sommets situés dans la zone ; profondeur = `max(0, niveau - altitude) + 1`.
+  95e percentile des Z des sommets situés dans la zone (sans sommet dans la zone, au milieu d'un
+  grand lac, la zone est élargie par paliers jusqu'à en trouver ; avant décembre 2026 ces tuiles
+  sortaient sans eau, le milieu du Léman par exemple) ; profondeur = `max(0, niveau - altitude) + 1`.
   Chaque polygone est d'abord dessiné avec une couleur aléatoire pour retrouver ses pixels.
   Surfaces exclues (filtre `WHERE` de `search`, utilisé aussi par `IgnElevationService` pour
   aplanir l'altitude sous l'eau) : `Réservoir-bassin d'orage` (bassins de rétention souvent à
@@ -255,6 +257,15 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   Dessinés sur la couche polygones **avant** `WaterGeoPackageService`, pour qu'une rivière en
   surface garde sa profondeur calculée. Les tronçons intermittents (1,5 M, souvent des fossés)
   sont exclus.
+- **Dessin des polygones** (`GeopackageUtils.getShape`) : un seul `Path2D` par polygone, les
+  trous en sous-chemins remplis en règle pair-impair. L'ancien code soustrayait chaque trou avec
+  `java.awt.geom.Area` : une minute pour une tuile de Camargue (une lande de ~35 000 sommets et
+  nombreux trous), 0,3 s maintenant. Écart de quelques centaines de pixels sur un million, en
+  bordure entre deux natures.
+- **Anticipation** (`Main.prefetchNeighbours`) : chaque tuile `ground` servie lance en tâche de
+  fond la génération de ses 8 voisines (2 threads, file de 32, les plus anciennes abandonnées).
+  Une zone neuve attend sinon 1 à 6 s le téléchargement du MNT à l'IGN ; le reste du calcul
+  d'une tuile prend 0,1 à 0,3 s. Mesuré : 8 voisines prêtes en 25 s.
 
 ## Plugin : démarrage
 

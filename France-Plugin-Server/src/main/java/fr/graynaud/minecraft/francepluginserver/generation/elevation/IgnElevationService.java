@@ -57,7 +57,9 @@ public class IgnElevationService {
 
     static {
         PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager();
-        connectionManager.setMaxTotal(4);
+        // Up to 6 downloads at once: the 2 prefetch threads never hold back the tiles a player is waiting for.
+        connectionManager.setMaxTotal(6);
+        connectionManager.setDefaultMaxPerRoute(6);
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
@@ -105,7 +107,10 @@ public class IgnElevationService {
             }
 
             FeatureTileGraphics waterGraphics = new FeatureTileGraphics(width, height);
-            GeopackageUtils.drawImage(boundingBox, WATER_SERVICE.search(boundingBox), waterGraphics, Paint.BLUE);
+            // Same extent as the raw data, margin included, so that water pixels line up with elevation pixels.
+            BoundingBox rawBoundingBox = new BoundingBox(boundingBox.getMinLongitude() - FILTER_SIZE, boundingBox.getMinLatitude() - FILTER_SIZE,
+                                                         boundingBox.getMaxLongitude() + FILTER_SIZE, boundingBox.getMaxLatitude() + FILTER_SIZE);
+            GeopackageUtils.drawImage(rawBoundingBox, WATER_SERVICE.search(rawBoundingBox), waterGraphics, Paint.BLUE);
             BufferedImage waterImage = Optional.ofNullable(waterGraphics.createImage())
                                                .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
 
