@@ -52,6 +52,17 @@ public class FranceChunkGenerator extends ChunkGenerator {
 
                 Color ground = GROUND_SERVICE.getData(blockPos);
 
+                if (GroundService.isWater(ground)) {
+                    // The elevation is the water surface: the bed is dug below it. Marshes are plain water until they get their own biome.
+                    int depth = GroundService.waterDepth(ground);
+                    int bed = generateElevation - depth;
+
+                    chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, bed, z + 1, Material.STONE);
+                    chunkData.setBlock(x, bed, z, GroundService.isMarsh(ground) ? Material.MUD : depth <= 2 ? Material.DIRT : Material.GRAVEL);
+                    chunkData.setRegion(x, bed + 1, z, x + 1, generateElevation + 1, z + 1, Material.WATER);
+                    continue;
+                }
+
                 chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, generateElevation, z + 1, Material.STONE);
 
                 if (GroundService.GRAVEL_COLOR.equals(ground)) {
@@ -64,10 +75,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     chunkData.setBlock(x, generateElevation, z, Material.GRASS_BLOCK);
                 } else {
                     chunkData.setBlock(x, generateElevation, z, Material.STONE);
-                }
-
-                if (GroundService.isWater(ground)) { //Marshes are plain water until they get their own biome
-                    chunkData.setRegion(x, generateElevation, z, x + 1, generateElevation + GroundService.waterDepth(ground), z + 1, Material.WATER);
                 }
             }
         }

@@ -168,6 +168,7 @@ public class Main {
         @Override
         public void run() {
             try {
+                ELEVATION_SERVICE.paint(this.boundingBox);
                 GENERATION_MANAGER.ground(this.boundingBox);
             } catch (Exception e) {
                 LOGGER.warn("Prefetch of ground {} failed: {}", this.key, e.getMessage());

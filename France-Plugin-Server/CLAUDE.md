@@ -22,7 +22,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `Main` — routes et emprise autorisée (`FULL_BOUNDING_BOX`).
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
-  arrondit l'altitude sous l'eau, lisse.
+  arrondit l'altitude sous l'eau, lisse, puis met chaque eau dormante à son niveau plat (la tuile
+  `elevation` donne la surface de l'eau, le plugin creuse le lit dessous).
 - `generation/geopackage/*GeoPackageService` — une classe par couche BD TOPO. Toute colonne lue
   (`getValue`, filtre `WHERE`) doit figurer dans `KEEP` de `../tools/slim_geopackages.py`, sinon
   elle manque dans les fichiers allégés.

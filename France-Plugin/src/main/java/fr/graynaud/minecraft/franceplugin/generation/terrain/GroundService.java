@@ -49,7 +49,7 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
     }
 
     /**
-     * @return depth in blocks of a water or marsh pixel, at least 1
+     * @return depth in blocks of a water or marsh pixel, at least 1: the elevation is the water surface, the bed is dug that deep below it
      */
     public static int waterDepth(Color ground) {
         return Math.max(ground.getBlue() - 1, 1);

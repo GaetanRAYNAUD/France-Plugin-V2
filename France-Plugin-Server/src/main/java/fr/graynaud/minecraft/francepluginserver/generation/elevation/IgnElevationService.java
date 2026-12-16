@@ -1,20 +1,15 @@
 package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 
-import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
-import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
 import mil.nga.geopackage.BoundingBox;
-import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
 
 import javax.imageio.ImageIO;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferFloat;
 import java.io.IOException;
@@ -22,7 +17,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.Random;
 import java.util.stream.IntStream;
 
@@ -106,20 +100,13 @@ public class IgnElevationService {
                 System.arraycopy(rawData, y * width, data[y], 0, width);
             }
 
-            FeatureTileGraphics waterGraphics = new FeatureTileGraphics(width, height);
             // Same extent as the raw data, margin included, so that water pixels line up with elevation pixels.
-            BoundingBox rawBoundingBox = new BoundingBox(boundingBox.getMinLongitude() - FILTER_SIZE, boundingBox.getMinLatitude() - FILTER_SIZE,
-                                                         boundingBox.getMaxLongitude() + FILTER_SIZE, boundingBox.getMaxLatitude() + FILTER_SIZE);
-            GeopackageUtils.drawImage(rawBoundingBox, WATER_SERVICE.search(rawBoundingBox), waterGraphics, Paint.BLUE);
-            BufferedImage waterImage = Optional.ofNullable(waterGraphics.createImage())
-                                               .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
+            WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, FILTER_SIZE);
 
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
-                    double i = data[y][x];
-
-                    if (waterImage.getRGB(x, y) != 0) { //Force round elevation for water
-                        data[y][x] = (int) i;
+                    if (water.get(x, y) != null) { //Force round elevation for water
+                        data[y][x] = (int) data[y][x];
                     }
                 }
             }
@@ -164,6 +151,8 @@ public class IgnElevationService {
                 }
             });
 
+            flattenStillWater(smoothed, water);
+
             BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
 
             for (int y = FILTER_SIZE; y < height - FILTER_SIZE; y++) {
@@ -182,5 +171,35 @@ public class IgnElevationService {
 
             ImageIO.write(image, "png", tempFile.toFile());
         });
+    }
+
+    /**
+     * Sets every pixel of a still water body (lake, pond, reservoir, marsh) to its flat level, and raises the land pixels
+     * around it to at least that level, so that the generated water has a bank on every side instead of spilling out.
+     */
+    private static void flattenStillWater(double[][] smoothed, WaterGeoPackageService.Surfaces water) {
+        int height = water.height();
+        int width = water.width();
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                WaterGeoPackageService.Surface surface = water.get(x, y);
+
+                if (surface == null || surface.level() == null) {
+                    continue;
+                }
+
+                double level = surface.level() / 10.0;
+                smoothed[y][x] = level;
+
+                for (int a = Math.max(0, y - 1); a <= Math.min(height - 1, y + 1); a++) {
+                    for (int b = Math.max(0, x - 1); b <= Math.min(width - 1, x + 1); b++) {
+                        if (water.get(b, a) == null && smoothed[a][b] < level) {
+                            smoothed[a][b] = level;
+                        }
+                    }
+                }
+            }
+        }
     }
 }

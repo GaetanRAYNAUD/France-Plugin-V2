@@ -128,8 +128,8 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 
 | Couche      | Encodage du pixel (RGB 24 bits sauf mention)                                                                                                                                                          | Décodage plugin                                                                                                     |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`.                                                                                                                 | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
-| `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
+| `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante).                                          | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
+| `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -145,8 +145,8 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `Color.GRAY`         | Graviers ou galets                    | Gravier                                                   |
 | `Color.DARK_GRAY`    | Rocher                                | Cobblestone                                               |
 | `Color.YELLOW`       | Sable                                 | Sable                                                     |
-| `(0,0,profondeur+1)` | Eau                                   | Fond de pierre + eau sur la profondeur                    |
-| `(0,1,profondeur+1)` | Marais                                | Comme l'eau pour l'instant (biome marais à venir)         |
+| `(0,0,profondeur+1)` | Eau                                   | Lit creusé sous la surface : terre (≤ 2) ou gravier, eau au-dessus |
+| `(0,1,profondeur+1)` | Marais                                | Fond de boue + eau (biome marais à venir)                 |
 | noir / transparent   | Pas de donnée (champs, prairies, villes) | Herbe                                                  |
 | autre                | Inconnu                               | Pierre                                                    |
 
@@ -239,11 +239,21 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
 - **Lissage de l'altitude** (`IgnElevationService`) : filtre adaptatif type Lee/Kuan sur une
   fenêtre 5×5 (coefficient de variation `sd/mean` : ≤ 1 → moyenne, ≥ √3 → valeur brute, entre
   les deux → mélange exponentiel). Avant lissage, les pixels d'eau sont tronqués à l'entier.
-- **Profondeur de l'eau** (`WaterGeoPackageService`) : pour chaque polygone, niveau d'eau =
-  95e percentile des Z des sommets situés dans la zone (sans sommet dans la zone, au milieu d'un
-  grand lac, la zone est élargie par paliers jusqu'à en trouver ; avant décembre 2026 ces tuiles
-  sortaient sans eau, le milieu du Léman par exemple) ; profondeur = `max(0, niveau - altitude) + 1`.
-  Chaque polygone est d'abord dessiné avec une couleur aléatoire pour retrouver ses pixels.
+  Après lissage, chaque eau dormante est mise à son niveau plat et les berges qui la bordent sont
+  relevées au moins à ce niveau, pour que l'eau générée ne déborde pas.
+- **Profondeur de l'eau** (`WaterGeoPackageService`, refaite en décembre 2026) : le MNT donne la
+  surface de l'eau, pas le fond, et la BD TOPO n'a pas de bathymétrie (`plan_d_eau.hauteur_d_eau_maximale`
+  est vide). La surface vient donc de la tuile `elevation` : niveau plat pour une eau dormante
+  (médiane des Z de tous les sommets du contour, identique dans toutes les tuiles qu'elle
+  traverse ; si ces Z s'étalent sur plus de 2 m, comme les retenues qui sont des biefs de
+  rivière, ou sont inconnus (`-1000`), la surface suit le MNT), relief du MNT pour une eau courante (`Ecoulement naturel`, `Ecoulement canalisé`,
+  `Canal`, `Estuaire`, `Glacier, névé`). Le lit est creusé sous la surface selon la distance à
+  la rive (distance de chanfrein 3-4 sur la tuile élargie de 134 pixels, pour rester continue
+  d'une tuile à l'autre) : profondeur = `distance × 0,3`, au moins 1, au plus un plafond par nature
+  (marais et glacier 1, mare et écoulement canalisé 2, lagune, canal et bassins 3, rivière et port 8,
+  estuaire, gravière et mine 10, retenues 30, lac 40, autre 3). Les polygones sont dessinés avec leur
+  numéro comme couleur pour retrouver leurs pixels. Avant : niveau = 95e percentile des sommets de
+  la tuile, eau empilée **au-dessus** du MNT, soit une pellicule d'un bloc sur la plupart des lacs.
   Surfaces exclues (filtre `WHERE` de `search`, utilisé aussi par `IgnElevationService` pour
   aplanir l'altitude sous l'eau) : `Réservoir-bassin d'orage` (bassins de rétention souvent à
   sec ; 27 000 objets), `Conduit buse` (eau enterrée dans une buse ; 18),
@@ -263,7 +273,7 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   nombreux trous), 0,3 s maintenant. Écart de quelques centaines de pixels sur un million, en
   bordure entre deux natures.
 - **Anticipation** (`Main.prefetchNeighbours`) : chaque tuile `ground` servie lance en tâche de
-  fond la génération de ses 8 voisines (2 threads, file de 32, les plus anciennes abandonnées).
+  fond la génération de ses 8 voisines, `elevation` puis `ground` (2 threads, file de 32, les plus anciennes abandonnées).
   Une zone neuve attend sinon 1 à 6 s le téléchargement du MNT à l'IGN ; le reste du calcul
   d'une tuile prend 0,1 à 0,3 s. Mesuré : 8 voisines prêtes en 25 s.
 
