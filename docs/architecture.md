@@ -314,9 +314,20 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     rend 1 000 objets au plus par requête, le script découpe la France en cases). Fichier
     obligatoire. Bloc par roche : argiles → `terracotta`, calcaires → `stone`, craie → `calcite`,
     grès et sables → `sandstone`, basaltes → `basalt`, granites → `granite`, ophiolites → `tuff`,
-    gneiss → `diorite`, micaschistes → `andesite`, schistes → `deepslate`. Le 1/50 000 (BD
-    Charm-50) serait plus fin mais ne se télécharge que par département après un formulaire
-    InfoTerre.
+    gneiss → `diorite`, micaschistes → `andesite`, schistes → `deepslate`.
+  - **Roche au 1/50 000** (`Charm50Service`, facultatif) : cartes géologiques harmonisées BD
+    Charm-50 du BRGM (Licence Ouverte), une archive par département
+    (`https://infoterre.brgm.fr/telechargements/BDCharm50/GEO050K_HARM_XXX.zip`, `02A`/`02B` pour
+    la Corse, `059_062` pour le Nord et le Pas-de-Calais, `075_077_078_091_092_093_094_095` pour
+    l'Île-de-France ; 2,7 Go en tout, plusieurs heures). `python -I tools/fetch_charm50.py data
+    [archive …]` garde les polygones de formations (couche `S_FGEOL`) dans `$DATA_PATH/charm50.gpkg`
+    et reprend où il s'est arrêté. Les cartes n'ont pas de champ de lithologie, seulement un texte
+    de légende par formation : le serveur lui donne le code du premier mot-clé trouvé
+    (`Charm50Service.KEYWORDS` ; « Alluvions récentes : limons, galets… » donne du sable,
+    « Marnes de Bresse » de l'argile). Les formations sans mot-clé (remblais, réseau
+    hydrographique) et les lieux sans fichier gardent le 1/1 000 000, dessiné dessous. Les règles
+    changent sans retélécharger : vider `cache/geology/`. L'archive `Outils.zip` d'InfoTerre
+    (symboles, polices, notice de 2004) n'apporte rien à la génération.
   - **Profondeur** (2.2, `FranceChunkGenerator.fillRock`) : la roche de la carte sur 200 blocs
     sous la surface, de la pierre en dessous, de la `deepslate` sous le niveau de la mer.
   - **Roche à nu** (2.3) : sur `stony_peaks` et `windswept_hills`, et dès qu'une colonne voisine
@@ -333,8 +344,8 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   - **Dunes** (2.5) : sable sur 5 blocs là où le biome est `beach` hors estran (dunes et sables
     CORINE).
   - **Volcans** (2.6) : le basalte de la carte affleure sur les pentes des puys ; pas de
-    `magma_block` (aucun volcan actif). Les points `Volcan` de `detail_orographique` ne sont pas
-    encore lus.
+    `magma_block` (aucun volcan actif). Les points `Rochers`, `Escarpement`, `Dune` et `Volcan` de
+    `detail_orographique` sont écartés (décembre 2026) : des points sans contour, sans surface fiable.
 - **Climat** (`ClimateService`, roadmap 1.4) : normales Météo-France 1991-2020 des ~1 450 stations
   métropolitaines (fiches climatologiques, licence ouverte), dans `$DATA_PATH/climate_stations.csv`
   écrit par `python -I tools/fetch_climate.py data` (≈ 9 Mo téléchargés, une minute). Fichier

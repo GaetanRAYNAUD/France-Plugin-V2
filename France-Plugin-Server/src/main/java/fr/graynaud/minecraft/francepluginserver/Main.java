@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver;
 
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
+import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import io.javalin.Javalin;
@@ -61,6 +62,7 @@ public class Main {
         // Fail now rather than at the first tile when tools/fetch_climate.py or tools/fetch_geology.py was never run
         ClimateService.getInstance();
         LithologyService.getInstance();
+        Charm50Service.getInstance();
 
         for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome", "corine_raw", "geology", "soil_raw"}) {
             Path layerPath = Files.createDirectories(getCachePath().resolve(layer));

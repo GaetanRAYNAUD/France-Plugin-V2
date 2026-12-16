@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.SoilService;
 import mil.nga.geopackage.BoundingBox;
@@ -12,7 +13,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * Geology of each pixel (roadmap 2.1 and 2.4): red = lithology code ({@link LithologyService}), green = soil class
+ * Geology of each pixel (roadmap 2.1 and 2.4): red = lithology code ({@link LithologyService}, refined by {@link Charm50Service}), green = soil class
  * ({@link SoilService.Soil}), blue = 0. Must match the plugin's {@code GeologyService}: see the encoding contract in
  * docs/architecture.md.
  */
@@ -25,7 +26,11 @@ public final class GeologyLayer {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
 
-        int[] rock = draw(width, height, graphics -> LithologyService.getInstance().paint(boundingBox, graphics));
+        int[] rock = draw(width, height, graphics -> {
+            // The 1:50,000 maps over the 1:1,000,000 one, which shows where they have nothing
+            LithologyService.getInstance().paint(boundingBox, graphics);
+            Charm50Service.getInstance().paint(boundingBox, graphics);
+        });
         int[] soil = draw(width, height, graphics -> SoilService.getInstance().paint(boundingBox, graphics));
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);

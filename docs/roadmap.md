@@ -72,12 +72,12 @@ Section terminée. Méditerranée décidée : `plains` à terre, océans tièdes
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **2.1 Roche du sous-sol** | **BRGM** carte géologique harmonisée 1/50 000 (BD Charm-50) ou 1/1 000 000 | Lithologie → bloc : granite → `granite`, calcaire → `stone`/`calcite`, craie → `calcite`/`white_concrete_powder` ?, grès → `sandstone`/`red_sandstone` (Vosges), schiste → `deepslate`/`tuff`, basalte → `basalt`/`blackstone` (Auvergne), marnes/argiles → `clay`/`terracotta`, sables → `sand`. Remplace la pierre uniforme sous la surface et sur les falaises **Fait** le 16/12/2026 avec le 1/1 000 000 simplifié (WFS BRGM, `tools/fetch_geology.py`, 11 roches). Amélioration possible : BD Charm-50, par département après formulaire InfoTerre. | L |
+| **2.1 Roche du sous-sol** | **BRGM** carte géologique harmonisée 1/50 000 (BD Charm-50) ou 1/1 000 000 | Lithologie → bloc : granite → `granite`, calcaire → `stone`/`calcite`, craie → `calcite`/`white_concrete_powder` ?, grès → `sandstone`/`red_sandstone` (Vosges), schiste → `deepslate`/`tuff`, basalte → `basalt`/`blackstone` (Auvergne), marnes/argiles → `clay`/`terracotta`, sables → `sand`. Remplace la pierre uniforme sous la surface et sur les falaises **Fait** le 16/12/2026 avec le 1/1 000 000 simplifié (WFS BRGM, `tools/fetch_geology.py`, 11 roches). BD Charm-50 au 1/50 000 ajoutée ensuite (`tools/fetch_charm50.py`, facultative, classement des légendes par mots-clés). | L |
 | 2.2 Couches en profondeur | BRGM (coupes, BD LISA pour les aquifères) | Au plus simple : roche de surface sur N mètres, puis `deepslate` sous -X m. Au mieux : interpolation des formations **Fait** le 16/12/2026 (au plus simple) : roche de la carte sur 200 blocs, pierre dessous, `deepslate` sous le niveau de la mer. | M |
-| 2.3 Roche à nu sur les pentes | RGE ALTI (pente calculée) + `detail_orographique` `Rochers` (37 836 points), `Escarpement` (261) | Au-delà d'une pente donnée, roche du 2.1 au lieu de l'herbe : falaises d'Étretat, gorges du Verdon **Fait** le 16/12/2026 avec la pente seule (écart de 3 blocs avec un voisin) ; points `Rochers` et `Escarpement` pas encore lus. | S |
+| 2.3 Roche à nu sur les pentes | RGE ALTI (pente calculée) + `detail_orographique` `Rochers` (37 836 points), `Escarpement` (261) | Au-delà d'une pente donnée, roche du 2.1 au lieu de l'herbe : falaises d'Étretat, gorges du Verdon **Fait** le 16/12/2026 avec la pente seule (écart de 3 blocs avec un voisin) ; points `Rochers` et `Escarpement` **écartés** (des points sans contour : aucune surface fiable). | S |
 | 2.4 Sols | **INRAE** GIS Sol (Base de données géographique des sols de France, 1/1 000 000) | Type de sol → bloc de surface : podzol (Landes, Vosges), terre grossière, argile, boue (tourbières) **Fait** le 16/12/2026 : carte des sols dominants INRAE (WFS Géoplateforme), 34 types regroupés en 10 classes de couches. | M |
-| 2.5 Dunes | `detail_orographique` `Dune` (249), Corine « plages, dunes, sable » | Sable sur l'emprise des dunes (Pilat, Landes) au lieu de l'herbe **Fait** le 16/12/2026 avec CORINE (biome `beach` hors estran) ; points `Dune` pas encore lus. | S |
-| 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys **Décidé** : oui, sans `magma_block` (aucun volcan actif en France). **Fait** en partie le 16/12/2026 : basalte de la carte à nu sur les pentes des puys ; points `Volcan` pas encore lus. | S |
+| 2.5 Dunes | `detail_orographique` `Dune` (249), Corine « plages, dunes, sable » | Sable sur l'emprise des dunes (Pilat, Landes) au lieu de l'herbe **Fait** le 16/12/2026 avec CORINE (biome `beach` hors estran) ; points `Dune` **écartés** (sans contour). | S |
+| 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys **Décidé** : oui, sans `magma_block` (aucun volcan actif en France). **Fait** en partie le 16/12/2026 : basalte de la carte à nu sur les pentes des puys ; points `Volcan` **écartés** (sans contour). Considéré comme fait. | S |
 
 ## 3. Grottes, karst et eau souterraine
 
@@ -182,7 +182,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
    pins rabougris sous la limite et la neige selon l'exposition).
 3. Minerais vanilla par profondeur (4.1) et grottes vanilla en profondeur (3.6) : rendre le
    sous-sol jouable tout de suite.
-4. ~~Géologie (section 2)~~ : faite (2.6 en partie). La base pour les grottes karstiques (3.2) et les minerais liés à la roche (4.3).
+4. ~~Géologie (section 2)~~ : faite. La base pour les grottes karstiques (3.2) et les minerais liés à la roche (4.3).
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).
 7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.

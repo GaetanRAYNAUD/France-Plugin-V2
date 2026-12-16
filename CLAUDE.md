@@ -44,7 +44,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      (liste, lien de téléchargement IGN, choix de l'archive et allègement par
      `tools/slim_geopackages.py` dans docs/architecture.md) et `climate_stations.csv` (normales
      Météo-France, écrit par `python -I tools/fetch_climate.py data`) et `geology.json` (lithologie BRGM,
-     `python -I tools/fetch_geology.py data`). Le cache est écrit dans `$DATA_PATH/cache/`.
+     `python -I tools/fetch_geology.py data`). Facultatif : `charm50.gpkg` (cartes géologiques au
+     1/50 000, `python -I tools/fetch_charm50.py data`, 2,7 Go et plusieurs heures). Le cache est écrit dans `$DATA_PATH/cache/`.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.
