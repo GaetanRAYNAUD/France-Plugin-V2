@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver;
 
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
+import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
@@ -57,10 +58,11 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
         Files.createDirectories(getCachePath());
-        // Fails now rather than at the first biome tile when tools/fetch_climate.py was never run
+        // Fail now rather than at the first tile when tools/fetch_climate.py or tools/fetch_geology.py was never run
         ClimateService.getInstance();
+        LithologyService.getInstance();
 
-        for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome", "corine_raw"}) {
+        for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome", "corine_raw", "geology", "soil_raw"}) {
             Path layerPath = Files.createDirectories(getCachePath().resolve(layer));
 
             // Left over by a stop during a write, prefetch threads included
@@ -81,6 +83,7 @@ public class Main {
             });
             registerLayer(config.routes, "elevation", ELEVATION_SERVICE::paint);
             registerLayer(config.routes, "biome", GENERATION_MANAGER::biome);
+            registerLayer(config.routes, "geology", GENERATION_MANAGER::geology);
 
             config.routes.exception(Exception.class, (exception, ctx) -> {
                 ctx.status(500);
@@ -151,6 +154,7 @@ public class Main {
                 ELEVATION_SERVICE.paint(this.boundingBox);
                 GENERATION_MANAGER.ground(this.boundingBox);
                 GENERATION_MANAGER.biome(this.boundingBox);
+                GENERATION_MANAGER.geology(this.boundingBox);
             } catch (Exception e) {
                 LOGGER.warn("Prefetch of ground {} failed: {}", this.key, e.getMessage());
             } finally {

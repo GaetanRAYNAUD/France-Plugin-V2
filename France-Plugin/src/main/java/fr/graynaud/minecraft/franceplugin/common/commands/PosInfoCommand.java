@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -71,6 +72,8 @@ public class PosInfoCommand {
                                      .append(line("Terrain", describeGround(ground) + " " + formatRgb(ground)))
                                      .appendNewline()
                                      .append(line("Biome", BiomeService.getInstance().getData(blockPos).getKey().getKey()))
+                                     .appendNewline()
+                                     .append(line("Géologie", describeGeology(GeologyService.getInstance().getData(blockPos))))
                                      .build();
 
         context.getSource().getSender().sendMessage(message);
@@ -119,5 +122,10 @@ public class PosInfoCommand {
 
     private static String formatRgb(Color color) {
         return "(" + color.getRed() + ", " + color.getGreen() + ", " + color.getBlue() + ")";
+    }
+
+    private static String describeGeology(int geology) {
+        return GeologyService.rockName(geology) + " (" + GeologyService.rock(geology).getKey().getKey() + "), sol : " +
+               GeologyService.soil(geology).label();
     }
 }

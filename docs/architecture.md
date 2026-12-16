@@ -131,6 +131,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 | `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante).                                          | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
 | `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
+| `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), B = 0. | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -306,6 +307,34 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
 - **Mer, en attendant 5.1** : le RGE ALTI n'a pas de donnée en mer (-99999). Ces pixels sont mis à
   0 m avant le lissage : avant, ces colonnes tombaient au fond du monde (bedrock seule) et
   tiraient le rivage vers le bas. La mer est donc pour l'instant une plaine d'herbe au niveau 0.
+- **Géologie** (`GeologyLayer`, route `/geology`, roadmap section 2, décembre 2026) :
+  - **Roche** (2.1, `LithologyService`) : lithologie simplifiée de la France au 1/1 000 000 du BRGM
+    (WFS `geoservices.brgm.fr/geologie`, couche `LITHO_1M_SIMPLIFIEE`, ~1 400 polygones), dans
+    `$DATA_PATH/geology.json` écrit par `python -I tools/fetch_geology.py data` (30 s ; le WFS
+    rend 1 000 objets au plus par requête, le script découpe la France en cases). Fichier
+    obligatoire. Bloc par roche : argiles → `terracotta`, calcaires → `stone`, craie → `calcite`,
+    grès et sables → `sandstone`, basaltes → `basalt`, granites → `granite`, ophiolites → `tuff`,
+    gneiss → `diorite`, micaschistes → `andesite`, schistes → `deepslate`. Le 1/50 000 (BD
+    Charm-50) serait plus fin mais ne se télécharge que par département après un formulaire
+    InfoTerre.
+  - **Profondeur** (2.2, `FranceChunkGenerator.fillRock`) : la roche de la carte sur 200 blocs
+    sous la surface, de la pierre en dessous, de la `deepslate` sous le niveau de la mer.
+  - **Roche à nu** (2.3) : sur `stony_peaks` et `windswept_hills`, et dès qu'une colonne voisine
+    est 3 blocs plus haute ou plus basse (pente de plus de ~70°) : falaises d'Étretat en craie,
+    gorges, puys en basalte.
+  - **Sols** (2.4, `SoilService`) : carte des sols dominants de l'INRAE (WFS Géoplateforme
+    `INRAE_CARTE-SOLS:sols_dominants_france_metropolitaine`, réponse GeoJSON gardée dans
+    `$DATA_PATH/cache/soil_raw/`). Les 34 noms du Référentiel pédologique sont regroupés en
+    classes qui posent les blocs sous l'herbe : sol profond 4 de terre, sol mince 1 de terre
+    grossière, alluvions terre et gravier, podzosol (avec `podzol` en surface sous les forêts et
+    les landes), arénosol 4 de sable, peyrosol gravier (la Crau), histosol 3 de boue, sols
+    argileux terre et argile, sols engorgés terre et boue, littoral salé boue. Sans donnée (villes),
+    3 de terre.
+  - **Dunes** (2.5) : sable sur 5 blocs là où le biome est `beach` hors estran (dunes et sables
+    CORINE).
+  - **Volcans** (2.6) : le basalte de la carte affleure sur les pentes des puys ; pas de
+    `magma_block` (aucun volcan actif). Les points `Volcan` de `detail_orographique` ne sont pas
+    encore lus.
 - **Climat** (`ClimateService`, roadmap 1.4) : normales Météo-France 1991-2020 des ~1 450 stations
   métropolitaines (fiches climatologiques, licence ouverte), dans `$DATA_PATH/climate_stations.csv`
   écrit par `python -I tools/fetch_climate.py data` (≈ 9 Mo téléchargés, une minute). Fichier

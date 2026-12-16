@@ -13,9 +13,10 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
   (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
-  chacun en `.gpkg`) et `climate_stations.csv` (`python -I ../tools/fetch_climate.py <DATA_PATH>`).
+  chacun en `.gpkg`), `climate_stations.csv` (`python -I ../tools/fetch_climate.py <DATA_PATH>`) et
+  `geology.json` (`python -I ../tools/fetch_geology.py <DATA_PATH>`).
   Tous obligatoires : un fichier manquant empêche le démarrage.
-- Port 7070. Endpoints : `GET /{ground|elevation|biome}?lonMin=&lonMax=&latMin=&latMax=`
+- Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
 ## Repères
@@ -25,6 +26,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   leur création, passer par `Main` créait un cycle d'initialisation.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
 - `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat.
+- `generation/GeologyLayer` — roche (`geology/LithologyService`, BRGM 1/1 000 000) et sol (`geology/SoilService`,
+  INRAE, brut dans `cache/soil_raw/`) par pixel.
 - `generation/climate/ClimateService` — température moyenne annuelle interpolée entre les stations Météo-France.
 - `generation/landcover/CorineLandCoverService` — classes CORINE Land Cover 2018 lues sur le WMS vectoriel (brut dans
   `cache/corine_raw/`).

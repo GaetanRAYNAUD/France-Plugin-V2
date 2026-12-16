@@ -34,6 +34,8 @@ public class GenerationManager {
 
     private final Path biomeCache;
 
+    private final Path geologyCache;
+
     public static GenerationManager getInstance() {
         return Holder.INSTANCE;
     }
@@ -49,6 +51,7 @@ public class GenerationManager {
     private GenerationManager() {
         this.groundCache = DataPaths.getCachePath().resolve("ground");
         this.biomeCache = DataPaths.getCachePath().resolve("biome");
+        this.geologyCache = DataPaths.getCachePath().resolve("geology");
     }
 
     public Path ground(BoundingBox boundingBox) {
@@ -66,6 +69,14 @@ public class GenerationManager {
             BiomeLayer.paint(ground, elevation, CorineLandCoverService.getInstance().codes(boundingBox),
                              ClimateService.getInstance().seaLevelTemperature(boundingBox), tempFile);
         });
+    }
+
+    /**
+     * Geology tile: rock type and soil class of each pixel, see {@link GeologyLayer}.
+     */
+    public Path geology(BoundingBox boundingBox) {
+        Path cacheFile = this.geologyCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> GeologyLayer.paint(boundingBox, tempFile));
     }
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {

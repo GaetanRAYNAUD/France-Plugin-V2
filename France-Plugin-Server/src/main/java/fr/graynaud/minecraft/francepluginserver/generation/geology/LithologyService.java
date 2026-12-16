@@ -1,0 +1,89 @@
+package fr.graynaud.minecraft.francepluginserver.generation.geology;
+
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
+import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+import mil.nga.geopackage.BoundingBox;
+import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
+import mil.nga.sf.Geometry;
+import mil.nga.sf.Point;
+import mil.nga.sf.Polygon;
+import mil.nga.sf.geojson.Feature;
+import mil.nga.sf.geojson.FeatureConverter;
+
+import java.awt.Color;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Rock type under the surface (roadmap 2.1): simplified lithology of France at 1:1,000,000 from the BRGM, in
+ * {@code $DATA_PATH/geology.json} (written by {@code tools/fetch_geology.py}). About 1,400 polygons, kept in memory.
+ * <p>
+ * Codes ({@code CODE_GEOL}): 1 clays, 2 limestones, marls and gypsum, 3 chalk, 5 sandstones, 6 sands, 7 basalts and
+ * rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschists, 12 schists and sandstones. 0 where the map says nothing.
+ */
+public final class LithologyService {
+
+    private final List<Unit> units = new ArrayList<>();
+
+    private record Unit(int code, Geometry geometry, double minX, double minY, double maxX, double maxY) {
+    }
+
+    public static LithologyService getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final LithologyService INSTANCE = new LithologyService();
+    }
+
+    private LithologyService() {
+        Path file = DataPaths.getDataPath().resolve("geology.json");
+        String json;
+        try {
+            json = Files.readString(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Missing " + file + ": run tools/fetch_geology.py <data folder>", e);
+        }
+
+        for (Feature feature : FeatureConverter.toFeatureCollection(json).getFeatures()) {
+            Geometry geometry = feature.getSimpleGeometry();
+            if (!(geometry instanceof Polygon polygon) || !(feature.getProperties().get("code") instanceof Number code)) {
+                continue;
+            }
+
+            double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+            for (Point point : polygon.getExteriorRing().getPoints()) {
+                minX = Math.min(minX, point.getX());
+                minY = Math.min(minY, point.getY());
+                maxX = Math.max(maxX, point.getX());
+                maxY = Math.max(maxY, point.getY());
+            }
+            this.units.add(new Unit(code.intValue(), polygon, minX, minY, maxX, maxY));
+        }
+
+        if (this.units.isEmpty()) {
+            throw new IllegalStateException(file + " holds no polygon: rerun tools/fetch_geology.py");
+        }
+    }
+
+    /**
+     * Paints each lithology polygon crossing the tile with the colour whose RGB is its code.
+     */
+    public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        for (Unit unit : this.units) {
+            if (unit.maxX() >= boundingBox.getMinLongitude() && unit.minX() <= boundingBox.getMaxLongitude() &&
+                unit.maxY() >= boundingBox.getMinLatitude() && unit.minY() <= boundingBox.getMaxLatitude()) {
+                GeopackageUtils.drawGeometry(boundingBox, graphics, unit.geometry(), new Paint(new Color(unit.code()), 0));
+            }
+        }
+    }
+}

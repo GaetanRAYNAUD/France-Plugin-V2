@@ -60,7 +60,7 @@ public class FranceBlockPopulator extends BlockPopulator {
                 if (ground.getBlue() == 0 && ground.getRed() == 0 && ground.getGreen() > 0) {
                     if (GroundService.BUSH_COLOR.equals(ground)) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
-                        if (Material.GRASS_BLOCK.equals(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
+                        if (isFertile(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
                             int rand = random.nextInt(25);
                             if (rand == 0) {
                                 limitedRegion.setBlockData(blockPos.getX(), y, blockPos.getZ(), BERRY_BUSH);
@@ -121,7 +121,7 @@ public class FranceBlockPopulator extends BlockPopulator {
 
                     if (random.nextInt(getTreeRarity(ground)) == 0) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
-                        if (Material.GRASS_BLOCK.equals(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
+                        if (isFertile(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
                             limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random, treeType,
                                                        blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
                         }
@@ -192,6 +192,13 @@ public class FranceBlockPopulator extends BlockPopulator {
         }
 
         return 50;
+    }
+
+    /**
+     * Ground that takes plants and trees: grass, and podzol under the forests of acid soils.
+     */
+    private static boolean isFertile(Material material) {
+        return Material.GRASS_BLOCK.equals(material) || Material.PODZOL.equals(material);
     }
 
     private static boolean isWater(LimitedRegion limitedRegion, int x, int y, int z) {

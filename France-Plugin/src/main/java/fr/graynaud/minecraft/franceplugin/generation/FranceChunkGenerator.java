@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.franceplugin.generation;
 
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -26,12 +27,32 @@ public class FranceChunkGenerator extends ChunkGenerator {
 
     private static final BiomeService BIOME_SERVICE = BiomeService.getInstance();
 
+    private static final GeologyService GEOLOGY_SERVICE = GeologyService.getInstance();
+
+    /**
+     * Thickness of the rock of the geological map under the surface (roadmap 2.2); plain stone below, deepslate under sea
+     * level.
+     */
+    private static final int ROCK_DEPTH = 200;
+
+    /**
+     * Height difference with a neighbouring column from which the rock is bare (roadmap 2.3).
+     */
+    private static final int CLIFF = 3;
+
+    /**
+     * Sand under the surface of a dune.
+     */
+    private static final Material[] DUNE = {Material.SAND, Material.SAND, Material.SAND, Material.SAND};
+
     /**
      * Thickness of the ice under the snow of a glacier, in blocks.
      */
     private static final int GLACIER_ICE = 4;
 
     private static final float NEGATIVE_MARGIN = 64f;
+
+    @Override
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
         return List.of(new FranceBlockPopulator());
@@ -50,58 +71,108 @@ public class FranceChunkGenerator extends ChunkGenerator {
     @Override
     public void generateNoise(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull ChunkGenerator.ChunkData chunkData) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+        int seaLevel = chunkData.getMinHeight() + (int) NEGATIVE_MARGIN;
+
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
-                float elevation = ELEVATION_SERVICE.getData(blockPos);
-                int generateElevation = (int) (elevation + chunkData.getMinHeight() + NEGATIVE_MARGIN);
-
-
+                int top = surfaceY(blockPos, chunkData);
                 Color ground = GROUND_SERVICE.getData(blockPos);
                 Biome biome = BIOME_SERVICE.getData(blockPos);
+                int geology = GEOLOGY_SERVICE.getData(blockPos);
+                Material rock = GeologyService.rock(geology);
 
                 if (GroundService.GLACIER_COLOR.equals(ground) || (Biome.FROZEN_PEAKS.equals(biome) && !GroundService.isWater(ground))) {
                     // Glacier (BD TOPO or CORINE): packed ice under a snow cover, following the relief
-                    chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, generateElevation - GLACIER_ICE, z + 1, Material.STONE);
-                    chunkData.setRegion(x, generateElevation - GLACIER_ICE, z, x + 1, generateElevation, z + 1, Material.PACKED_ICE);
-                    chunkData.setBlock(x, generateElevation, z, Material.SNOW_BLOCK);
+                    fillRock(chunkData, x, z, top - GLACIER_ICE, seaLevel, rock);
+                    chunkData.setRegion(x, top - GLACIER_ICE, z, x + 1, top, z + 1, Material.PACKED_ICE);
+                    chunkData.setBlock(x, top, z, Material.SNOW_BLOCK);
                     continue;
                 }
 
                 if (GroundService.isWater(ground)) {
-                    // The elevation is the water surface: the bed is dug below it. Marshes are plain water until they get their own biome.
+                    // The elevation is the water surface: the bed is dug below it
                     int depth = GroundService.waterDepth(ground);
-                    int bed = generateElevation - depth;
+                    int bed = top - depth;
 
-                    chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, bed, z + 1, Material.STONE);
+                    fillRock(chunkData, x, z, bed, seaLevel, rock);
                     chunkData.setBlock(x, bed, z, GroundService.isMarsh(ground) ? Material.MUD : depth <= 2 ? Material.DIRT : Material.GRAVEL);
-                    chunkData.setRegion(x, bed + 1, z, x + 1, generateElevation + 1, z + 1, Material.WATER);
+                    chunkData.setRegion(x, bed + 1, z, x + 1, top + 1, z + 1, Material.WATER);
                     if (isFrozen(biome)) {
-                        chunkData.setBlock(x, generateElevation, z, Material.ICE);
+                        chunkData.setBlock(x, top, z, Material.ICE);
                     }
                     continue;
                 }
 
-                chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, generateElevation, z + 1, Material.STONE);
+                fillRock(chunkData, x, z, top, seaLevel, rock);
 
                 if (GroundService.GRAVEL_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, generateElevation, z, Material.GRAVEL);
+                    chunkData.setBlock(x, top, z, Material.GRAVEL);
                 } else if (GroundService.ROCHER_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, generateElevation, z, Material.COBBLESTONE);
+                    chunkData.setBlock(x, top, z, Material.COBBLESTONE);
                 } else if (GroundService.SAND_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, generateElevation, z, Material.SAND);
+                    chunkData.setBlock(x, top, z, Material.SAND);
                 } else if (Biome.JAGGED_PEAKS.equals(biome)) {
-                    chunkData.setBlock(x, generateElevation, z, Material.SNOW_BLOCK);
-                } else if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
-                    // Bare rock and scree (CORINE), or above the tree line
-                    chunkData.setBlock(x, generateElevation, z, Material.STONE);
+                    chunkData.setBlock(x, top, z, Material.SNOW_BLOCK);
+                } else if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome) || isCliff(blockPos, top, chunkData)) {
+                    // Bare rock and scree (CORINE), above the tree line, or too steep to hold a soil: the rock shows
+                    chunkData.setBlock(x, top, z, rock);
+                } else if (Biome.BEACH.equals(biome)) {
+                    // Dunes and sands (CORINE) away from the foreshore
+                    layers(chunkData, x, z, top, DUNE);
+                    chunkData.setBlock(x, top, z, Material.SAND);
                 } else if (ground.getBlue() == 0 && ground.getRed() == 0) { //Vegetation, or no data: BD TOPO has no fields nor meadows
-                    chunkData.setBlock(x, generateElevation, z, Material.GRASS_BLOCK);
+                    GeologyService.Soil soil = GeologyService.soil(geology);
+                    layers(chunkData, x, z, top, soil.layers());
+                    boolean vegetation = ground.getGreen() > 0;
+                    chunkData.setBlock(x, top, z, vegetation && soil == GeologyService.Soil.PODZOL ? Material.PODZOL : Material.GRASS_BLOCK);
                 } else {
-                    chunkData.setBlock(x, generateElevation, z, Material.STONE);
+                    chunkData.setBlock(x, top, z, rock);
                 }
             }
         }
+    }
+
+    /**
+     * Y of the surface block of a column: the ground, or the water surface.
+     */
+    private static int surfaceY(BlockPos blockPos, ChunkGenerator.ChunkData chunkData) {
+        return (int) (ELEVATION_SERVICE.getData(blockPos) + chunkData.getMinHeight() + NEGATIVE_MARGIN);
+    }
+
+    /**
+     * Fills a column below {@code top} (excluded), roadmap 2.2: deepslate under sea level, the rock of the geological map
+     * on the {@value #ROCK_DEPTH} blocks under the surface, plain stone in between.
+     */
+    private static void fillRock(ChunkGenerator.ChunkData chunkData, int x, int z, int top, int seaLevel, Material rock) {
+        int rockBottom = Math.max(top - ROCK_DEPTH, Math.min(seaLevel, top));
+        chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, Math.min(seaLevel, rockBottom), z + 1, Material.DEEPSLATE);
+        if (seaLevel < rockBottom) {
+            chunkData.setRegion(x, seaLevel, z, x + 1, rockBottom, z + 1, Material.STONE);
+        }
+        chunkData.setRegion(x, rockBottom, z, x + 1, top, z + 1, rock);
+    }
+
+    /**
+     * Lays soil blocks under the surface block at {@code top}, from the top down.
+     */
+    private static void layers(ChunkGenerator.ChunkData chunkData, int x, int z, int top, Material... layers) {
+        for (int i = 0; i < layers.length; i++) {
+            chunkData.setBlock(x, top - 1 - i, z, layers[i]);
+        }
+    }
+
+    /**
+     * Roadmap 2.3: a column one of whose neighbours is {@value #CLIFF} blocks higher or lower (a slope steeper than about
+     * 70°) shows its bare rock: cliffs of Étretat, gorges of the Verdon.
+     */
+    private static boolean isCliff(BlockPos blockPos, int top, ChunkGenerator.ChunkData chunkData) {
+        for (BlockPos neighbour : new BlockPos[]{blockPos.east(), blockPos.west(), blockPos.north(), blockPos.south()}) {
+            if (Math.abs(surfaceY(neighbour, chunkData) - top) >= CLIFF) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
