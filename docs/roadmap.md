@@ -13,6 +13,8 @@ de coder : seules les couches BD TOPO de `data/explore/` ont déjà été ouvert
   (sommet du massif du Mont-Blanc seulement).
 - **Mer Méditerranée (16/12/2026)** : `deep_lukewarm_ocean` au large, `lukewarm_ocean` près des
   côtes (5.1). `warm_ocean` est écarté : il pose des récifs coralliens tropicaux.
+- **Côte méditerranéenne, terre ferme (16/12/2026)** : `plains` (pas de vrai biome méditerranéen
+  dans Minecraft ; savane et prairie de montagne écartées).
 - **Bois urbains (16/12/2026)** : sujet clos, on les garde (7.5).
 
 Effort : **S** = quelques heures, **M** = un à deux jours, **L** = plusieurs sessions.
@@ -41,13 +43,13 @@ Le gain visuel le plus fort pour un effort moyen.
 | **1.1 Biome par pixel** | Déduit de nos couches + altitude | Nouvelle couche serveur `biome` (un PNG de plus, code de biome par pixel, contrat à documenter), `BiomeProvider` côté plugin. Minecraft stocke les biomes par cellule de 4×4×4 : on prend le biome dominant | M |
 | 1.2 Règles de départ | — | forêt de feuillus → `forest`, conifères → `taiga`, mixte → `forest`/`old_growth_spruce_taiga`, lande → `meadow` ou `sparse` selon l'altitude, eau courante → `river`, lac → `river` (pas d'océan), marais → `swamp`, plage → `beach`, rocher littoral → `stony_shore`, reste → `plains` | S |
 | 1.3 Étagement montagnard | RGE ALTI | Au-dessus de ~1 800 m `grove`/`snowy_slopes`, au-dessus de ~2 800 m `frozen_peaks`/`jagged_peaks` (pentes fortes). Les seuils varient avec l'exposition et le massif : à régler | S |
-| 1.4 Climat réel | **Météo-France** normales climatiques (données publiques), ou classification Köppen | Température et précipitations moyennes pour moduler les biomes : méditerranéen (garrigue → `savanna` ou `sparse` ?), océanique, continental, montagnard | M |
+| 1.4 Climat réel | **Météo-France** normales climatiques (données publiques), ou classification Köppen | Température et précipitations moyennes pour moduler les biomes : méditerranéen (garrigue → `plains`, décidé), océanique, continental, montagnard | M |
 | 1.5 Occupation du sol hors BD TOPO | **Corine Land Cover** (Copernicus, UE) ou **OCS GE** (IGN) | La BD TOPO ne décrit ni prairies ni landes herbacées ni pelouses alpines. Corine distingue prairies, pelouses naturelles, landes, végétation clairsemée, roches nues, glaciers, dunes, marais. Les cultures restent de l'herbe (artificielles) | M |
 | 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde | S |
 | 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) | S |
 
-Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Quel
-biome **terrestre** pour la côte méditerranéenne (garrigue, maquis) ? La mer est décidée (5.1).
+Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Méditerranée
+décidée : `plains` à terre, océans tièdes en mer (5.1).
 
 ## 2. Géologie : roches, sols, falaises
 
