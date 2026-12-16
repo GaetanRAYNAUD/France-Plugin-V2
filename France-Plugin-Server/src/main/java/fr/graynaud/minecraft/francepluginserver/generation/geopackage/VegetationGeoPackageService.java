@@ -31,7 +31,6 @@ public class VegetationGeoPackageService implements GeoPackageService {
                                                             "Forêt ouverte", new Paint(new Color(0, 80, 0), 0), //Feuillus clairsemés
                                                             "Peupleraie", new Paint(new Color(0, 80, 0), 0), //Plantation: open forest, not rows of poplars
                                                             "Lande ligneuse", new Paint(new Color(0, 200, 0), 0), //Buissons
-                                                            "Mangrove", new Paint(new Color(0, 50, 0), 0), //Palétuvier
                                                             "Canne à sucre", new Paint(new Color(0, 150, 0), 0));
 
     private final FeatureIndexManager indexer;

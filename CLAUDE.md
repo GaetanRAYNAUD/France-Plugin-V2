@@ -29,7 +29,8 @@ Architecture détaillée, contrat d'encodage des PNG et pistes connues : [docs/a
 Le plugin demande au serveur, pour chaque zone de 1024×1024 blocs, une image PNG par couche
 (`elevation`, `ground`, `biome`) ; chaque pixel = un bloc, et la couleur du
 pixel encode la donnée (altitude, type de sol, profondeur d'eau). Le serveur lit les
-GeoPackage BD TOPO en local et le MNT RGE ALTI via le WMS de la Géoplateforme IGN, puis met les PNG
+GeoPackage BD TOPO et les normales climatiques en local, le MNT RGE ALTI et CORINE Land Cover via les WMS de la
+Géoplateforme IGN, puis met les PNG
 en cache disque.
 
 ## Lancer
@@ -41,7 +42,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
 1. Serveur de génération (`France-Plugin-Server`) — Maven 3.9.16 via `./mvnw`, Javalin 7 :
    - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
      (liste, lien de téléchargement IGN, choix de l'archive et allègement par
-     `tools/slim_geopackages.py` dans docs/architecture.md). Le cache est écrit dans `$DATA_PATH/cache/`.
+     `tools/slim_geopackages.py` dans docs/architecture.md) et `climate_stations.csv` (normales
+     Météo-France, écrit par `python -I tools/fetch_climate.py data`). Le cache est écrit dans `$DATA_PATH/cache/`.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.

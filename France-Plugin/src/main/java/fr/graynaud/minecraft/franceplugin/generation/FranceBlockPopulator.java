@@ -21,6 +21,16 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
+    /**
+     * One lily pad every {@code n} marsh blocks on average.
+     */
+    private static final int LILY_PAD_RARITY = 8;
+
+    /**
+     * One swamp oak every {@code n} marsh blocks on average, where the water is one block deep.
+     */
+    private static final int SWAMP_TREE_RARITY = 120;
+
     private static final Ageable BERRY_BUSH;
 
     private static final Bisected TOP_TALL_GRASS;
@@ -42,6 +52,11 @@ public class FranceBlockPopulator extends BlockPopulator {
                 BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
 
                 Color ground = GROUND_SERVICE.getData(blockPos);
+                if (GroundService.isMarsh(ground)) {
+                    populateMarsh(random, limitedRegion, blockPos);
+                    continue;
+                }
+
                 if (ground.getBlue() == 0 && ground.getRed() == 0 && ground.getGreen() > 0) {
                     if (GroundService.BUSH_COLOR.equals(ground)) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
@@ -117,6 +132,27 @@ public class FranceBlockPopulator extends BlockPopulator {
     }
 
     /**
+     * Swamp details (roadmap 1.6): lily pads on the water, and swamp oaks with their vines on the shallowest beds, rooted in
+     * the mud under one block of water as in vanilla swamps.
+     */
+    private static void populateMarsh(Random random, LimitedRegion limitedRegion, BlockPos blockPos) {
+        int x = blockPos.getX();
+        int z = blockPos.getZ();
+        int surface = limitedRegion.getHighestBlockYAt(x, z) - 1;
+
+        if (!Material.WATER.equals(limitedRegion.getType(x, surface, z)) || !limitedRegion.isInRegion(x, surface + 1, z)) {
+            return;
+        }
+
+        int rand = random.nextInt(SWAMP_TREE_RARITY);
+        if (rand < SWAMP_TREE_RARITY / LILY_PAD_RARITY) {
+            limitedRegion.setType(x, surface + 1, z, Material.LILY_PAD);
+        } else if (rand == SWAMP_TREE_RARITY - 1 && Material.MUD.equals(limitedRegion.getType(x, surface - 1, z))) {
+            limitedRegion.generateTree(new Location(limitedRegion.getWorld(), x, surface, z), random, TreeType.SWAMP);
+        }
+    }
+
+    /**
      * Tree species for a ground colour, or {@code null} when that ground has no tree.
      */
     private static TreeType getTreeType(Color ground, Random random) {
@@ -126,8 +162,6 @@ public class FranceBlockPopulator extends BlockPopulator {
             return getConiferTree(random);
         } else if (GroundService.MIXED_FOREST_COLOR.equals(ground)) {
             return random.nextBoolean() ? getBroadleafTree(random) : getConiferTree(random);
-        } else if (GroundService.MANGROVE_TREE_COLOR.equals(ground)) {
-            return TreeType.MANGROVE;
         }
 
         return null;

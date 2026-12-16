@@ -1,7 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
-import mil.nga.geopackage.BoundingBox;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -10,10 +10,14 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Biome of each pixel, from the ground tile, the elevation tile and the nature of the water surfaces.
+ * Biome of each pixel, from the ground tile (BD TOPO), the elevation tile, the nature of the water surfaces, CORINE Land
+ * Cover and the annual mean temperature (roadmap 1.1 to 1.6).
  * <p>
  * Pixel = RGB integer holding a {@link Biome} id. Must match the plugin's {@code BiomeService}: see the encoding contract in
- * docs/architecture.md. First version of the rules (roadmap 1.2, 1.3, 1.6): no climate nor land cover beyond the BD TOPO yet.
+ * docs/architecture.md.
+ * <p>
+ * Mountain stages follow the temperature, not the altitude: a pixel is as cold as its altitude and its massif, so the
+ * tree line and the snow line sit higher in the warm southern Alps and the Pyrenees than in the Jura or the northern Alps.
  */
 public final class BiomeLayer {
 
@@ -22,7 +26,7 @@ public final class BiomeLayer {
      */
     public enum Biome {
         PLAINS(0), RIVER(1), SWAMP(2), BEACH(3), STONY_SHORE(4), FOREST(5), TAIGA(6), MEADOW(7), GROVE(8), STONY_PEAKS(9),
-        JAGGED_PEAKS(10), FROZEN_PEAKS(11);
+        JAGGED_PEAKS(10), FROZEN_PEAKS(11), WINDSWEPT_HILLS(12);
 
         private final int id;
 
@@ -36,24 +40,24 @@ public final class BiomeLayer {
     }
 
     /**
-     * Above this elevation (metres): snow-capped peaks, whatever the ground.
+     * Annual mean temperature (°C) below which peaks are snow-capped: about 2,800 m in the northern Alps.
      */
-    static final double SNOW_PEAKS = 2800;
+    static final double SNOW_PEAKS = -2;
 
     /**
-     * Above this elevation: bare rock, no forest.
+     * Below this temperature, nothing but rock and alpine grass: about 2,300 m in the northern Alps.
      */
-    static final double BARE_ROCK = 2200;
+    static final double BARE_ROCK = 1;
 
     /**
-     * Above this elevation: conifers become a snowy grove, grass becomes an alpine meadow.
+     * Below this temperature conifers become a snowy grove (subalpine stage): about 1,700 m in the northern Alps.
      */
-    static final double SUBALPINE = 1600;
+    static final double SUBALPINE = 4.5;
 
     /**
-     * Above this elevation: woody heath becomes a meadow.
+     * Below this temperature grass becomes a mountain meadow: about 1,300 m in the northern Alps.
      */
-    static final double HEATH_MEADOW = 1000;
+    static final double MOUNTAIN = 7;
 
     private static final int GREEN = Color.GREEN.getRGB() & 0xFFFFFF;
 
@@ -72,7 +76,12 @@ public final class BiomeLayer {
     private BiomeLayer() {
     }
 
-    public static void paint(BoundingBox boundingBox, Path groundTile, Path elevationTile, WaterGeoPackageService.Surfaces water, Path target) throws IOException {
+    /**
+     * @param corine      CORINE code of each pixel, 0 when unknown ({@code CorineLandCoverService})
+     * @param temperature sea-level annual mean temperature of each pixel ({@code ClimateService})
+     */
+    public static void paint(Path groundTile, Path elevationTile, WaterGeoPackageService.Surfaces water, short[][] corine, float[][] temperature,
+                             Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
         int width = ground.getWidth();
@@ -83,18 +92,27 @@ public final class BiomeLayer {
             for (int x = 0; x < width; x++) {
                 int argb = ground.getRGB(x, y);
                 int rgb = (argb >>> 24) == 0 ? 0 : argb & 0xFFFFFF;
-                image.setRGB(x, y, biome(rgb, metres(elevation.getRGB(x, y) & 0xFFFFFF), water.get(x, y)).id());
+                double altitude = metres(elevation.getRGB(x, y) & 0xFFFFFF);
+                double celsius = temperature[y][x] - ClimateService.LAPSE_RATE * Math.max(0, altitude);
+                image.setRGB(x, y, biome(rgb, corine[y][x], celsius, water.get(x, y)).id());
             }
         }
 
         ImageIO.write(image, "png", target.toFile());
     }
 
-    static Biome biome(int ground, double elevation, WaterGeoPackageService.Surface surface) {
+    /**
+     * @param ground      ground colour (BD TOPO)
+     * @param corine      CORINE Land Cover code, 0 when unknown
+     * @param temperature annual mean temperature on the ground (°C)
+     * @param surface     water surface under the pixel, if any
+     */
+    static Biome biome(int ground, int corine, double temperature, WaterGeoPackageService.Surface surface) {
         int red = ground >> 16 & 0xFF;
         int green = ground >> 8 & 0xFF;
         int blue = ground & 0xFF;
 
+        // Water and foreshore: drawn by the BD TOPO, the most precise
         if (red == 0 && blue > 0 && green <= WaterGeoPackageService.MARSH_GREEN) {
             if (surface != null && WaterGeoPackageService.GLACIER_NATURE.equals(surface.nature())) {
                 return Biome.FROZEN_PEAKS;
@@ -107,23 +125,46 @@ public final class BiomeLayer {
         if (ground == GRAVEL || ground == ROCK) {
             return Biome.STONY_SHORE;
         }
-        if (elevation >= SNOW_PEAKS) {
+
+        // CORINE classes that outrank the BD TOPO vegetation
+        switch (corine) {
+            case 335 -> { // Glaciers et neiges éternelles
+                return Biome.FROZEN_PEAKS;
+            }
+            case 411, 412, 421 -> { // Marais intérieurs, tourbières, marais maritimes
+                return Biome.SWAMP;
+            }
+            case 331, 423 -> { // Plages, dunes et sable ; zones intertidales
+                return Biome.BEACH;
+            }
+            default -> {
+            }
+        }
+
+        // Mountain stages
+        if (temperature < SNOW_PEAKS) {
             return Biome.JAGGED_PEAKS;
         }
-        if (elevation >= BARE_ROCK) {
-            return Biome.STONY_PEAKS;
+        if (corine == 332 || corine == 333) { // Roches nues, végétation clairsemée (éboulis)
+            return temperature < SUBALPINE ? Biome.STONY_PEAKS : Biome.WINDSWEPT_HILLS;
         }
+        if (temperature < BARE_ROCK) {
+            return corine == 321 ? Biome.MEADOW : Biome.STONY_PEAKS; // Alpine grassland, else rock
+        }
+
+        // Forests (BD TOPO)
         if (ground == CONIFER) {
-            return elevation >= SUBALPINE ? Biome.GROVE : Biome.TAIGA;
+            return temperature < SUBALPINE ? Biome.GROVE : Biome.TAIGA;
         }
         if (ground == GREEN || ground == MIXED) {
             return Biome.FOREST;
         }
-        if (ground == HEATH) {
-            return elevation >= HEATH_MEADOW ? Biome.MEADOW : Biome.PLAINS;
+
+        // Heaths, grasslands, fields: open forest, crops and Mediterranean scrub (323) included
+        if (ground == HEATH || corine == 321 || corine == 322) {
+            return temperature < MOUNTAIN + 1 ? Biome.MEADOW : Biome.PLAINS;
         }
-        // Open forest, grass, fields, no data
-        return elevation >= SUBALPINE ? Biome.MEADOW : Biome.PLAINS;
+        return temperature < MOUNTAIN ? Biome.MEADOW : Biome.PLAINS;
     }
 
     /**

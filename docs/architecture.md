@@ -130,7 +130,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante).                                          | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
-| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -140,7 +140,6 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `(0,100,0)`          | Forêt fermée de conifères             | Herbe + sapins (`REDWOOD`, 1/5 `TALL_REDWOOD`)            |
 | `(0,120,0)`          | Forêt fermée mixte                    | Herbe + moitié feuillus, moitié sapins                    |
 | `(0,80,0)`           | Forêt ouverte, peupleraie             | Herbe + feuillus clairsemés (1/150)                       |
-| `(0,50,0)`           | Mangrove                              | Herbe + palétuviers                                       |
 | `(0,150,0)`          | Canne à sucre                         | Herbe + canne à sucre au bord de l'eau                    |
 | `(0,200,0)`          | Lande ligneuse                        | Herbe + buissons, fougères, rosiers, baies                |
 | `Color.GRAY`         | Graviers ou galets                    | Gravier                                                   |
@@ -272,15 +271,43 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   `Ephémère`. Les mares, marais et écoulements naturels intermittents restent. Les `Marais`
   (21 700) sont encodés à part (G=1) pour leur donner plus tard un biome propre.
 - **Biomes** (`BiomeLayer`, route `/biome`, décembre 2026) : calculés à partir des tuiles `ground`
-  et `elevation` et de la nature des surfaces d'eau, dans cet ordre de priorité :
-  glacier → `frozen_peaks`, marais → `swamp`, autre eau → `river` (lacs compris, pas encore de mer),
-  sable d'estran → `beach`, galets ou rocher d'estran → `stony_shore`, au-dessus de 2 800 m →
-  `jagged_peaks`, au-dessus de 2 200 m → `stony_peaks`, conifères → `grove` au-dessus de 1 600 m
-  sinon `taiga`, feuillus et forêt mixte → `forest`, lande ligneuse → `meadow` au-dessus de 1 000 m
-  sinon `plains`, le reste → `meadow` au-dessus de 1 600 m sinon `plains` (la côte méditerranéenne
-  reste en `plains`, décidé). Seuils dans les constantes de `BiomeLayer`. Sans `BiomeProvider`,
-  Minecraft tirait avant ses biomes vanilla au hasard. La tuile `biome` dépend des deux autres :
-  la vider aussi quand on vide `ground` ou `elevation`.
+  et `elevation`, de la nature des surfaces d'eau, de CORINE Land Cover 2018
+  (`CorineLandCoverService`) et de la température moyenne annuelle (`ClimateService`). Ordre de
+  priorité :
+  1. Eau BD TOPO : glacier → `frozen_peaks`, marais → `swamp`, autre eau → `river` (lacs compris,
+     pas encore de mer). Estran : sable → `beach`, galets ou rocher → `stony_shore`.
+  2. CORINE : glaciers (335) → `frozen_peaks` ; marais intérieurs, tourbières, marais maritimes
+     (411, 412, 421) → `swamp` ; plages, dunes, sable, zones intertidales (331, 423) → `beach`.
+  3. Étages de montagne, **selon la température et non l'altitude** : sous -2 °C → `jagged_peaks`
+     (≈ 2 800 m dans les Alpes du Nord) ; roches nues et éboulis (332, 333) → `stony_peaks` sous
+     4,5 °C, `windswept_hills` au-dessus (calanques, falaises calcaires) ; sous 1 °C (≈ 2 300 m) →
+     `stony_peaks`, ou `meadow` sur les pelouses naturelles (321).
+  4. Forêts BD TOPO : conifères → `grove` sous 4,5 °C (≈ 1 700 m), sinon `taiga` ; feuillus et
+     mixte → `forest`.
+  5. Le reste (forêt ouverte, cultures, garrigue 323) : `meadow` sous 7 °C (≈ 1 300 m), 8 °C pour
+     la lande ligneuse BD TOPO et les landes et pelouses CORINE (321, 322), sinon `plains`. La côte
+     méditerranéenne reste en `plains` (décidé).
+
+  Seuils dans les constantes de `BiomeLayer`. Comme la température suit le massif, la limite des
+  arbres et des neiges monte d'environ 200 m dans les Pyrénées et les Alpes du Sud. Sans
+  `BiomeProvider`, Minecraft tirait avant ses biomes vanilla au hasard. La tuile `biome` dépend des
+  deux autres : la vider aussi quand on vide `ground` ou `elevation`.
+- **Climat** (`ClimateService`, roadmap 1.4) : normales Météo-France 1991-2020 des ~1 450 stations
+  métropolitaines (fiches climatologiques, licence ouverte), dans `$DATA_PATH/climate_stations.csv`
+  écrit par `python -I tools/fetch_climate.py data` (≈ 9 Mo téléchargés, une minute). Fichier
+  obligatoire : le serveur refuse de démarrer sans. Chaque station est ramenée au niveau de la mer
+  (6 °C par km), le champ est interpolé (inverse du carré de la distance, 6 stations voisines) sur
+  une grille de 64 px, puis remonté à l'altitude de chaque pixel. Les précipitations annuelles sont
+  dans le fichier mais pas encore utilisées.
+- **CORINE Land Cover** (`CorineLandCoverService`, roadmap 1.5) : couche vectorielle
+  `CLC_CLC18_BDD_WLD_WM_08-10-2020` du WMS `data.geopf.fr/wms-v`, rendue sans anticrénelage
+  (`FORMAT_OPTIONS=antialias:none`) : chaque pixel a exactement la couleur standard de sa classe
+  (table des couleurs du SDES dans le code). PNG brut gardé dans `$DATA_PATH/cache/corine_raw/`,
+  comme le MNT. Les polygones CORINE font au moins 25 ha : la BD TOPO reste prioritaire pour l'eau,
+  l'estran et les forêts.
+- **Marais** (roadmap 1.6) : `FranceBlockPopulator` pose un nénuphar sur 1 bloc de marais sur 8 et
+  un chêne des marais (`TreeType.SWAMP`, avec lianes) sur 1 sur 120, seulement là où l'eau fait 1
+  bloc au-dessus de la boue, comme dans les marais vanilla.
 - **Ruisseaux** (`StreamGeoPackageService`) : tronçons non fictifs, au sol, en service,
   permanents, de nature écoulement naturel, canal ou écoulement canalisé. Largeur 2 blocs
   (5 pour « Entre 5 et 15 m », 10 pour « Entre 15 et 50 m »), profondeur 1 bloc (`B = 2`).

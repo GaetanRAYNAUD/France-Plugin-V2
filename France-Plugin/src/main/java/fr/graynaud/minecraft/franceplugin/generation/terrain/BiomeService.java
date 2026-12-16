@@ -30,7 +30,8 @@ public class BiomeService extends CachedGenerationService<byte[][], Biome> {
                                                      Biome.GROVE, // 8
                                                      Biome.STONY_PEAKS, // 9
                                                      Biome.JAGGED_PEAKS, // 10
-                                                     Biome.FROZEN_PEAKS); // 11
+                                                     Biome.FROZEN_PEAKS, // 11
+                                                     Biome.WINDSWEPT_HILLS); // 12
 
     public static BiomeService getInstance() {
         return Holder.INSTANCE;

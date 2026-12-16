@@ -13,7 +13,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
   (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
-  chacun en `.gpkg`). Tous obligatoires : un fichier manquant empêche le démarrage.
+  chacun en `.gpkg`) et `climate_stations.csv` (`python -I ../tools/fetch_climate.py <DATA_PATH>`).
+  Tous obligatoires : un fichier manquant empêche le démarrage.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
@@ -23,7 +24,10 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `DataPaths` — dossiers de données et de cache (`DATA_PATH`), sans dépendance : les services les lisent pendant
   leur création, passer par `Main` créait un cycle d'initialisation.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
-- `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`.
+- `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat.
+- `generation/climate/ClimateService` — température moyenne annuelle interpolée entre les stations Météo-France.
+- `generation/landcover/CorineLandCoverService` — classes CORINE Land Cover 2018 lues sur le WMS vectoriel (brut dans
+  `cache/corine_raw/`).
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
   arrondit l'altitude sous l'eau, lisse, puis met chaque eau dormante à son niveau plat (la tuile
   `elevation` donne la surface de l'eau, le plugin creuse le lit dessous).

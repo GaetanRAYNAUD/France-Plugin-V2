@@ -26,8 +26,6 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
 
     public static final Color OPEN_FOREST_COLOR = new Color(0, 80, 0);
 
-    public static final Color MANGROVE_TREE_COLOR = new Color(0, 50, 0);
-
     public static final Color SUGAR_COLOR = new Color(0, 150, 0);
 
     public static final Color BUSH_COLOR = new Color(0, 200, 0);

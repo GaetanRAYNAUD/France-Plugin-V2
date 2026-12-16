@@ -101,8 +101,6 @@ public class PosInfoCommand {
             return "Forêt fermée de conifères";
         } else if (GroundService.MIXED_FOREST_COLOR.equals(ground)) {
             return "Forêt fermée mixte";
-        } else if (GroundService.MANGROVE_TREE_COLOR.equals(ground)) {
-            return "Mangrove";
         } else if (GroundService.BUSH_COLOR.equals(ground)) {
             return "Lande ligneuse (buissons)";
         } else if (GroundService.SUGAR_COLOR.equals(ground)) {

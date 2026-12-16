@@ -1,6 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver;
 
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
+import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
@@ -56,8 +57,10 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
         Files.createDirectories(getCachePath());
+        // Fails now rather than at the first biome tile when tools/fetch_climate.py was never run
+        ClimateService.getInstance();
 
-        for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome"}) {
+        for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome", "corine_raw"}) {
             Path layerPath = Files.createDirectories(getCachePath().resolve(layer));
 
             // Left over by a stop during a write, prefetch threads included

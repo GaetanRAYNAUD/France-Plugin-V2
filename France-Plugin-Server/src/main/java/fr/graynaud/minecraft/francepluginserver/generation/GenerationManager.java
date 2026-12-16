@@ -1,7 +1,9 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
+import fr.graynaud.minecraft.francepluginserver.generation.landcover.CorineLandCoverService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.VegetationGeoPackageService;
@@ -54,7 +56,7 @@ public class GenerationManager {
     }
 
     /**
-     * Biome tile, computed from the ground and elevation tiles (generated first if needed): see {@link BiomeLayer}.
+     * Biome tile, computed from the ground and elevation tiles (generated first if needed), CORINE Land Cover and the climate: see {@link BiomeLayer}.
      */
     public Path biome(BoundingBox boundingBox) {
         Path cacheFile = this.biomeCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
@@ -63,7 +65,8 @@ public class GenerationManager {
             Path elevation = IgnElevationService.getInstance().paint(boundingBox);
             WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, WaterGeoPackageService.DEPTH_MARGIN)
                                                                  .shrink(WaterGeoPackageService.DEPTH_MARGIN);
-            BiomeLayer.paint(boundingBox, ground, elevation, water, tempFile);
+            BiomeLayer.paint(ground, elevation, water, CorineLandCoverService.getInstance().codes(boundingBox),
+                             ClimateService.getInstance().seaLevelTemperature(boundingBox), tempFile);
         });
     }
 
