@@ -11,7 +11,9 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 
 - `./gradlew build` — compile (paperweight userdev, mapping Mojang).
 - `./gradlew runServer` — serveur Paper de dev (run-paper) avec le plugin. Le serveur de
-  génération doit tourner avant.
+  génération doit tourner avant. Active RCON (`enableDevRcon`) : `python -I tools/rcon.py "<commande>"`
+  depuis la racine, par exemple `rendermap gps <lat> <lon> <rayon>` (voir « Tester sans client »
+  dans `../docs/architecture.md`).
 
 ## Repères
 

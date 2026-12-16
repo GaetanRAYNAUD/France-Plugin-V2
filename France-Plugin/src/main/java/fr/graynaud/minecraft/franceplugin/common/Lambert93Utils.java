@@ -66,6 +66,22 @@ public class Lambert93Utils {
         return new double[] {Math.toDegrees(latitude), Math.toDegrees(longitude)};
     }
 
+    /**
+     * Geographic coordinates (WGS84 / RGF93) to Lambert 93 (EPSG:2154), by the Lambert conic conformal projection on the
+     * GRS80 ellipsoid (IGN note NT/G 71, algorithms ALG0001 and ALG0003). Inverse of {@link #lambertToWgs84}.
+     *
+     * @return {x, y} in metres
+     */
+    public static double[] wgs84ToLambert(double latitude, double longitude) {
+        double phi = Math.toRadians(latitude);
+        double eSin = GRS80_E * Math.sin(phi);
+        double isometricLatitude = Math.log(Math.tan(Math.PI / 4 + phi / 2) * Math.pow((1 - eSin) / (1 + eSin), GRS80_E / 2));
+        double r = LAMBERT_C * Math.exp(-LAMBERT_N * isometricLatitude);
+        double gamma = LAMBERT_N * (Math.toRadians(longitude) - LAMBERT_LON0);
+
+        return new double[] {LAMBERT_XS + r * Math.sin(gamma), LAMBERT_YS - r * Math.cos(gamma)};
+    }
+
     private static final double GRS80_E = 0.0818191910428158;
 
     private static final double LAMBERT_N = 0.7256077650532670;

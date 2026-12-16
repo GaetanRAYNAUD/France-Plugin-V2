@@ -1,6 +1,7 @@
 package fr.graynaud.minecraft.franceplugin;
 
 import fr.graynaud.minecraft.franceplugin.common.commands.PosInfoCommand;
+import fr.graynaud.minecraft.franceplugin.common.commands.RenderMapCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpAddrCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
@@ -105,6 +106,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             TpLocCommand.register(event.registrar());
             TpAddrCommand.register(event.registrar());
             PosInfoCommand.register(event.registrar());
+            RenderMapCommand.register(event.registrar(), this);
         });
     }
 

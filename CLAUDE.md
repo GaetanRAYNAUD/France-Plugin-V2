@@ -78,5 +78,10 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
   impose de changer le décodage de l'autre (voir tableau dans docs/architecture.md).
 - Coordonnées : tout est en Lambert 93 (EPSG:2154). Dans le code serveur, les champs
   `BoundingBox` « longitude » = X Lambert et « latitude » = Y Lambert (mètres, pas des degrés).
-- Pas de tests automatisés. Vérifier en jeu (`/tploc`, `/tpaddr`) ou en ouvrant le PNG produit
-  par `http://localhost:7070/<couche>?lonMin=..&lonMax=..&latMin=..&latMax=..`.
+- Pas de tests automatisés. **Après chaque changement du rendu ou de la génération, Claude teste
+  lui-même** (procédure « Tester sans client » dans docs/architecture.md) : lancer le serveur de
+  tuiles et lire les PNG de `http://localhost:7070/<couche>?lonMin=..&lonMax=..&latMin=..&latMax=..`,
+  puis lancer `./gradlew runServer` et vérifier les blocs posés avec `/rendermap` et `/posinfo` via
+  `python -I tools/rcon.py "<commande>"`. Le contrôle visuel en jeu reste à l'utilisateur.
+- Après un changement de code conséquent (pas une retouche de quelques lignes), lancer
+  `/code-review medium --fix`.

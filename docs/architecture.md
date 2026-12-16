@@ -257,6 +257,31 @@ Commandes (permission `minecraft.command.teleport`) :
 - `/tploc <x> <y> <z>` : x et z en Lambert 93, y en coordonnée Minecraft.
 - `/tpaddr <adresse>` : géocode via `api-adresse.data.gouv.fr` (renvoie du Lambert 93) puis TP au
   bloc le plus haut.
+- `/posinfo [<x> <y> <z>]` : coordonnées Minecraft, Lambert 93 et GPS (clic pour copier), altitude
+  et type de sol décodés.
+- `/rendermap ...` : vue du dessus d'une zone en PNG, voir [Tester sans client](#tester-sans-client).
+
+## Tester sans client
+
+Pour vérifier un changement sans lancer le jeu :
+
+1. **Tuiles** : lancer le serveur de tuiles (config IntelliJ « Serveur de tuiles », `DATA_PATH`
+   défini) et ouvrir `http://localhost:7070/ground?lonMin=..&lonMax=..&latMin=..&latMax=..`
+   (Lambert 93 ; zones de 1024 m alignées comme le demande le plugin). Vider d'abord les PNG de
+   `$DATA_PATH/cache/<couche>/` concernés.
+2. **Blocs** : `./gradlew runServer` dans `France-Plugin/`. La tâche active **RCON** dans
+   `run/server.properties` (`enableDevRcon` dans `build.gradle.kts` : `enable-rcon=true`, port
+   25575, mot de passe aléatoire généré une fois et gardé dans ce fichier ignoré par git). RCON
+   écoute sur toutes les interfaces, comme le jeu (`server-ip` vide) : réservé au serveur de dev.
+3. **Commandes** : `python -I tools/rcon.py "<commande>" ...` (sans `/`) depuis la racine du dépôt
+   lit le port et le mot de passe dans `run/server.properties`.
+   - `rendermap gps <lat> <lon> <rayon>` (ou `block <x> <z>`, `lambert <x> <y>`, ou seulement
+     `<rayon>` autour de la source) : génère les chunks du carré et écrit une vue du dessus
+     (1 pixel = 1 bloc, couleur de carte du bloc le plus haut, ombrage façon carte vanilla, eau plus
+     sombre quand elle est profonde) dans `run/plugins/FrancePlugin/rendermap/`. Rayon ≤ 512. La
+     réponse RCON donne le chemin ; la fin du rendu est écrite dans le log du serveur.
+   - `posinfo <x> <y> <z>` : coordonnées Lambert 93 et GPS, altitude et sol décodés à ce bloc.
+4. Comparer l'image `rendermap` avec le PNG `ground` de la même zone.
 
 ## Points faibles connus (état juillet 2024, revu en décembre 2026)
 
