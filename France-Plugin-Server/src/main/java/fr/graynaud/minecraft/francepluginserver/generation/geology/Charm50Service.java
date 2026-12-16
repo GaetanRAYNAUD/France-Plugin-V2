@@ -44,31 +44,31 @@ public final class Charm50Service {
     private static final Logger log = LoggerFactory.getLogger(Charm50Service.class);
 
     /**
-     * Keywords per lithology code, matched at the start of a word of the lower-case legend without accents, or after one
-     * of {@link #PREFIXES}. At the same position the longest keyword wins ("tuf calcaire" over "tuf").
+     * Keywords per lithology code, matched at the start of a word of the lower-case legend without accents, or after
+     * {@link #PREFIXES}. At the same position the longest keyword wins ("tuf calcaire" over "tuf").
      */
     private static final Map<Integer, String> KEYWORDS = new LinkedHashMap<>();
 
     static {
         KEYWORDS.put(7, "basalt basanit trachy phonolit andesit rhyolit dacit scorie pouzzolan cinerit lave volcan ignimbrit dolerit " +
-                        "hawaiit mugearit labradorit tephrit tuf");
+                        "hawaiit mugearit labradorit tephrit tuf latit ophite");
         KEYWORDS.put(9, "serpentin peridotit ophiolit gabbro amphibolit eclogit prasinit metabasit spilit pyroxenit");
         KEYWORDS.put(8, "granit granodiorit diorit monzonit syenit tonalit pegmatit aplit lamprophyr porphyr quartz vaugnerit " +
                         "kersantit");
-        KEYWORDS.put(10, "gneiss migmatit anatexit metatexit diatexit leptyn granulit");
+        KEYWORDS.put(10, "gneiss migmatit anatexit metatexit diatexit leptyn granulit kinzigit");
         KEYWORDS.put(11, "micaschist");
         KEYWORDS.put(12, "schist ardois phyllad shale siltit flysch houill sericitoschist cornean");
-        KEYWORDS.put(5, "gres arkose quartzit conglomerat poudingu molass");
+        KEYWORDS.put(5, "gres arkose quartzit conglomerat poudingu molass phtanit");
         KEYWORDS.put(6, "sable alluvion galet gravier grave cailloutis eboulis eboulement ecroulement bloc morain glaciaire glacio " +
-                       "dejection gelifraction glauconi");
+                       "dejection gelifraction glauconi dune dunaire terrasse detritique cryoclast avalanche");
         KEYWORDS.put(3, "craie tuffeau");
         KEYWORDS.put(2, "calcaire calcschist marne marbre dolomi gypse travertin lumachell oolit evaporit cargneul calcarenit " +
                         "tuf_calcaire");
-        KEYWORDS.put(1, "argile argilit pelit limon loess lehm colluvi glaise tourbe tourbi vase lacustre palustre dieve");
+        KEYWORDS.put(1, "argile argilit pelit limon loess lehm colluvi glaise tourbe tourbi vase lacustre palustre dieve alterit bauxit terre marais");
         KEYWORDS.put(0, "anthropique remblai");
     }
 
-    private static final String PREFIXES = "(?:para|ortho|leuco|micro|meta)?";
+    private static final String PREFIXES = "(?:para|ortho|leuco|micro|meta|monzo|syeno)*";
 
     private static final Pattern PATTERN;
 
