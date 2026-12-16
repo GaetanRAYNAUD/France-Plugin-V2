@@ -45,12 +45,12 @@ Le gain visuel le plus fort pour un effort moyen.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **1.1 Biome par pixel** | Déduit de nos couches + altitude | Nouvelle couche serveur `biome` (un PNG de plus, code de biome par pixel, contrat à documenter), `BiomeProvider` côté plugin. Minecraft stocke les biomes par cellule de 4×4×4 : on prend le biome dominant **Décidé** : PNG séparé `biome` (pas les bits libres de `ground`), pour éviter conflits et confusions. | M |
-| 1.2 Règles de départ | — | forêt de feuillus → `forest`, conifères → `taiga`, mixte → `forest`/`old_growth_spruce_taiga`, lande → `meadow` ou `sparse` selon l'altitude, eau courante → `river`, lac → `river` (pas d'océan), marais → `swamp`, plage → `beach`, rocher littoral → `stony_shore`, reste → `plains` | S |
-| 1.3 Étagement montagnard | RGE ALTI | Au-dessus de ~1 800 m `grove`/`snowy_slopes`, au-dessus de ~2 800 m `frozen_peaks`/`jagged_peaks` (pentes fortes). Les seuils varient avec l'exposition et le massif : à régler | S |
+| **1.1 Biome par pixel** | Déduit de nos couches + altitude | Nouvelle couche serveur `biome` (un PNG de plus, code de biome par pixel, contrat à documenter), `BiomeProvider` côté plugin. Minecraft stocke les biomes par cellule de 4×4×4 : on prend le biome dominant **Décidé** : PNG séparé `biome` (pas les bits libres de `ground`), pour éviter conflits et confusions. **Fait** le 16/12/2026 (route `/biome`, `BiomeLayer`, `FranceBiomeProvider`). | M |
+| 1.2 Règles de départ | — | forêt de feuillus → `forest`, conifères → `taiga`, mixte → `forest`/`old_growth_spruce_taiga`, lande → `meadow` ou `sparse` selon l'altitude, eau courante → `river`, lac → `river` (pas d'océan), marais → `swamp`, plage → `beach`, rocher littoral → `stony_shore`, reste → `plains` **Fait** le 16/12/2026 (forêt ouverte → `plains`). | S |
+| 1.3 Étagement montagnard | RGE ALTI | Au-dessus de ~1 800 m `grove`/`snowy_slopes`, au-dessus de ~2 800 m `frozen_peaks`/`jagged_peaks` (pentes fortes). Les seuils varient avec l'exposition et le massif : à régler **Fait** le 16/12/2026 : `grove` ≥ 1 600 m, `stony_peaks` ≥ 2 200 m, `jagged_peaks` ≥ 2 800 m, glaciers → `frozen_peaks`. | S |
 | 1.4 Climat réel | **Météo-France** normales climatiques (données publiques), ou classification Köppen | Température et précipitations moyennes pour moduler les biomes : méditerranéen (garrigue → `plains`, décidé), océanique, continental, montagnard | M |
 | 1.5 Occupation du sol hors BD TOPO | **Corine Land Cover** (Copernicus, UE) ou **OCS GE** (IGN) | La BD TOPO ne décrit ni prairies ni landes herbacées ni pelouses alpines. Corine distingue prairies, pelouses naturelles, landes, végétation clairsemée, roches nues, glaciers, dunes, marais. Les cultures restent de l'herbe (artificielles) | M |
-| 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde | S |
+| 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde Biome `swamp` **fait** le 16/12/2026 ; restent nénuphars et arbres de marais. | S |
 | 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) **Décidé** : retirer la couleur mangrove. | S |
 
 Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Méditerranée
@@ -156,7 +156,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE **Décidé** : les deux (jar exécutable et image Docker). | S |
 | 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) **Décidé** : oui. | M |
 | 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel **Décidé** : oui, tests unitaires et non-régression. | M |
-| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **En question** : intérêt à préciser. | S |
+| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **Décidé** : oui. Intérêt : Claude vérifie seul, après un changement, que forêts et eau tombent au bon endroit. | S |
 | 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) **Fait** le 16/12/2026 (voir « Points faibles connus » dans l'architecture). | S |
 | 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |
 | 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. | M |

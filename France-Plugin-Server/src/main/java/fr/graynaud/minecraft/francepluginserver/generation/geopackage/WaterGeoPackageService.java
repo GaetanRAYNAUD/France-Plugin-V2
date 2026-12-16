@@ -1,7 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
-import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -60,6 +60,8 @@ public class WaterGeoPackageService implements GeoPackageService {
      * Natures whose surface slopes and follows the elevation model: rivers, canals (locks), estuaries, glaciers. Every other
      * nature is still water, flattened to one level.
      */
+    public static final String GLACIER_NATURE = "Glacier, névé";
+
     private static final Set<String> FLOWING_NATURES = Set.of("Ecoulement naturel", "Ecoulement canalisé", "Canal", "Estuaire", "Glacier, névé");
 
     /**
@@ -113,8 +115,9 @@ public class WaterGeoPackageService implements GeoPackageService {
      * @param level    flat water level in decimetres, or {@code null} when the surface follows the elevation model (flowing
      *                 water, or still water without a known altitude or with a sloping outline)
      * @param maxDepth deepest bed in blocks
+     * @param nature   BD TOPO {@code nature}, may be {@code null}
      */
-    public record Surface(Integer level, int maxDepth, boolean marsh) {
+    public record Surface(Integer level, int maxDepth, boolean marsh, String nature) {
     }
 
     /**
@@ -156,7 +159,7 @@ public class WaterGeoPackageService implements GeoPackageService {
     }
 
     private WaterGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, Main.getDataPath().resolve("surface_hydrographique.gpkg").toFile());
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("surface_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("surface_hydrographique");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
@@ -187,7 +190,7 @@ public class WaterGeoPackageService implements GeoPackageService {
             String nature = (String) row.getValue("nature");
             boolean flowing = nature != null && FLOWING_NATURES.contains(nature);
             Surface surface = new Surface(flowing ? null : medianLevel(multiPolygon), nature == null ? DEFAULT_MAX_DEPTH : MAX_DEPTHS.getOrDefault(nature, DEFAULT_MAX_DEPTH),
-                                          MARSH_NATURE.equals(nature));
+                                          MARSH_NATURE.equals(nature), nature);
 
             int id = nextId++;
             surfaces.put(id, surface);

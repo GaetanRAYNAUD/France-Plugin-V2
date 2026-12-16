@@ -14,13 +14,16 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
   (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
   chacun en `.gpkg`). Tous obligatoires : un fichier manquant empêche le démarrage.
-- Port 7070. Endpoints : `GET /{ground|elevation}?lonMin=&lonMax=&latMin=&latMax=`
+- Port 7070. Endpoints : `GET /{ground|elevation|biome}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
 ## Repères
 
 - `Main` — routes et emprise autorisée (`FULL_BOUNDING_BOX`).
+- `DataPaths` — dossiers de données et de cache (`DATA_PATH`), sans dépendance : les services les lisent pendant
+  leur création, passer par `Main` créait un cycle d'initialisation.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
+- `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`.
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
   arrondit l'altitude sous l'eau, lisse, puis met chaque eau dormante à son niveau plat (la tuile
   `elevation` donne la surface de l'eau, le plugin creuse le lit dessous).

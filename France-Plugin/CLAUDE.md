@@ -11,13 +11,14 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 
 - `./gradlew build` — compile (paperweight userdev, mapping Mojang).
 - `./gradlew runServer` — serveur Paper de dev (run-paper) avec le plugin. Le serveur de
-  génération doit tourner avant. Active RCON (`enableDevRcon`) : `python -I tools/rcon.py "<commande>"`
+  génération doit tourner avant. Active RCON et le mode créatif (`configureDevServer`) : `python -I tools/rcon.py "<commande>"`
   depuis la racine, par exemple `rendermap gps <lat> <lon> <rayon>` (voir « Tester sans client »
   dans `../docs/architecture.md`).
 
 ## Repères
 
 - `generation/FranceChunkGenerator` — pose pierre, sol et eau par colonne.
+- `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4).
 - `generation/FranceBlockPopulator` — arbres (essence selon la nature de forêt), buissons,
   canne à sucre selon la couleur de sol.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le

@@ -130,6 +130,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante).                                          | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -270,6 +271,16 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   `Retenue` intermittente (retenues qui se vident ; 52 000) et les persistances `Sec` /
   `Ephémère`. Les mares, marais et écoulements naturels intermittents restent. Les `Marais`
   (21 700) sont encodés à part (G=1) pour leur donner plus tard un biome propre.
+- **Biomes** (`BiomeLayer`, route `/biome`, décembre 2026) : calculés à partir des tuiles `ground`
+  et `elevation` et de la nature des surfaces d'eau, dans cet ordre de priorité :
+  glacier → `frozen_peaks`, marais → `swamp`, autre eau → `river` (lacs compris, pas encore de mer),
+  sable d'estran → `beach`, galets ou rocher d'estran → `stony_shore`, au-dessus de 2 800 m →
+  `jagged_peaks`, au-dessus de 2 200 m → `stony_peaks`, conifères → `grove` au-dessus de 1 600 m
+  sinon `taiga`, feuillus et forêt mixte → `forest`, lande ligneuse → `meadow` au-dessus de 1 000 m
+  sinon `plains`, le reste → `meadow` au-dessus de 1 600 m sinon `plains` (la côte méditerranéenne
+  reste en `plains`, décidé). Seuils dans les constantes de `BiomeLayer`. Sans `BiomeProvider`,
+  Minecraft tirait avant ses biomes vanilla au hasard. La tuile `biome` dépend des deux autres :
+  la vider aussi quand on vide `ground` ou `elevation`.
 - **Ruisseaux** (`StreamGeoPackageService`) : tronçons non fictifs, au sol, en service,
   permanents, de nature écoulement naturel, canal ou écoulement canalisé. Largeur 2 blocs
   (5 pour « Entre 5 et 15 m », 10 pour « Entre 15 et 50 m »), profondeur 1 bloc (`B = 2`).

@@ -1,6 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 
-import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
@@ -85,8 +85,8 @@ public class IgnElevationService {
     }
 
     private IgnElevationService() {
-        this.cache = Main.getCachePath().resolve("elevation");
-        this.rawCache = Main.getCachePath().resolve("elevation_raw");
+        this.cache = DataPaths.getCachePath().resolve("elevation");
+        this.rawCache = DataPaths.getCachePath().resolve("elevation_raw");
         try {
             Files.createDirectories(this.rawCache);
         } catch (IOException e) {

@@ -46,43 +46,19 @@ public class Main {
 
     private static final Set<String> PREFETCHING = ConcurrentHashMap.newKeySet();
 
-    private static Path dataPath = getDataPath();
-
-    private static Path cachePath = getDataPath().resolve("cache");
-
     public static Path getDataPath() {
-        if (dataPath == null) {
-            String value = System.getenv("DATA_PATH");
-
-            if (value == null || value.isBlank()) {
-                throw new IllegalStateException("DATA_PATH environment variable is not set: point it to the folder containing the BD TOPO GeoPackage files");
-            }
-
-            Path path = Path.of(value);
-
-            if (!Files.isDirectory(path)) {
-                throw new IllegalStateException("DATA_PATH does not point to an existing directory: " + path.toAbsolutePath());
-            }
-
-            dataPath = path;
-        }
-
-        return dataPath;
+        return DataPaths.getDataPath();
     }
 
     public static Path getCachePath() {
-        if (cachePath == null) {
-            cachePath = getDataPath().resolve("cache");
-        }
-
-        return cachePath;
+        return DataPaths.getCachePath();
     }
 
     public static void main(String[] args) throws IOException {
-        Files.createDirectories(cachePath);
+        Files.createDirectories(getCachePath());
 
-        for (String layer : new String[]{"ground", "elevation", "elevation_raw"}) {
-            Path layerPath = Files.createDirectories(cachePath.resolve(layer));
+        for (String layer : new String[]{"ground", "elevation", "elevation_raw", "biome"}) {
+            Path layerPath = Files.createDirectories(getCachePath().resolve(layer));
 
             // Left over by a stop during a write, prefetch threads included
             try (DirectoryStream<Path> tempFiles = Files.newDirectoryStream(layerPath, "*.tmp")) {
@@ -101,6 +77,7 @@ public class Main {
                 return tile;
             });
             registerLayer(config.routes, "elevation", ELEVATION_SERVICE::paint);
+            registerLayer(config.routes, "biome", GENERATION_MANAGER::biome);
 
             config.routes.exception(Exception.class, (exception, ctx) -> {
                 ctx.status(500);
@@ -170,6 +147,7 @@ public class Main {
             try {
                 ELEVATION_SERVICE.paint(this.boundingBox);
                 GENERATION_MANAGER.ground(this.boundingBox);
+                GENERATION_MANAGER.biome(this.boundingBox);
             } catch (Exception e) {
                 LOGGER.warn("Prefetch of ground {} failed: {}", this.key, e.getMessage());
             } finally {

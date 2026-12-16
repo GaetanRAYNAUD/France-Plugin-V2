@@ -8,6 +8,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.WorldInfo;
 import org.jetbrains.annotations.NotNull;
 
@@ -25,6 +26,11 @@ public class FranceChunkGenerator extends ChunkGenerator {
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
         return List.of(new FranceBlockPopulator());
+    }
+
+    @Override
+    public BiomeProvider getDefaultBiomeProvider(@NotNull WorldInfo worldInfo) {
+        return new FranceBiomeProvider();
     }
 
     @Override

@@ -27,7 +27,7 @@ Architecture détaillée, contrat d'encodage des PNG et pistes connues : [docs/a
 ## Fonctionnement en une phrase
 
 Le plugin demande au serveur, pour chaque zone de 1024×1024 blocs, une image PNG par couche
-(`elevation`, `ground`) ; chaque pixel = un bloc, et la couleur du
+(`elevation`, `ground`, `biome`) ; chaque pixel = un bloc, et la couleur du
 pixel encode la donnée (altitude, type de sol, profondeur d'eau). Le serveur lit les
 GeoPackage BD TOPO en local et le MNT RGE ALTI via le WMS de la Géoplateforme IGN, puis met les PNG
 en cache disque.

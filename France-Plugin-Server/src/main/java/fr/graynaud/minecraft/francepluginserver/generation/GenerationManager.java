@@ -1,6 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
-import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.VegetationGeoPackageService;
@@ -29,6 +30,8 @@ public class GenerationManager {
 
     private final Path groundCache;
 
+    private final Path biomeCache;
+
     public static GenerationManager getInstance() {
         return Holder.INSTANCE;
     }
@@ -42,11 +45,26 @@ public class GenerationManager {
     }
 
     private GenerationManager() {
-        this.groundCache = Main.getCachePath().resolve("ground");
+        this.groundCache = DataPaths.getCachePath().resolve("ground");
+        this.biomeCache = DataPaths.getCachePath().resolve("biome");
     }
 
     public Path ground(BoundingBox boundingBox) {
         return generate(boundingBox, this::ground, this.groundCache);
+    }
+
+    /**
+     * Biome tile, computed from the ground and elevation tiles (generated first if needed): see {@link BiomeLayer}.
+     */
+    public Path biome(BoundingBox boundingBox) {
+        Path cacheFile = this.biomeCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
+        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
+            Path ground = ground(boundingBox);
+            Path elevation = IgnElevationService.getInstance().paint(boundingBox);
+            WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, WaterGeoPackageService.DEPTH_MARGIN)
+                                                                 .shrink(WaterGeoPackageService.DEPTH_MARGIN);
+            BiomeLayer.paint(boundingBox, ground, elevation, water, tempFile);
+        });
     }
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {

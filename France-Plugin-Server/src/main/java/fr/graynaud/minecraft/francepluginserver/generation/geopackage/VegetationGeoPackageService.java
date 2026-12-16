@@ -1,7 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
-import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -49,7 +49,7 @@ public class VegetationGeoPackageService implements GeoPackageService {
     }
 
     private VegetationGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, Main.getDataPath().resolve("zone_de_vegetation.gpkg").toFile());
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("zone_de_vegetation.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("zone_de_vegetation");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);

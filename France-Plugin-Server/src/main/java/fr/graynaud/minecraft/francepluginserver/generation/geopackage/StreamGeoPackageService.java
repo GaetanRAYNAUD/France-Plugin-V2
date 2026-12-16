@@ -1,7 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
-import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import mil.nga.geopackage.BoundingBox;
@@ -54,7 +54,7 @@ public class StreamGeoPackageService implements GeoPackageService {
     }
 
     private StreamGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, Main.getDataPath().resolve("troncon_hydrographique.gpkg").toFile());
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("troncon_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("troncon_hydrographique");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);

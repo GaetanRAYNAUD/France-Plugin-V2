@@ -1,7 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
-import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
 import mil.nga.geopackage.GeoPackageManager;
@@ -38,7 +38,7 @@ public class BeachGeoPackageService implements GeoPackageService {
     }
 
     private BeachGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, Main.getDataPath().resolve("zone_d_estran.gpkg").toFile());
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("zone_d_estran.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("zone_d_estran");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);

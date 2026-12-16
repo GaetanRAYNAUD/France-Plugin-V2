@@ -3,6 +3,7 @@ package fr.graynaud.minecraft.franceplugin.common.commands;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -68,6 +69,8 @@ public class PosInfoCommand {
                                      .append(line("Élévation", String.format("%.1f m (Y=%d)", elevation, generatedY)))
                                      .appendNewline()
                                      .append(line("Terrain", describeGround(ground) + " " + formatRgb(ground)))
+                                     .appendNewline()
+                                     .append(line("Biome", BiomeService.getInstance().getData(blockPos).getKey().getKey()))
                                      .build();
 
         context.getSource().getSender().sendMessage(message);
