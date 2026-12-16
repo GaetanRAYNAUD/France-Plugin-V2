@@ -25,17 +25,29 @@ de coder : seules les couches BD TOPO de `data/explore/` ont déjà été ouvert
 Effort : **S** = quelques heures, **M** = un à deux jours, **L** = plusieurs sessions.
 Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.md)).
 
-## État actuel en bref
+## État actuel en bref (mis à jour le 16/12/2026)
 
 - Relief RGE ALTI au mètre, eau (lacs plats, rivières calées sur leur axe, lit creusé selon la
   distance à la rive), végétation BD TOPO, plages (estran).
+- **Biomes faits** (section 1 entière) : couche `biome` déduite de la BD TOPO, de CORINE Land
+  Cover 2018 et des normales Météo-France ; les étages de montagne suivent la température.
+  Marais avec nénuphars et chênes des marais.
+- **Montagne** : glaciers en neige sur glace compacte (6.1), pierre au-dessus de la limite des
+  arbres et sur les roches nues et éboulis CORINE, neige sur les plus hauts pics (6.3 en partie).
 - Pas de grottes, pas de minerais : sous la surface il n'y a que de la pierre jusqu'à la bedrock.
-- **Biomes** : le générateur ne fournit pas de `BiomeProvider`. Minecraft choisit donc ses biomes
-  vanilla au hasard, sans lien avec la France (neige ou désert possibles n'importe où). Cela joue
-  sur la couleur de l'herbe, de l'eau et des feuilles, sur la météo et sur les animaux.
-- Pas de mer : la BD TOPO n'a pas de polygones de mer, le littoral s'arrête au trait de côte.
+- Pas de vraie mer : le RGE ALTI n'a pas de donnée en mer, mise à 0 m en attendant 5.1 (une plaine
+  d'herbe au niveau de la mer).
 - Au-delà de ~3 936 m le relief est écrêté (Mont Blanc 4 806 m) : la hauteur maximale d'un monde
   Minecraft est 4 064 blocs.
+
+## Fait
+
+| Date | Idées | Commit |
+|---|---|---|
+| 16/12/2026 | 10.6 Points faibles listés | `ff4a96b` |
+| 16/12/2026 | 1.1 à 1.3 Biome par pixel, règles de départ, étagement | `c9f399f` |
+| 16/12/2026 | 1.4 à 1.7 Climat, CORINE, marais complet, mangrove retirée | `6fe2cf2` |
+| 16/12/2026 | 6.1 Glaciers, 6.3 en partie (neige des pics), 7.4 en partie (pierre au-dessus de la limite des arbres), mer à 0 m | `0e269b3` |
 
 ---
 
@@ -53,8 +65,7 @@ Le gain visuel le plus fort pour un effort moyen.
 | 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde Biome `swamp` **fait** le 16/12/2026 ; nénuphars et chênes des marais **faits** le 16/12/2026. | S |
 | 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) **Décidé** : retirer la couleur mangrove. **Fait** le 16/12/2026. | S |
 
-Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Méditerranée
-décidée : `plains` à terre, océans tièdes en mer (5.1).
+Section terminée. Méditerranée décidée : `plains` à terre, océans tièdes en mer (5.1).
 
 ## 2. Géologie : roches, sols, falaises
 
@@ -120,7 +131,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. | M |
 | 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
 | 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact | S |
-| 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous | S |
+| 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle ; restent les pins rabougris. | S |
 | 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |
 | 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines | S |
 
@@ -165,11 +176,12 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 
 ## Ordre proposé (à discuter)
 
-1. Biomes (1.1 à 1.3, 1.6) : visible partout, rapide.
-2. Glaciers, neige, limite des arbres (6.1, 6.3, 7.4) : petites retouches qui finissent la montagne.
+1. ~~Biomes (section 1)~~ : fait.
+2. Glaciers, neige, limite des arbres (6.1, 6.3, 7.4) : 6.1 fait, 6.3 et 7.4 en partie (reste les
+   pins rabougris sous la limite et la neige selon l'exposition).
 3. Minerais vanilla par profondeur (4.1) et grottes vanilla en profondeur (3.6) : rendre le
    sous-sol jouable tout de suite.
-4. Géologie (2.1, 2.3) : la base pour les grottes karstiques et les gisements réels.
+4. Géologie (section 2) : la base pour les grottes karstiques et les gisements réels. **En cours.**
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).
 7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.
