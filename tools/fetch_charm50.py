@@ -6,7 +6,8 @@ With archive names (019, 02A, 059_062...) only those are fetched.
 
 Downloads the BRGM harmonised 1:50,000 geological maps (BD Charm-50, Licence Ouverte), one
 archive per department (https://infoterre.brgm.fr/telechargements/BDCharm50/GEO050K_HARM_XXX.zip),
-about 2.7 GB in all. Nord and Pas-de-Calais come in one archive, so does Île-de-France; Corsica is
+about 2.7 GB in all. The server serves about 1 MB/s per connection, so PARALLEL archives are
+downloaded at once. Nord and Pas-de-Calais come in one archive, so does Île-de-France; Corsica is
 02A and 02B. Each archive is read in memory and thrown away: only the formation polygons
 (S_FGEOL layer) are kept.
 
@@ -19,6 +20,7 @@ Writes <data folder>/charm50.gpkg, a GeoPackage in Lambert 93 (EPSG:2154) with:
 Stops and resumes: departments already in the file are skipped. Needs nothing but Python 3 and its
 sqlite3 module with RTREE (standard builds). The geology tiles need clearing after a rerun.
 """
+import concurrent.futures
 import io
 import pathlib
 import sqlite3
@@ -35,6 +37,7 @@ ARCHIVES = ([f'{n:03d}' for n in range(1, 96) if n not in (20, 59, 62, 75, 77, 7
 TABLE = 'formation_geologique'
 GEOMETRY = 'geometrie'
 SRS = 2154
+PARALLEL = 8
 
 
 def create(connection):
@@ -135,6 +138,15 @@ def load(connection, archive, data):
     return count, len(formations)
 
 
+def download(archive):
+    with tempfile.TemporaryFile() as temporary:
+        with urllib.request.urlopen(URL.format(archive), timeout=600) as response:
+            while chunk := response.read(1 << 20):
+                temporary.write(chunk)
+        temporary.seek(0)
+        return temporary.read()
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -143,22 +155,20 @@ def main():
     create(connection)
     done = {row[0] for row in connection.execute('SELECT DISTINCT departement FROM formation')}
 
-    for archive in sys.argv[2:] or ARCHIVES:
-        if archive in done:
-            continue
-        try:
-            with tempfile.TemporaryFile() as temporary:
-                with urllib.request.urlopen(URL.format(archive), timeout=600) as response:
-                    while chunk := response.read(1 << 20):
-                        temporary.write(chunk)
-                temporary.seek(0)
-                data = temporary.read()
-        except urllib.error.HTTPError as error:
-            print(archive, 'skipped:', error, flush=True)
-            continue
-        polygons, formations = load(connection, archive, data)
-        connection.commit()
-        print(archive, polygons, 'polygons,', formations, 'formations', flush=True)
+    todo = [archive for archive in sys.argv[2:] or ARCHIVES if archive not in done]
+    with concurrent.futures.ThreadPoolExecutor(PARALLEL) as executor:
+        downloads = {executor.submit(download, archive): archive for archive in todo}
+        # SQLite is written from this thread only, one archive at a time, as downloads end
+        for future in concurrent.futures.as_completed(downloads):
+            archive = downloads[future]
+            try:
+                data = future.result()
+            except urllib.error.HTTPError as error:
+                print(archive, 'skipped:', error, flush=True)
+                continue
+            polygons, formations = load(connection, archive, data)
+            connection.commit()
+            print(archive, polygons, 'polygons,', formations, 'formations', flush=True)
 
     connection.execute(f"""UPDATE gpkg_contents SET min_x = (SELECT min(minx) FROM rtree_{TABLE}_{GEOMETRY}),
         max_x = (SELECT max(maxx) FROM rtree_{TABLE}_{GEOMETRY}), min_y = (SELECT min(miny) FROM rtree_{TABLE}_{GEOMETRY}),
