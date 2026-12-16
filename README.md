@@ -1,12 +1,12 @@
 # France Minecraft
 
 Génère un monde Minecraft à l'échelle 1:1 (1 bloc = 1 m) de la France métropolitaine à partir
-des données de l'IGN : relief (RGE ALTI), eau, végétation, plages, routes et voies ferrées
-(BD TOPO).
+des données de l'IGN : relief (RGE ALTI), eau, végétation et plages (BD TOPO). Seulement la
+nature : pas de bâtiments, routes ni voies ferrées, pour laisser les joueurs construire.
 
 | Dossier                                        | Contenu                                                        |
 |------------------------------------------------|----------------------------------------------------------------|
-| [`France-Plugin/`](France-Plugin)              | Plugin Paper 26.3 : générateur de chunks, commandes `/tploc` et `/tpaddr` |
+| [`France-Plugin/`](France-Plugin)              | Plugin Paper 26.3 : générateur de chunks, commandes `/tploc`, `/tpaddr`, `/posinfo` |
 | [`France-Plugin-Server/`](France-Plugin-Server) | Serveur HTTP qui rend chaque couche en PNG à partir des données IGN |
 | [`docs/architecture.md`](docs/architecture.md)  | Architecture, coordonnées, encodage des PNG, problèmes connus  |
 

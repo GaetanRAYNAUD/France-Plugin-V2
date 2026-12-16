@@ -2,7 +2,12 @@
 
 Projet perso (dernier commit : juillet 2024). Génère un monde Minecraft à l'échelle 1:1
 (1 bloc = 1 m) de la France métropolitaine à partir des données IGN : relief, eau, végétation,
-plages, routes, voies ferrées.
+plages.
+
+**Philosophie : uniquement la nature.** Rien de ce que l'homme a construit (bâtiments, routes,
+voies ferrées, haies, fontaines…) : les joueurs bâtissent librement sur le vrai relief. Tout
+élément retiré est documenté (encodage, blocs, dernier commit qui le contient) dans la section
+« Éléments artificiels retirés » de [docs/architecture.md](docs/architecture.md).
 
 Monorepo git (branche `master`). Il regroupe les anciens dépôts GitHub
 `GaetanRAYNAUD/France-Plugin` et `GaetanRAYNAUD/France-Plugin-Server`, importés avec leur historique
@@ -22,9 +27,8 @@ Architecture détaillée, contrat d'encodage des PNG et pistes connues : [docs/a
 ## Fonctionnement en une phrase
 
 Le plugin demande au serveur, pour chaque zone de 1024×1024 blocs, une image PNG par couche
-(`elevation`, `ground`, `roads`, `trains`) ; chaque pixel = un bloc, et la couleur du
-pixel encode la donnée (altitude, type de sol, altitude du rail…). Les bâtiments ont été retirés
-(rendu insatisfaisant). Le serveur lit les
+(`elevation`, `ground`) ; chaque pixel = un bloc, et la couleur du
+pixel encode la donnée (altitude, type de sol, profondeur d'eau). Le serveur lit les
 GeoPackage BD TOPO en local et le MNT RGE ALTI via le WMS de la Géoplateforme IGN, puis met les PNG
 en cache disque.
 
@@ -66,7 +70,9 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
   peut être annulée.
 - Toute modification du rendu côté serveur ne se voit qu'après suppression des PNG concernés dans
   `$DATA_PATH/cache/<couche>/` (et `elevation_raw/` pour retélécharger le MNT). Les chunks déjà
-  générés dans le monde doivent aussi être supprimés/regénérés.
+  générés dans le monde doivent aussi être supprimés/regénérés. Claude peut vider ces caches et
+  supprimer le monde de dev (`France-Plugin/run/world`) de lui-même quand un changement l'exige,
+  sans demander (garder `elevation_raw/` sauf si le téléchargement du MNT change).
 - Le format des pixels est un **contrat entre les deux dépôts** : changer l'encodage d'un côté
   impose de changer le décodage de l'autre (voir tableau dans docs/architecture.md).
 - Coordonnées : tout est en Lambert 93 (EPSG:2154). Dans le code serveur, les champs

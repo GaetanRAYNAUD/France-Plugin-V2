@@ -2,7 +2,6 @@ package fr.graynaud.minecraft.francepluginserver;
 
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
 import io.javalin.Javalin;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.ContentType;
@@ -29,8 +28,6 @@ public class Main {
     private static final GenerationManager GENERATION_MANAGER = GenerationManager.getInstance();
 
     private static final IgnElevationService ELEVATION_SERVICE = IgnElevationService.getInstance();
-
-    private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
 
     private static Path dataPath = getDataPath();
 
@@ -67,7 +64,7 @@ public class Main {
     public static void main(String[] args) throws IOException {
         Files.createDirectories(cachePath);
 
-        for (String layer : new String[]{"ground", "roads", "trains", "elevation"}) {
+        for (String layer : new String[]{"ground", "elevation"}) {
             Files.createDirectories(cachePath.resolve(layer));
         }
 
@@ -75,8 +72,6 @@ public class Main {
             config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true);
 
             registerLayer(config.routes, "ground", GENERATION_MANAGER::ground);
-            registerLayer(config.routes, "roads", GENERATION_MANAGER::roads);
-            registerLayer(config.routes, "trains", TRAIN_SERVICE::paint);
             registerLayer(config.routes, "elevation", ELEVATION_SERVICE::paint);
 
             config.routes.exception(Exception.class, (exception, ctx) -> {

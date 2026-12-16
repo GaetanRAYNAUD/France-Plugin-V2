@@ -13,9 +13,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
   (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
-  `troncon_de_route`, `troncon_de_voie_ferree`, chacun en `.gpkg`). Tous obligatoires : un
-  fichier manquant empêche le démarrage.
-- Port 7070. Endpoints : `GET /{ground|roads|trains|elevation}?lonMin=&lonMax=&latMin=&latMax=`
+  chacun en `.gpkg`). Tous obligatoires : un fichier manquant empêche le démarrage.
+- Port 7070. Endpoints : `GET /{ground|elevation}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
 ## Repères

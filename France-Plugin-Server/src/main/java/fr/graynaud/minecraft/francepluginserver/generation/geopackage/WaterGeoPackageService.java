@@ -31,13 +31,36 @@ import java.awt.image.DataBuffer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Water surfaces ({@code surface_hydrographique}), drawn with their computed depth: R = 0, G = 0, B = depth + 1. Marshes
+ * ({@code nature = 'Marais'}) use the same depth with G = {@link #MARSH_GREEN}.
+ */
 public class WaterGeoPackageService implements GeoPackageService {
+
+    /**
+     * Green channel of a marsh pixel. Red stays 0 and blue is depth + 1, as for open water.
+     */
+    public static final int MARSH_GREEN = 1;
+
+    private static final String MARSH_NATURE = "Marais";
+
+    /**
+     * Leaves out surfaces that are not water in the landscape: storm basins, intermittent artificial basins (fountains,
+     * ornamental ponds, drained reservoirs), intermittent reservoirs and dry or ephemeral surfaces. NULL attributes are
+     * kept.
+     */
+    private static final String WHERE = "coalesce(nature, '') <> 'Réservoir-bassin d''orage' "
+                                        + "AND NOT (coalesce(persistance, '') = 'Intermittent' AND coalesce(nature, '') IN ('Réservoir-bassin', 'Retenue')) "
+                                        + "AND coalesce(persistance, '') NOT IN ('Sec', 'Ephémère')";
+
+    private static final int MAX_DEPTH = 254;
 
     private static final int OFFSET = 256 * 256 * 256;
 
@@ -81,6 +104,7 @@ public class WaterGeoPackageService implements GeoPackageService {
         }
 
         Map<Integer, Integer> leveledBorders = new HashMap<>();
+        Set<Integer> marshes = new HashSet<>();
         Rectangle rectangle = new Rectangle((int) boundingBox.getMinLongitude(), (int) boundingBox.getMinLatitude(), width, height);
 
         FeatureTileGraphics surfaceGraphics = new FeatureTileGraphics(width, height);
@@ -88,6 +112,7 @@ public class WaterGeoPackageService implements GeoPackageService {
         for (FeatureRow row : search(boundingBox)) {
             GeoPackageGeometryData geometryData = row.getGeometry();
             if (geometryData != null) {
+                boolean marsh = MARSH_NATURE.equals(row.getValue("nature"));
                 if (geometryData.getGeometry() instanceof MultiPolygon multiPolygon) {
                     for (Polygon polygon : multiPolygon.getPolygons()) {
                         Color color = new Color(ThreadLocalRandom.current().nextInt(255), ThreadLocalRandom.current().nextInt(255), ThreadLocalRandom.current().nextInt(255));
@@ -106,6 +131,9 @@ public class WaterGeoPackageService implements GeoPackageService {
 
                         if (!elevations.isEmpty()) {
                             leveledBorders.put(color.getRGB(), (int) Math.ceil(elevations.get((int) Math.ceil(95 / 100.0 * elevations.size()) - 1)) * 10);
+                            if (marsh) {
+                                marshes.add(color.getRGB());
+                            }
                         }
                     }
                 }
@@ -123,7 +151,10 @@ public class WaterGeoPackageService implements GeoPackageService {
 
                 Integer elevation = leveledBorders.get(color);
                 if (elevation != null) {
-                    graphics.getPolygonImage().setRGB(x, y, Math.max(0, (elevation - elevationBuffer.getElem(y * width + x)) / 10) + 1 - OFFSET);
+                    // Capped so that a deep pixel never spills into the green channel, which tells marshes apart.
+                    int depth = Math.clamp((elevation - elevationBuffer.getElem(y * width + x)) / 10, 0, MAX_DEPTH);
+                    int green = marshes.contains(color) ? MARSH_GREEN : 0;
+                    graphics.getPolygonImage().setRGB(x, y, (green << 8) + depth + 1 - OFFSET);
                 }
             }
         }
@@ -131,7 +162,7 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     @Override
     public FeatureIndexResults search(BoundingBox boundingBox) {
-        return this.indexer.query(true, boundingBox);
+        return this.indexer.query(true, boundingBox, WHERE);
     }
 
     private int anyNeighbourIsNotWater(DataBuffer dataBuffer, int x, int y, int width, int height) {

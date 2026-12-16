@@ -18,12 +18,13 @@ import time
 # Attribute columns read by France-Plugin-Server (fid and geometrie are always kept).
 KEEP = {
     'zone_de_vegetation': ['nature'],  # VegetationGeoPackageService
-    'surface_hydrographique': [],  # WaterGeoPackageService (geometry Z only)
+    'surface_hydrographique': ['nature', 'persistance'],  # WaterGeoPackageService (+ geometry Z)
     'troncon_hydrographique': ['nature', 'fictif', 'etat_de_l_objet', 'position_par_rapport_au_sol',
                                'persistance', 'classe_de_largeur'],  # StreamGeoPackageService
     'zone_d_estran': ['nature'],  # BeachGeoPackageService
-    'troncon_de_route': ['nature', 'largeur_de_chaussee', 'position_par_rapport_au_sol'],  # RoadGeoPackageService
-    'troncon_de_voie_ferree': [],  # TrainGeoPackageService (geometry Z only)
+    # Roads and railways were removed in December 2026 (nature only, nothing man-made). To bring them back:
+    # 'troncon_de_route': ['nature', 'largeur_de_chaussee', 'position_par_rapport_au_sol'],  # RoadGeoPackageService
+    # 'troncon_de_voie_ferree': [],  # TrainGeoPackageService (geometry Z only)
 }
 
 GEOMETRY = 'geometrie'

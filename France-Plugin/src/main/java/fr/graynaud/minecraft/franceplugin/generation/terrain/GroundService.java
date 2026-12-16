@@ -26,15 +26,34 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
 
     public static final Color OPEN_FOREST_COLOR = new Color(0, 80, 0);
 
-    public static final Color POPLAR_COLOR = new Color(0, 170, 0);
-
-    public static final Color HEDGE_COLOR = new Color(0, 30, 0);
-
     public static final Color MANGROVE_TREE_COLOR = new Color(0, 50, 0);
 
     public static final Color SUGAR_COLOR = new Color(0, 150, 0);
 
     public static final Color BUSH_COLOR = new Color(0, 200, 0);
+
+    /**
+     * Green channel of a marsh pixel (R = 0, B = depth + 1), as written by the server's WaterGeoPackageService.
+     */
+    public static final int MARSH_GREEN = 1;
+
+    /**
+     * Open water or marsh: R = 0, B = depth + 1, G = 0 (water) or {@link #MARSH_GREEN} (marsh).
+     */
+    public static boolean isWater(Color ground) {
+        return ground.getRed() == 0 && ground.getBlue() > 0 && (ground.getGreen() == 0 || ground.getGreen() == MARSH_GREEN);
+    }
+
+    public static boolean isMarsh(Color ground) {
+        return ground.getRed() == 0 && ground.getBlue() > 0 && ground.getGreen() == MARSH_GREEN;
+    }
+
+    /**
+     * @return depth in blocks of a water or marsh pixel, at least 1
+     */
+    public static int waterDepth(Color ground) {
+        return Math.max(ground.getBlue() - 1, 1);
+    }
 
     private static final Map<Integer, Color> COLOR_MAP = new ConcurrentHashMap<>();
 

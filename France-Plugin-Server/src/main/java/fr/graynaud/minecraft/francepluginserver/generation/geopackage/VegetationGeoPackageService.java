@@ -21,15 +21,15 @@ public class VegetationGeoPackageService implements GeoPackageService {
     /**
      * Ground colour of each BD TOPO {@code nature}. Must match the constants of the plugin's {@code GroundService}.
      * Natures missing from this map have no tree in the game (vineyard, orchard, hop field, rice field, grassy heath):
-     * they are not painted and become plain grass, like any pixel without data.
+     * they are not painted and become plain grass, like any pixel without data. Hedges ("Haie", formerly (0,30,0)) are
+     * left out too: man-made, see "Éléments artificiels retirés" in docs/architecture.md.
      */
     private static final Map<String, Paint> PAINTS = Map.of("Forêt fermée de feuillus", Paint.GREEN, //Chêne, bouleau
                                                             "Bois", Paint.GREEN,
                                                             "Forêt fermée de conifères", new Paint(new Color(0, 100, 0), 0), //Sapin
                                                             "Forêt fermée mixte", new Paint(new Color(0, 120, 0), 0), //Feuillus et sapins
                                                             "Forêt ouverte", new Paint(new Color(0, 80, 0), 0), //Feuillus clairsemés
-                                                            "Peupleraie", new Paint(new Color(0, 170, 0), 0), //Peuplier
-                                                            "Haie", new Paint(new Color(0, 30, 0), 0), //Feuilles
+                                                            "Peupleraie", new Paint(new Color(0, 80, 0), 0), //Plantation: open forest, not rows of poplars
                                                             "Lande ligneuse", new Paint(new Color(0, 200, 0), 0), //Buissons
                                                             "Mangrove", new Paint(new Color(0, 50, 0), 0), //Palétuvier
                                                             "Canne à sucre", new Paint(new Color(0, 150, 0), 0));

@@ -7,12 +7,11 @@
  ┌─────────────────────────────┐   GET /<couche>?lonMin&lonMax&latMin&latMax
  │ FranceChunkGenerator        │ ───────────────────────────────────────────► ┌──────────────────────────┐
  │  ├ ElevationService ─┐      │                                              │ Main.registerLayer       │
- │  ├ GroundService     │ Cached│ ◄─────────── PNG 1024×1024 (1 px = 1 bloc) ─ │  ├ IgnElevationService   │──► WMS RGE ALTI (data.geopf.fr)
- │  ├ RoadsService      ├ Gen.  │                                              │  ├ GenerationManager     │
- │  └ TrainsService    ─┘ Service                                              │  │   ├ ground/roads/...  │──► GeoPackage BD TOPO ($DATA_PATH)
- │                             │                                              │  └ TrainGeoPackageService│
+ │  └ GroundService    ─┘ Cached│ ◄─────────── PNG 1024×1024 (1 px = 1 bloc) ─ │  ├ IgnElevationService   │──► WMS RGE ALTI (data.geopf.fr)
+ │                    Gen. Service                                              │  └ GenerationManager     │
+ │                             │                                              │      └ ground            │──► GeoPackage BD TOPO ($DATA_PATH)
  │ FranceBlockPopulator (arbres, buissons, canne à sucre)                     │ cache: $DATA_PATH/cache/ │
- │ Commandes /tploc, /tpaddr   │                                              └──────────────────────────┘
+ │ Commandes /tploc, /tpaddr, /posinfo                                        └──────────────────────────┘
  └─────────────────────────────┘
 ```
 
@@ -44,16 +43,15 @@ Dans `$DATA_PATH` (BD TOPO IGN, une couche par GeoPackage, nom de table = nom de
 
 | Fichier                         | Service serveur               | Usage                                     |
 |---------------------------------|-------------------------------|-------------------------------------------|
-| `zone_de_vegetation.gpkg`       | `VegetationGeoPackageService` | Forêts, haies, peupleraies, landes…       |
-| `surface_hydrographique.gpkg`   | `WaterGeoPackageService`      | Lacs, rivières, mer (profondeur calculée) |
+| `zone_de_vegetation.gpkg`       | `VegetationGeoPackageService` | Forêts, landes…                           |
+| `surface_hydrographique.gpkg`   | `WaterGeoPackageService`      | Lacs, rivières, mer, marais (profondeur calculée) ; sans fontaines ni bassins à sec |
 | `troncon_hydrographique.gpkg`   | `StreamGeoPackageService`     | Ruisseaux et canaux permanents, 1 bloc de profondeur |
 | `zone_d_estran.gpkg`            | `BeachGeoPackageService`      | Sable, galets, rochers                    |
-| `troncon_de_route.gpkg`         | `RoadGeoPackageService`       | Routes et chemins (au sol uniquement)     |
-| `troncon_de_voie_ferree.gpkg`   | `TrainGeoPackageService`      | Rails (altitude issue du Z des points)    |
 
 Tous les services sont des singletons ouverts au chargement de `Main` / `GenerationManager` :
-un fichier manquant empêche le serveur de démarrer. Les fichiers des routes et des rails sont donc
-nécessaires même si on ne veut que le terrain.
+un fichier manquant empêche le serveur de démarrer. Les routes et voies ferrées
+(`troncon_de_route`, `troncon_de_voie_ferree`) ne sont plus lues : voir
+[Éléments artificiels retirés](#éléments-artificiels-retirés).
 
 Au premier accès, chaque service construit un index RTREE dans le GeoPackage s'il n'existe pas
 (peut être long). Les fichiers livrés par l'IGN l'ont déjà.
@@ -79,8 +77,7 @@ L'archive décompressée contient déjà un GeoPackage par couche, rangé par th
 `BDTOPO/1_DONNEES_LIVRAISON_*/BDT_*_GPKG_LAMB93_FXX_ED*/<THEME>/<couche>.gpkg`. Copier dans
 `data/` les fichiers du tableau ci-dessus (environ 42 Go) : `OCCUPATION_DU_SOL/zone_de_vegetation`,
 `OCCUPATION_DU_SOL/zone_d_estran`, `HYDROGRAPHIE/surface_hydrographique`,
-`HYDROGRAPHIE/troncon_hydrographique`,
-`TRANSPORT/troncon_de_route`, `TRANSPORT/troncon_de_voie_ferree`.
+`HYDROGRAPHIE/troncon_hydrographique`. Le thème `TRANSPORT` n'est plus utilisé.
 
 Ensuite, alléger les fichiers en retirant les colonnes que le serveur ne lit pas :
 
@@ -109,9 +106,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 | Couche      | Encodage du pixel (RGB 24 bits sauf mention)                                                                                                                                                          | Décodage plugin                                                                                                     |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`.                                                                                                                 | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
-| `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs).                                                                                                              | `GroundService` constantes + tests de canaux dans `FranceChunkGenerator`.                                           |
-| `roads`     | `(1,1,1)` = route (épaisseur = `largeur_de_chaussee`), `(88,41,0)` = sentier/chemin.                                                                                                                  | Béton gris / `DIRT_PATH`.                                                                                           |
-| `trains`    | Entier = altitude du rail en mètres (interpolée par `GradientPaint` entre les points, puis lissée). Négatif : `-v + 1 000 000`.                                                                       | `TrainsService` ; pose cobblestone + rail à `altitude + min_y + 64`, vide le bloc au-dessus si c'est de la pierre.  |
+| `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -120,26 +115,101 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `Color.GREEN`        | Forêt fermée de feuillus, bois        | Herbe + chêne 60 %, bouleau 25 %, grand chêne 15 % (1/50, si les 4 voisins sont verts) |
 | `(0,100,0)`          | Forêt fermée de conifères             | Herbe + sapins (`REDWOOD`, 1/5 `TALL_REDWOOD`)            |
 | `(0,120,0)`          | Forêt fermée mixte                    | Herbe + moitié feuillus, moitié sapins                    |
-| `(0,80,0)`           | Forêt ouverte                         | Herbe + feuillus clairsemés (1/150)                       |
-| `(0,170,0)`          | Peupleraie                            | Herbe + peupliers (1/25 ; le jeu ne les a qu'en couleurs d'automne) |
-| `(0,30,0)`           | Haie                                  | Feuilles de chêne persistantes, 1 ou 2 blocs de haut      |
+| `(0,80,0)`           | Forêt ouverte, peupleraie             | Herbe + feuillus clairsemés (1/150)                       |
 | `(0,50,0)`           | Mangrove                              | Herbe + palétuviers                                       |
 | `(0,150,0)`          | Canne à sucre                         | Herbe + canne à sucre au bord de l'eau                    |
 | `(0,200,0)`          | Lande ligneuse                        | Herbe + buissons, fougères, rosiers, baies                |
 | `Color.GRAY`         | Graviers ou galets                    | Gravier                                                   |
 | `Color.DARK_GRAY`    | Rocher                                | Cobblestone                                               |
 | `Color.YELLOW`       | Sable                                 | Sable                                                     |
+| `(0,0,profondeur+1)` | Eau                                   | Fond de pierre + eau sur la profondeur                    |
+| `(0,1,profondeur+1)` | Marais                                | Comme l'eau pour l'instant (biome marais à venir)         |
 | noir / transparent   | Pas de donnée (champs, prairies, villes) | Herbe                                                  |
-| autre                | Inconnu, ou eau (B > 0)               | Pierre (sous l'eau : fond de pierre)                      |
+| autre                | Inconnu                               | Pierre                                                    |
 
 Vigne, verger, houblonnière, rizière et lande herbacée n'ont pas d'équivalent dans le jeu : le
 serveur ne les dessine pas, elles deviennent de l'herbe. La BD TOPO ne décrit ni les cultures ni
 les prairies : tout ce qui n'est pas couvert par une couche est de l'herbe.
 
-Le projet ne garde que la nature : tout le thème BATI a été retiré en décembre 2026. Les
-bâtiments (couche `buildings`, `batiment.gpkg`) avaient un rendu insatisfaisant ; les cimetières
-(`cimetiere.gpkg`, couleur `Color.MAGENTA`, `DIRT_PATH`) ont suivi. Le code est dans l'historique
-git, avant les commits qui les retirent.
+## Éléments artificiels retirés
+
+Philosophie depuis décembre 2026 : **le monde ne contient que la nature** (relief, eau, forêts,
+landes, plages). Tout ce que l'homme a construit est retiré, pour laisser les joueurs bâtir
+librement sur le vrai relief. Ce qui suit garde la trace de chaque élément retiré, pour pouvoir
+le remettre. Le code complet est dans l'historique git :
+
+| Élément            | Retiré en     | Dernier commit qui le contient |
+|--------------------|---------------|--------------------------------|
+| Bâtiments          | décembre 2026 | parent de `dd64e7e`            |
+| Cimetières         | décembre 2026 | parent de `39d3ca5`            |
+| Routes et chemins  | décembre 2026 | `58c8574`                      |
+| Voies ferrées      | décembre 2026 | `58c8574`                      |
+| Haies              | décembre 2026 | `58c8574`                      |
+| Peupleraies (rendu propre) | décembre 2026 | `58c8574`              |
+
+Pour remettre un élément : `git show <commit>:<chemin>` pour relire un fichier,
+`git checkout <commit> -- <chemins>` pour le récupérer, puis rebrancher les appels listés
+ci-dessous et remettre ses colonnes dans `KEEP` de `tools/slim_geopackages.py`.
+
+### Bâtiments et cimetières (thème BATI)
+
+Couche `buildings` (`batiment.gpkg`), rendu jugé insatisfaisant. Les cimetières
+(`cimetiere.gpkg`, couleur `Color.MAGENTA` dans `ground`, posés en `DIRT_PATH`) ont suivi.
+
+### Routes et chemins (`troncon_de_route.gpkg`, couche `roads`)
+
+- Serveur : `RoadGeoPackageService` (filtre `position_par_rapport_au_sol == 0`, colonnes
+  `nature`, `largeur_de_chaussee`, `position_par_rapport_au_sol`), appelé par
+  `GenerationManager.roads` ; route `GET /roads` dans `Main`, cache `$DATA_PATH/cache/roads/`.
+- Encodage : couche à part, trait d'épaisseur `largeur_de_chaussee` (1 par défaut).
+  `(1,1,1)` = route (rond-point, routes à 1 ou 2 chaussées, empierrée, piste cyclable, type
+  autoroutier, et toute nature inconnue) ; `(88,41,0)` = `Sentier` ou `Chemin`.
+- Plugin : `RoadsService` (`ROAD_COLOR`, `PATH_COLOR`, défaut `Color.BLACK`) ;
+  `FranceChunkGenerator` pose le bloc de surface en `GRAY_CONCRETE` (route) ou `DIRT_PATH`
+  (chemin), prioritaire sur le type de sol. `/posinfo` affichait la ligne « Route ».
+- Fichier allégé : 15,8 → 8,3 Go ; c'est le plus gros fichier après la végétation.
+
+### Voies ferrées (`troncon_de_voie_ferree.gpkg`, couche `trains`)
+
+- Serveur : `TrainGeoPackageService` (aucune colonne lue, seulement la géométrie avec Z), appelé
+  directement par la route `GET /trains` de `Main`, cache `$DATA_PATH/cache/trains/`.
+- Rendu : chaque segment de `LineString` tracé avec un `GradientPaint` entre le Z (mètres) de ses
+  deux points, la couleur RGB valant l'altitude. Puis lissage type Lee/Kuan sur 7×7
+  (`FILTER_SIZE = 3`) qui ne mélange que les pixels de rail et le terrain du MNT à ±1 m de
+  l'altitude du rail. Encodage : entier = altitude du rail en mètres, négatif `-v + 1 000 000`.
+- Plugin : `TrainsService` (défaut 0) ; `FranceChunkGenerator` pose `COBBLESTONE` à
+  `altitude + min_y + 64`, `RAIL` au-dessus, et vide le bloc suivant si c'est de la pierre (rail
+  en tranchée). `/posinfo` affichait la ligne « Voie ferrée ».
+- Dépend de la couche `elevation` : son cache était à vider avec elle.
+
+### Haies (`zone_de_vegetation`, nature `Haie`)
+
+- Serveur : entrée `"Haie"` → `(0,30,0)` dans `PAINTS` de `VegetationGeoPackageService`.
+- Plugin : `GroundService.HEDGE_COLOR` ; `FranceBlockPopulator` pose des `OAK_LEAVES`
+  persistantes (sinon elles se décomposent, faute de tronc) de 1 bloc, ou 2 dans 3 cas sur 4, sur
+  l'herbe. `/posinfo` affichait « Haie ».
+- Sans ce rendu, une haie devient de l'herbe comme les cultures. Le fichier `data/haie.gpkg`
+  (thème BD Haie, 6,9 Go) n'a jamais été lu par le code.
+
+### Peupleraies (`zone_de_vegetation`, nature `Peupleraie`)
+
+Plantations en rangs : pas retirées, mais rendues comme une forêt ouverte (`(0,80,0)`, feuillus
+clairsemés) au lieu d'un rendu propre.
+
+- Ancien rendu : couleur `(0,170,0)` (`GroundService.POPLAR_COLOR`), un arbre pour 25 blocs
+  éligibles, essence tirée au hasard parmi `YELLOW_POPLAR`, `ORANGE_POPLAR` et `RED_POPLAR` (le
+  jeu n'a les peupliers qu'en couleurs d'automne). `/posinfo` affichait « Peupleraie ».
+
+### Gardés malgré leur origine artificielle
+
+Choix de décembre 2026, pour ne pas créer de paysages étranges :
+
+- **Canaux** (surfaces `Canal`, tronçons `Canal` et `Ecoulement canalisé`) : gardés.
+- **Plans d'eau artificiels permanents** (`Retenue`, `Retenue-barrage`, `Retenue-digue`,
+  gravières, bassins permanents, piscicultures) : gardés. Le MNT donne l'altitude de la surface
+  de l'eau, pas du fond : sans l'eau, un lac de barrage deviendrait une plaine plate.
+- **Relief** : le MNT RGE ALTI contient les remblais d'autoroute, tranchées ferroviaires,
+  carrières et murs de barrage. Ils restent dans le terrain, même sans routes ni rails.
 
 ## Traitements notables côté serveur
 
@@ -149,14 +219,18 @@ git, avant les commits qui les retirent.
 - **Profondeur de l'eau** (`WaterGeoPackageService`) : pour chaque polygone, niveau d'eau =
   95e percentile des Z des sommets situés dans la zone ; profondeur = `max(0, niveau - altitude) + 1`.
   Chaque polygone est d'abord dessiné avec une couleur aléatoire pour retrouver ses pixels.
+  Surfaces exclues (filtre `WHERE` de `search`, utilisé aussi par `IgnElevationService` pour
+  aplanir l'altitude sous l'eau) : `Réservoir-bassin d'orage` (bassins de rétention souvent à
+  sec ; 27 000 objets), `Réservoir-bassin` intermittent (fontaines, bassins de parc ; 174 000),
+  `Retenue` intermittente (retenues qui se vident ; 52 000) et les persistances `Sec` /
+  `Ephémère`. Les mares, marais et écoulements naturels intermittents restent. Les `Marais`
+  (21 700) sont encodés à part (G=1) pour leur donner plus tard un biome propre.
 - **Ruisseaux** (`StreamGeoPackageService`) : tronçons non fictifs, au sol, en service,
   permanents, de nature écoulement naturel, canal ou écoulement canalisé. Largeur 2 blocs
   (5 pour « Entre 5 et 15 m », 10 pour « Entre 15 et 50 m »), profondeur 1 bloc (`B = 2`).
   Dessinés sur la couche polygones **avant** `WaterGeoPackageService`, pour qu'une rivière en
   surface garde sa profondeur calculée. Les tronçons intermittents (1,5 M, souvent des fossés)
   sont exclus.
-- **Rails** : même filtre que l'altitude sur une fenêtre 7×7, en ne mélangeant que les pixels de
-  rail et le terrain à ±1 m.
 
 ## Plugin : démarrage
 
@@ -209,6 +283,6 @@ Commandes (permission `minecraft.command.teleport`) :
   `customGenerator.fillFromNoise` / `buildSurface` / `applyCarvers`, tandis que les mondes normaux
   (`height > 0`) exécutent la génération vanilla (`doFill`, `buildSurface`, `generateCarvers`) sans
   jamais appeler `FranceChunkGenerator.generateNoise` ni `generateBedrock` (`FranceBlockPopulator`
-  continue en revanche de tourner à l'étape suivante, ce qui pose des haies sur un terrain vanilla).
+  continue en revanche de tourner à l'étape suivante, ce qui pose des arbres sur un terrain vanilla).
   Avant de repasser en 26.4, vérifier dans `NoiseBasedChunkGenerator` (ou le patch Paper 26.4) que
   la méthode privée `buildTerrain` reçoit bien `CustomChunkGenerator` et appelle `fillFromNoise`.

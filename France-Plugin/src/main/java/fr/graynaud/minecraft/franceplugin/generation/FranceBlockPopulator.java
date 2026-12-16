@@ -9,7 +9,6 @@ import org.bukkit.TreeType;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Bisected.Half;
-import org.bukkit.block.data.type.Leaves;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
@@ -26,15 +25,7 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final Bisected TOP_TALL_GRASS;
 
-    private static final Leaves HEDGE_LEAVES;
-
-    //Poplars only exist with autumn colours in the game
-    private static final TreeType[] POPLARS = {TreeType.YELLOW_POPLAR, TreeType.ORANGE_POPLAR, TreeType.RED_POPLAR};
-
     static {
-        HEDGE_LEAVES = (Leaves) Material.OAK_LEAVES.createBlockData();
-        HEDGE_LEAVES.setPersistent(true); //No log nearby: would decay otherwise
-
         BERRY_BUSH = (Ageable) Material.SWEET_BERRY_BUSH.createBlockData();
         BERRY_BUSH.setAge(BERRY_BUSH.getMaximumAge());
 
@@ -82,17 +73,6 @@ public class FranceBlockPopulator extends BlockPopulator {
                                 for (int i = 0; i < size; i++) {
                                     limitedRegion.setType(blockPos.getX(), y + i, blockPos.getZ(), Material.SUGAR_CANE);
                                 }
-                            }
-                        }
-
-                        continue;
-                    } else if (GroundService.HEDGE_COLOR.equals(ground)) {
-                        int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
-                        if (Material.GRASS_BLOCK.equals(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
-                            limitedRegion.setBlockData(blockPos.getX(), y, blockPos.getZ(), HEDGE_LEAVES);
-
-                            if (random.nextInt(4) != 0) {
-                                limitedRegion.setBlockData(blockPos.getX(), y + 1, blockPos.getZ(), HEDGE_LEAVES);
                             }
                         }
 
@@ -146,8 +126,6 @@ public class FranceBlockPopulator extends BlockPopulator {
             return getConiferTree(random);
         } else if (GroundService.MIXED_FOREST_COLOR.equals(ground)) {
             return random.nextBoolean() ? getBroadleafTree(random) : getConiferTree(random);
-        } else if (GroundService.POPLAR_COLOR.equals(ground)) {
-            return POPLARS[random.nextInt(POPLARS.length)];
         } else if (GroundService.MANGROVE_TREE_COLOR.equals(ground)) {
             return TreeType.MANGROVE;
         }
@@ -177,8 +155,6 @@ public class FranceBlockPopulator extends BlockPopulator {
     private static int getTreeRarity(Color ground) {
         if (GroundService.OPEN_FOREST_COLOR.equals(ground)) {
             return 150;
-        } else if (GroundService.POPLAR_COLOR.equals(ground)) {
-            return 25;
         }
 
         return 50;

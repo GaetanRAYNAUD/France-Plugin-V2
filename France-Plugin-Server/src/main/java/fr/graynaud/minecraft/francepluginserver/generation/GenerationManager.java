@@ -2,9 +2,7 @@ package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.RoadGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
-import fr.graynaud.minecraft.francepluginserver.generation.geopackage.TrainGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.VegetationGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
 import mil.nga.geopackage.BoundingBox;
@@ -29,17 +27,9 @@ public class GenerationManager {
 
     private static final StreamGeoPackageService STREAM_SERVICE = StreamGeoPackageService.getInstance();
 
-    private static final RoadGeoPackageService ROAD_SERVICE = RoadGeoPackageService.getInstance();
-
-    private static final TrainGeoPackageService TRAIN_SERVICE = TrainGeoPackageService.getInstance();
-
     private static final BeachGeoPackageService BEACH_SERVICE = BeachGeoPackageService.getInstance();
 
     private final Path groundCache;
-
-    private final Path roadsCache;
-
-    private final Path trainsCache;
 
     public static GenerationManager getInstance() {
         if (INSTANCE == null) {
@@ -51,8 +41,6 @@ public class GenerationManager {
 
     private GenerationManager() {
         this.groundCache = Main.getCachePath().resolve("ground");
-        this.roadsCache = Main.getCachePath().resolve("roads");
-        this.trainsCache = Main.getCachePath().resolve("trains");
     }
 
     public Path ground(BoundingBox boundingBox) {
@@ -64,22 +52,6 @@ public class GenerationManager {
         STREAM_SERVICE.paint(boundingBox, graphics); //Before water: rivers keep their computed depth
         WATER_SERVICE.paint(boundingBox, graphics);
         BEACH_SERVICE.paint(boundingBox, graphics);
-    }
-
-    public Path roads(BoundingBox boundingBox) {
-        return generate(boundingBox, this::roads, this.roadsCache);
-    }
-
-    private void roads(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        ROAD_SERVICE.paint(boundingBox, graphics);
-    }
-
-    public Path trains(BoundingBox boundingBox) {
-        return generate(boundingBox, this::trains, this.trainsCache);
-    }
-
-    private void trains(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        TRAIN_SERVICE.paint(boundingBox);
     }
 
     private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, Path cachePath) {
