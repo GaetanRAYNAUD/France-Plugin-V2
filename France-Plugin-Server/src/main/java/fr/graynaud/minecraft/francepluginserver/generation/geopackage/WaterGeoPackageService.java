@@ -52,11 +52,11 @@ public class WaterGeoPackageService implements GeoPackageService {
     private static final String MARSH_NATURE = "Marais";
 
     /**
-     * Leaves out surfaces that are not water in the landscape: storm basins, intermittent artificial basins (fountains,
+     * Leaves out surfaces that are not water in the landscape: storm basins, buried culverts, intermittent artificial basins (fountains,
      * ornamental ponds, drained reservoirs), intermittent reservoirs and dry or ephemeral surfaces. NULL attributes are
      * kept.
      */
-    private static final String WHERE = "coalesce(nature, '') <> 'Réservoir-bassin d''orage' "
+    private static final String WHERE = "coalesce(nature, '') NOT IN ('Réservoir-bassin d''orage', 'Conduit buse') "
                                         + "AND NOT (coalesce(persistance, '') = 'Intermittent' AND coalesce(nature, '') IN ('Réservoir-bassin', 'Retenue')) "
                                         + "AND coalesce(persistance, '') NOT IN ('Sec', 'Ephémère')";
 

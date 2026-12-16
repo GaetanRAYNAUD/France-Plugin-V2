@@ -114,8 +114,7 @@ Copiées sans allègement dans `data/explore/` (ignoré par git, environ 1,8 Go)
 | `lieu_dit_non_habite` (LIEUX_NOMMES), points      | Noms de lieux, dont Bois 94 806 et Arbre 1 223 (arbres remarquables). |
 
 Déjà dans `surface_hydrographique` et à traiter avec les biomes : `Glacier, névé` (1 532 surfaces,
-rendues en eau aujourd'hui : glace ou neige serait plus juste) et `Conduit buse` (18, buses
-enterrées : à filtrer comme les fontaines). Rien dans la BD TOPO ne décrit le sous-sol
+rendues en eau aujourd'hui : glace ou neige serait plus juste). Rien dans la BD TOPO ne décrit le sous-sol
 (géologie, galeries) : pour des grottes réalistes, il faudrait une autre source, par exemple la
 carte géologique du BRGM (calcaires karstiques) ou la base des cavités souterraines
 (Géorisques).
@@ -245,7 +244,8 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   Chaque polygone est d'abord dessiné avec une couleur aléatoire pour retrouver ses pixels.
   Surfaces exclues (filtre `WHERE` de `search`, utilisé aussi par `IgnElevationService` pour
   aplanir l'altitude sous l'eau) : `Réservoir-bassin d'orage` (bassins de rétention souvent à
-  sec ; 27 000 objets), `Réservoir-bassin` intermittent (fontaines, bassins de parc ; 174 000),
+  sec ; 27 000 objets), `Conduit buse` (eau enterrée dans une buse ; 18),
+  `Réservoir-bassin` intermittent (fontaines, bassins de parc ; 174 000),
   `Retenue` intermittente (retenues qui se vident ; 52 000) et les persistances `Sec` /
   `Ephémère`. Les mares, marais et écoulements naturels intermittents restent. Les `Marais`
   (21 700) sont encodés à part (G=1) pour leur donner plus tard un biome propre.
