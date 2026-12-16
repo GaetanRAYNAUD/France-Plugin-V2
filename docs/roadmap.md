@@ -35,7 +35,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
   Marais avec nénuphars et chênes des marais.
 - **Montagne** : glaciers en neige sur glace compacte (6.1), pierre au-dessus de la limite des
   arbres et sur les roches nues et éboulis CORINE, neige sur les plus hauts pics (6.3 en partie).
-- Pas de grottes, pas de minerais : sous la surface il n'y a que de la pierre jusqu'à la bedrock.
+- Pas de grottes. Minerais vanilla deux fois moins denses, comptés depuis la surface et modulés
+  par la roche (4.1, 4.3).
 - Pas de vraie mer : le RGE ALTI n'a pas de donnée en mer, mise à 0 m en attendant 5.1 (une plaine
   d'herbe au niveau de la mer).
 - Au-delà de ~3 936 m le relief est écrêté (Mont Blanc 4 806 m) : la hauteur maximale d'un monde
@@ -50,7 +51,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 16/12/2026 | 1.4 à 1.7 Climat, CORINE, marais complet, mangrove retirée | `6fe2cf2` |
 | 16/12/2026 | 2.1 à 2.6 Géologie : roche BRGM, sols INRAE, roche à nu sur les pentes, dunes | « Add the geology layer » |
 | 16/12/2026 | 6.1 Glaciers, 6.3 en partie (neige des pics), 7.4 en partie (pierre au-dessus de la limite des arbres), mer à 0 m | `0e269b3` |
-| 17/12/2026 | 10.1 Versions des caches | « Version the tile caches » |
+| 17/12/2026 | 10.1 Versions des caches | `f318723` |
+| 17/12/2026 | 4.1 et 4.3 Minerais | « Add ores » |
 
 ---
 
@@ -100,9 +102,9 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **4.1 Minerais vanilla par profondeur** | — | Retenu, avec une densité inférieure à vanilla. Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable | S |
+| **4.1 Minerais vanilla par profondeur** | — | Retenu, avec une densité inférieure à vanilla. Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable **Fait** le 17/12/2026 (`OreGenerator`, moitié de vanilla). | S |
 | 4.2 Gisements réels | **BRGM** inventaire minier national / gîtes et indices minéraux (InfoTerre, SIG Mines) | Zones riches là où la France a de vrais gisements : charbon (Nord-Pas-de-Calais, Lorraine, Saint-Étienne, Cévennes), fer (Lorraine), or (Limousin, Salsigne), plomb/zinc/argent, cuivre, bauxite (Provence, d'où vient le nom). Hors gisement, une densité vanilla faible | M |
-| 4.3 Minerais liés à la géologie | Géologie (2.1) | Diamant et émeraude rares dans les vieux massifs, lapis dans les calcaires… pur jeu, cohérent avec la roche | S (après 2.1) |
+| 4.3 Minerais liés à la géologie | Géologie (2.1) | Diamant et émeraude rares dans les vieux massifs, lapis dans les calcaires… pur jeu, cohérent avec la roche **Fait** le 17/12/2026 : or et diamants ×2 dans les massifs cristallins, charbon ×2 dans les schistes, fer ×2 dans les basaltes, lapis ×2 dans les calcaires, métaux ×0,5 dans les roches tendres. | S (après 2.1) |
 | 4.4 Carrières | `ligne_orographique` `Carrière` (41 742) ; BRGM ressources minérales | Les carrières sont artificielles : ne pas creuser le trou (philosophie), mais s'en servir comme **indice** de la roche exploitée (granite, calcaire, sable, ardoise) pour 2.1 et 4.2 | S |
 
 Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.

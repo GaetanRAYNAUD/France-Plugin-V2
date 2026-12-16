@@ -338,6 +338,16 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     (symboles, polices, notice de 2004) n'apporte rien à la génération.
   - **Profondeur** (2.2, `FranceChunkGenerator.fillRock`) : la roche de la carte sur 200 blocs
     sous la surface, de la pierre en dessous, de la `deepslate` sous le niveau de la mer.
+  - **Minerais** (4.1 et 4.3, `OreGenerator`, posés par `generateNoise` juste après la roche) :
+    les minerais vanilla, deux fois moins nombreux (par chunk : 30 charbon, 21 fer, 21 cuivre,
+    4 or, 12 redstone, 4 lapis, 2 diamants ; 1,5 émeraude sous les biomes de montagne), à une
+    **profondeur comptée depuis la surface** de la colonne (diamants de 50 à 140 blocs sous le
+    sol). La roche de la carte au centre du chunk change le nombre de filons : or et diamants
+    ×2 dans les massifs cristallins (granites, gneiss, micaschistes, ophiolites), charbon ×2 dans
+    les schistes et grès, fer ×2 dans les basaltes, lapis ×2 dans les calcaires et la craie,
+    métaux ×0,5 dans les argiles, sables et grès tendres. Filons en amas coupés au bord du chunk,
+    tirage fixé par la graine du monde et la position du chunk. Mesuré en jeu (blocs par chunk) :
+    Limousin or 7 et diamants 3,8, Bresse or 1,9 et diamants 0,4, Alpes émeraudes 1,5.
   - **Roche à nu** (2.3) : sur `stony_peaks` et `windswept_hills`, et dès qu'une colonne voisine
     est 3 blocs plus haute ou plus basse (pente de plus de ~70°) : falaises d'Étretat en craie,
     gorges, puys en basalte.

@@ -72,6 +72,9 @@ public class FranceChunkGenerator extends ChunkGenerator {
     public void generateNoise(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull ChunkGenerator.ChunkData chunkData) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
         int seaLevel = chunkData.getMinHeight() + (int) NEGATIVE_MARGIN;
+        int[][] tops = new int[16][16];
+        int[][] rocks = new int[16][16];
+        Biome[][] biomes = new Biome[16][16];
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
@@ -81,6 +84,9 @@ public class FranceChunkGenerator extends ChunkGenerator {
                 Biome biome = BIOME_SERVICE.getData(blockPos);
                 int geology = GEOLOGY_SERVICE.getData(blockPos);
                 Material rock = GeologyService.rock(geology);
+                tops[x][z] = top;
+                rocks[x][z] = geology >> 8;
+                biomes[x][z] = biome;
 
                 if (GroundService.GLACIER_COLOR.equals(ground) || (Biome.FROZEN_PEAKS.equals(biome) && !GroundService.isWater(ground))) {
                     // Glacier (BD TOPO or CORINE): packed ice under a snow cover, following the relief
@@ -131,6 +137,8 @@ public class FranceChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+
+        OreGenerator.place(chunkData, worldInfo.getSeed(), chunkX, chunkZ, tops, rocks, biomes);
     }
 
     /**
