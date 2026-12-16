@@ -5,6 +5,16 @@ repousser ou à jeter ensemble. Les sources proposées sont publiques et officie
 SHOM, Météo-France, INRAE, Copernicus). Leur format exact et leur licence sont **à vérifier** avant
 de coder : seules les couches BD TOPO de `data/explore/` ont déjà été ouvertes (comptes ci-dessous).
 
+## Décisions prises
+
+- **Minerais (16/12/2026)** : les deux. Gros gisements là où il en existe en vrai (4.2), et
+  ailleurs une densité **inférieure** à vanilla (4.1) pour que le monde reste jouable partout.
+- **Relief au-dessus de ~3 936 m (16/12/2026)** : on accepte l'écrêtage (8.1), c'est marginal
+  (sommet du massif du Mont-Blanc seulement).
+- **Mer Méditerranée (16/12/2026)** : `deep_lukewarm_ocean` au large, `lukewarm_ocean` près des
+  côtes (5.1). `warm_ocean` est écarté : il pose des récifs coralliens tropicaux.
+- **Bois urbains (16/12/2026)** : sujet clos, on les garde (7.5).
+
 Effort : **S** = quelques heures, **M** = un à deux jours, **L** = plusieurs sessions.
 Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.md)).
 
@@ -37,7 +47,7 @@ Le gain visuel le plus fort pour un effort moyen.
 | 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) | S |
 
 Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Quel
-biome pour la Méditerranée ?
+biome **terrestre** pour la côte méditerranéenne (garrigue, maquis) ? La mer est décidée (5.1).
 
 ## 2. Géologie : roches, sols, falaises
 
@@ -69,18 +79,18 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **4.1 Minerais vanilla par profondeur** | — | Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable | S |
+| **4.1 Minerais vanilla par profondeur** | — | Retenu, avec une densité inférieure à vanilla. Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable | S |
 | 4.2 Gisements réels | **BRGM** inventaire minier national / gîtes et indices minéraux (InfoTerre, SIG Mines) | Zones riches là où la France a de vrais gisements : charbon (Nord-Pas-de-Calais, Lorraine, Saint-Étienne, Cévennes), fer (Lorraine), or (Limousin, Salsigne), plomb/zinc/argent, cuivre, bauxite (Provence, d'où vient le nom). Hors gisement, une densité vanilla faible | M |
 | 4.3 Minerais liés à la géologie | Géologie (2.1) | Diamant et émeraude rares dans les vieux massifs, lapis dans les calcaires… pur jeu, cohérent avec la roche | S (après 2.1) |
 | 4.4 Carrières | `ligne_orographique` `Carrière` (41 742) ; BRGM ressources minérales | Les carrières sont artificielles : ne pas creuser le trou (philosophie), mais s'en servir comme **indice** de la roche exploitée (granite, calcaire, sable, ardoise) pour 2.1 et 4.2 | S |
 
-Question : réalisme (4.2) ou jouabilité (4.1), ou les deux (4.2 par-dessus un fond 4.1) ?
+Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
 ## 5. Mer et littoral
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean`/`warm_ocean` (Méditerranée) | L |
+| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) | L |
 | 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte | M |
 | 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) | S |
 | 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable | S |
@@ -104,14 +114,14 @@ Question : réalisme (4.2) ou jouabilité (4.1), ou les deux (4.2 par-dessus un 
 | 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
 | 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact | S |
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous | S |
-| 7.5 Forêts urbaines | — | Question en attente : garder ou filtrer les petits « Bois » urbains (square René-Viviani) | S |
+| 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |
 | 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines | S |
 
 ## 8. Relief
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| 8.1 Écrêtage du Mont Blanc | — | Options : décaler le zéro (tout le monde au-dessus de -2 032 ; la mer reste basse), compresser les altitudes au-dessus de 3 500 m, ou accepter l'écrêtage. À trancher | S |
+| 8.1 Écrêtage du Mont Blanc | — | **Clos** : écrêtage accepté (marginal) | — |
 | 8.2 LiDAR HD pour le relief | **IGN LiDAR HD** (MNT à 50 cm) | Plus fin que le RGE ALTI au mètre (falaises, berges, gorges). Gros volumes : à évaluer | L |
 | 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces | M |
 | 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence | S |
