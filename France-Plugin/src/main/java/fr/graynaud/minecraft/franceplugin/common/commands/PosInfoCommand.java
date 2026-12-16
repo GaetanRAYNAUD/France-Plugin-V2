@@ -13,11 +13,14 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.BlockPositionResolver;
 import io.papermc.paper.math.BlockPosition;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.core.BlockPos;
 import org.bukkit.Location;
 
 import java.awt.Color;
+import java.util.Locale;
 
 public class PosInfoCommand {
 
@@ -54,6 +57,8 @@ public class PosInfoCommand {
 
         int lambertX = Lambert93Utils.blockToLambertX(x);
         int lambertZ = Lambert93Utils.blockToLambertZ(z);
+        double[] gps = Lambert93Utils.lambertToWgs84(lambertX, lambertZ);
+        String gpsText = String.format(Locale.ROOT, "%.6f, %.6f", gps[0], gps[1]);
 
         Component message = Component.text()
                                      .append(Component.text("=== Infos position ===", NamedTextColor.GOLD))
@@ -61,6 +66,10 @@ public class PosInfoCommand {
                                      .append(line("Minecraft", x + ", " + y + ", " + z))
                                      .appendNewline()
                                      .append(line("Lambert 93", lambertX + ", " + lambertZ))
+                                     .appendNewline()
+                                     .append(line("GPS", gpsText)
+                                                     .clickEvent(ClickEvent.copyToClipboard(gpsText))
+                                                     .hoverEvent(HoverEvent.showText(Component.text("Copier la latitude, longitude"))))
                                      .appendNewline()
                                      .append(line("Élévation", String.format("%.1f m (Y=%d)", elevation, generatedY)))
                                      .appendNewline()
