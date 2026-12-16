@@ -1,0 +1,156 @@
+# Roadmap — idées à valider
+
+Liste de travail du 16 décembre 2026 : ce n'est pas un plan arrêté. Chaque idée est à garder, à
+repousser ou à jeter ensemble. Les sources proposées sont publiques et officielles (IGN, BRGM,
+SHOM, Météo-France, INRAE, Copernicus). Leur format exact et leur licence sont **à vérifier** avant
+de coder : seules les couches BD TOPO de `data/explore/` ont déjà été ouvertes (comptes ci-dessous).
+
+Effort : **S** = quelques heures, **M** = un à deux jours, **L** = plusieurs sessions.
+Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.md)).
+
+## État actuel en bref
+
+- Relief RGE ALTI au mètre, eau (lacs plats, rivières calées sur leur axe, lit creusé selon la
+  distance à la rive), végétation BD TOPO, plages (estran).
+- Pas de grottes, pas de minerais : sous la surface il n'y a que de la pierre jusqu'à la bedrock.
+- **Biomes** : le générateur ne fournit pas de `BiomeProvider`. Minecraft choisit donc ses biomes
+  vanilla au hasard, sans lien avec la France (neige ou désert possibles n'importe où). Cela joue
+  sur la couleur de l'herbe, de l'eau et des feuilles, sur la météo et sur les animaux.
+- Pas de mer : la BD TOPO n'a pas de polygones de mer, le littoral s'arrête au trait de côte.
+- Au-delà de ~3 936 m le relief est écrêté (Mont Blanc 4 806 m) : la hauteur maximale d'un monde
+  Minecraft est 4 064 blocs.
+
+---
+
+## 1. Biomes (priorité proposée : haute)
+
+Le gain visuel le plus fort pour un effort moyen.
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| **1.1 Biome par pixel** | Déduit de nos couches + altitude | Nouvelle couche serveur `biome` (un PNG de plus, code de biome par pixel, contrat à documenter), `BiomeProvider` côté plugin. Minecraft stocke les biomes par cellule de 4×4×4 : on prend le biome dominant | M |
+| 1.2 Règles de départ | — | forêt de feuillus → `forest`, conifères → `taiga`, mixte → `forest`/`old_growth_spruce_taiga`, lande → `meadow` ou `sparse` selon l'altitude, eau courante → `river`, lac → `river` (pas d'océan), marais → `swamp`, plage → `beach`, rocher littoral → `stony_shore`, reste → `plains` | S |
+| 1.3 Étagement montagnard | RGE ALTI | Au-dessus de ~1 800 m `grove`/`snowy_slopes`, au-dessus de ~2 800 m `frozen_peaks`/`jagged_peaks` (pentes fortes). Les seuils varient avec l'exposition et le massif : à régler | S |
+| 1.4 Climat réel | **Météo-France** normales climatiques (données publiques), ou classification Köppen | Température et précipitations moyennes pour moduler les biomes : méditerranéen (garrigue → `savanna` ou `sparse` ?), océanique, continental, montagnard | M |
+| 1.5 Occupation du sol hors BD TOPO | **Corine Land Cover** (Copernicus, UE) ou **OCS GE** (IGN) | La BD TOPO ne décrit ni prairies ni landes herbacées ni pelouses alpines. Corine distingue prairies, pelouses naturelles, landes, végétation clairsemée, roches nues, glaciers, dunes, marais. Les cultures restent de l'herbe (artificielles) | M |
+| 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde | S |
+| 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) | S |
+
+Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Quel
+biome pour la Méditerranée ?
+
+## 2. Géologie : roches, sols, falaises
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| **2.1 Roche du sous-sol** | **BRGM** carte géologique harmonisée 1/50 000 (BD Charm-50) ou 1/1 000 000 | Lithologie → bloc : granite → `granite`, calcaire → `stone`/`calcite`, craie → `calcite`/`white_concrete_powder` ?, grès → `sandstone`/`red_sandstone` (Vosges), schiste → `deepslate`/`tuff`, basalte → `basalt`/`blackstone` (Auvergne), marnes/argiles → `clay`/`terracotta`, sables → `sand`. Remplace la pierre uniforme sous la surface et sur les falaises | L |
+| 2.2 Couches en profondeur | BRGM (coupes, BD LISA pour les aquifères) | Au plus simple : roche de surface sur N mètres, puis `deepslate` sous -X m. Au mieux : interpolation des formations | M |
+| 2.3 Roche à nu sur les pentes | RGE ALTI (pente calculée) + `detail_orographique` `Rochers` (37 836 points), `Escarpement` (261) | Au-delà d'une pente donnée, roche du 2.1 au lieu de l'herbe : falaises d'Étretat, gorges du Verdon | S |
+| 2.4 Sols | **INRAE** GIS Sol (Base de données géographique des sols de France, 1/1 000 000) | Type de sol → bloc de surface : podzol (Landes, Vosges), terre grossière, argile, boue (tourbières) | M |
+| 2.5 Dunes | `detail_orographique` `Dune` (249), Corine « plages, dunes, sable » | Sable sur l'emprise des dunes (Pilat, Landes) au lieu de l'herbe | S |
+| 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys | S |
+
+## 3. Grottes, karst et eau souterraine
+
+C'est ici que se trouvent les « points où l'eau entre dans le sol et en ressort » : la BD TOPO
+`detail_hydrographique` a **294 pertes** (une rivière disparaît sous terre) et **284
+résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875 cascades**.
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| **3.1 Grottes réelles comme points d'ancrage** | `detail_orographique` `Grotte` (8 319) et `Gouffre` (1 760) ; **BRGM BD Cavités** (inventaire national des cavités souterraines, via Géorisques) pour les seules cavités naturelles | Une entrée de grotte à chaque point, puis un réseau généré (carver procédural seedé sur la position) qui s'enfonce sous le relief. Les gouffres deviennent des puits verticaux | L |
+| 3.2 Grottes dans les calcaires seulement | Géologie (2.1) | Réseaux karstiques denses là où la roche est calcaire (Causses, Vercors, Jura), presque rien dans le granite | M (après 2.1) |
+| 3.3 Pertes → résurgences | `detail_hydrographique` `Perte` / `Résurgence` | Relier chaque perte à la résurgence la plus plausible (même bassin, plus bas, la plus proche) par une rivière souterraine creusée dans la roche. Exemple réel : le Doubs et la Loue | L |
+| 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes | S |
+| 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc | M |
+| 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel | S |
+
+## 4. Minerais
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| **4.1 Minerais vanilla par profondeur** | — | Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable | S |
+| 4.2 Gisements réels | **BRGM** inventaire minier national / gîtes et indices minéraux (InfoTerre, SIG Mines) | Zones riches là où la France a de vrais gisements : charbon (Nord-Pas-de-Calais, Lorraine, Saint-Étienne, Cévennes), fer (Lorraine), or (Limousin, Salsigne), plomb/zinc/argent, cuivre, bauxite (Provence, d'où vient le nom). Hors gisement, une densité vanilla faible | M |
+| 4.3 Minerais liés à la géologie | Géologie (2.1) | Diamant et émeraude rares dans les vieux massifs, lapis dans les calcaires… pur jeu, cohérent avec la roche | S (après 2.1) |
+| 4.4 Carrières | `ligne_orographique` `Carrière` (41 742) ; BRGM ressources minérales | Les carrières sont artificielles : ne pas creuser le trou (philosophie), mais s'en servir comme **indice** de la roche exploitée (granite, calcaire, sable, ardoise) pour 2.1 et 4.2 | S |
+
+Question : réalisme (4.2) ou jouabilité (4.1), ou les deux (4.2 par-dessus un fond 4.1) ?
+
+## 5. Mer et littoral
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean`/`warm_ocean` (Méditerranée) | L |
+| 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte | M |
+| 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) | S |
+| 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable | S |
+| 5.5 Marée | `zone_d_estran` (déjà en plage) | Le jeu n'a pas de marées : garder l'estran en sable, ou le mettre en eau peu profonde ? | S |
+
+## 6. Eau (suite du travail de décembre)
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? | S |
+| 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman | M |
+| 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition | S |
+| 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés | M |
+| 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
+
+## 7. Végétation
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte | M |
+| 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
+| 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact | S |
+| 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous | S |
+| 7.5 Forêts urbaines | — | Question en attente : garder ou filtrer les petits « Bois » urbains (square René-Viviani) | S |
+| 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines | S |
+
+## 8. Relief
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| 8.1 Écrêtage du Mont Blanc | — | Options : décaler le zéro (tout le monde au-dessus de -2 032 ; la mer reste basse), compresser les altitudes au-dessus de 3 500 m, ou accepter l'écrêtage. À trancher | S |
+| 8.2 LiDAR HD pour le relief | **IGN LiDAR HD** (MNT à 50 cm) | Plus fin que le RGE ALTI au mètre (falaises, berges, gorges). Gros volumes : à évaluer | L |
+| 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces | M |
+| 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence | S |
+
+## 9. Monde et jeu
+
+| Idée | Source | Comment | Effort |
+|---|---|---|---|
+| 9.1 Noms des lieux | `lieu_dit_non_habite` (387 328 lieux-dits), `detail_orographique` (sommets, cols, vallées, gorges, cirques…), `toponyme` des lacs et rivières | Titre à l'écran en entrant dans une forêt, sur un col, au bord d'un lac (« Lac d'Annecy », « Col du Galibier »). Commande `/ou` | M |
+| 9.2 Parcs et réserves | `parc_ou_reserve` (20 parcs nationaux, 58 PNR, 549 réserves naturelles…) | Message d'entrée, et éventuellement des règles (pas de construction dans les cœurs de parc ?) | S |
+| 9.3 Point d'apparition et téléportations | — | Spawn choisi (Paris ? Puy de Dôme ?), `/tpgps` déjà là, liste de lieux célèbres `/tplieu <nom>` à partir des toponymes | S |
+| 9.4 DOM-TOM | IGN (projections et données propres à chaque territoire) | Mondes séparés (Réunion, Martinique…) : projections différentes, gros chantier | L |
+| 9.5 Carte web | Plugins **BlueMap** ou **squaremap** | Carte du monde généré dans le navigateur | S |
+| 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire | S à M |
+| 9.7 Prégénération | **Chunky** (installé) | Prégénérer des régions entières avant d'ouvrir à des joueurs | S |
+| 9.8 Saisons / météo réelle | Météo-France (API publique) | Pluie et neige selon la météo du jour à l'endroit du joueur ? Gadget | M |
+
+## 10. Technique et outillage
+
+| Idée | Comment | Effort |
+|---|---|---|
+| 10.1 Version des caches | Un numéro de version de rendu dans le nom des tuiles : plus besoin de vider les caches à la main | S |
+| 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE | S |
+| 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) | M |
+| 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel | M |
+| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte | S |
+| 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) | S |
+| 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |
+| 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) | M |
+
+---
+
+## Ordre proposé (à discuter)
+
+1. Biomes (1.1 à 1.3, 1.6) : visible partout, rapide.
+2. Glaciers, neige, limite des arbres (6.1, 6.3, 7.4) : petites retouches qui finissent la montagne.
+3. Minerais vanilla par profondeur (4.1) et grottes vanilla en profondeur (3.6) : rendre le
+   sous-sol jouable tout de suite.
+4. Géologie (2.1, 2.3) : la base pour les grottes karstiques et les gisements réels.
+5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
+6. Mer (5.1).
+7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.
