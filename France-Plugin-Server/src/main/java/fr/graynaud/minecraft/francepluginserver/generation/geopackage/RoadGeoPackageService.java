@@ -75,7 +75,8 @@ public class RoadGeoPackageService implements GeoPackageService {
             return paint;
         }
 
-        PAINT_MAP.put(pair, new Paint(COLOR_MAP.getOrDefault(nature, DEFAULT), width));
+        Color color = nature != null ? COLOR_MAP.getOrDefault(nature, DEFAULT) : DEFAULT;
+        PAINT_MAP.put(pair, new Paint(color, width));
 
         return PAINT_MAP.get(pair);
     }

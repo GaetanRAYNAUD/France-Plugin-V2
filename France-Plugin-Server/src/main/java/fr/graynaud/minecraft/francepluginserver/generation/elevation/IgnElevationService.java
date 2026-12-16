@@ -3,6 +3,7 @@ package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
@@ -73,117 +74,108 @@ public class IgnElevationService {
     public Path paint(BoundingBox boundingBox) {
         Path cacheFile = this.cache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
 
-        if (!Files.exists(cacheFile)) {
+        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
             int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
-            Path rawCacheFile = this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".tif");
-
-            try {
-                if (!Files.exists(rawCacheFile)) {
-                    HTTP_CLIENT.execute(new HttpGet(
+            Path rawCacheFile = TileCacheUtils.getOrCreate(
+                    this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".tif"),
+                    rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
                             ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE - 0.5) + "," +
                             (boundingBox.getMinLatitude() - FILTER_SIZE - 0.5) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE + 0.5) + "," +
                             (boundingBox.getMaxLatitude() + FILTER_SIZE + 0.5)), response -> {
-                        try (OutputStream outputStream = Files.newOutputStream(rawCacheFile)) {
+                        if (response.getCode() != 200) {
+                            throw new IOException("IGN WMS returned HTTP " + response.getCode());
+                        }
+                        try (OutputStream outputStream = Files.newOutputStream(rawTempFile)) {
                             response.getEntity().writeTo(outputStream);
                         }
                         return null;
-                    });
-                }
+                    }));
 
-                float[] rawData;
-                try (InputStream inputStream = Files.newInputStream(rawCacheFile)) {
-                    rawData = ((DataBufferFloat) ImageIO.read(inputStream).getRaster().getDataBuffer()).getData();
-                }
-
-                float[][] data = new float[height][width];
-
-                for (int y = 0; y < height; y++) {
-                    System.arraycopy(rawData, y * width, data[y], 0, width);
-                }
-
-                FeatureTileGraphics waterGraphics = new FeatureTileGraphics(width, height);
-                GeopackageUtils.drawImage(boundingBox, WATER_SERVICE.search(boundingBox), waterGraphics, Paint.BLUE);
-                BufferedImage waterImage = Optional.ofNullable(waterGraphics.createImage())
-                                                   .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
-
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
-                        double i = data[y][x];
-
-                        if (waterImage.getRGB(x, y) != 0) { //Force round elevation for water
-                            data[y][x] = (int) i;
-                        }
-                    }
-                }
-
-                //Smoothing
-                double[][] smoothed = new double[height][width];
-                IntStream.range(FILTER_SIZE, height - FILTER_SIZE).parallel().forEach(y -> {
-                    for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
-                        double mean;
-                        double sum = 0;
-                        double sd = 0;
-
-                        for (int a = y - FILTER_SIZE; a <= y + FILTER_SIZE; a++) {
-                            for (int b = x - FILTER_SIZE; b <= x + FILTER_SIZE; b++) {
-                                sum += data[a][b];
-                            }
-                        }
-
-                        mean = sum / NB_FILTER;
-
-                        for (int a = y - FILTER_SIZE; a <= y + FILTER_SIZE; a++) {
-                            for (int b = x - FILTER_SIZE; b <= x + FILTER_SIZE; b++) {
-                                sd += Math.pow((data[a][b] - mean), 2);
-                            }
-                        }
-
-                        sd /= NB_FILTER;
-                        sd = Math.sqrt(sd);
-
-                        double ci = sd / mean;
-
-                        if (ci <= 1) {
-                            smoothed[y][x] = mean;
-                        } else if (ci >= Math.sqrt(3)) {
-                            smoothed[y][x] = data[y][x];
-                        } else {
-                            double k = Math.exp(-(ci - 1) / (Math.sqrt(3) - ci));
-                            smoothed[y][x] = mean * k + data[y][x] * (1 - k);
-                        }
-
-                        smoothed[y][x] = Math.round(smoothed[y][x]);
-                    }
-                });
-
-                BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
-
-                for (int y = FILTER_SIZE; y < height - FILTER_SIZE; y++) {
-                    for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
-                        double i = smoothed[y][x];
-
-                        i = (int) (i * 10);
-
-                        if (i >= 0) {
-                            image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) i);
-                        } else {
-                            image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) (-i + 1_000_000));
-                        }
-                    }
-                }
-
-                try {
-                    ImageIO.write(image, "png", cacheFile.toFile());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            float[] rawData;
+            try (InputStream inputStream = Files.newInputStream(rawCacheFile)) {
+                rawData = ((DataBufferFloat) ImageIO.read(inputStream).getRaster().getDataBuffer()).getData();
             }
-        }
 
-        return cacheFile;
+            float[][] data = new float[height][width];
+
+            for (int y = 0; y < height; y++) {
+                System.arraycopy(rawData, y * width, data[y], 0, width);
+            }
+
+            FeatureTileGraphics waterGraphics = new FeatureTileGraphics(width, height);
+            GeopackageUtils.drawImage(boundingBox, WATER_SERVICE.search(boundingBox), waterGraphics, Paint.BLUE);
+            BufferedImage waterImage = Optional.ofNullable(waterGraphics.createImage())
+                                               .orElseGet(() -> new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
+
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    double i = data[y][x];
+
+                    if (waterImage.getRGB(x, y) != 0) { //Force round elevation for water
+                        data[y][x] = (int) i;
+                    }
+                }
+            }
+
+            //Smoothing
+            double[][] smoothed = new double[height][width];
+            IntStream.range(FILTER_SIZE, height - FILTER_SIZE).parallel().forEach(y -> {
+                for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
+                    double mean;
+                    double sum = 0;
+                    double sd = 0;
+
+                    for (int a = y - FILTER_SIZE; a <= y + FILTER_SIZE; a++) {
+                        for (int b = x - FILTER_SIZE; b <= x + FILTER_SIZE; b++) {
+                            sum += data[a][b];
+                        }
+                    }
+
+                    mean = sum / NB_FILTER;
+
+                    for (int a = y - FILTER_SIZE; a <= y + FILTER_SIZE; a++) {
+                        for (int b = x - FILTER_SIZE; b <= x + FILTER_SIZE; b++) {
+                            sd += Math.pow((data[a][b] - mean), 2);
+                        }
+                    }
+
+                    sd /= NB_FILTER;
+                    sd = Math.sqrt(sd);
+
+                    double ci = sd / mean;
+
+                    if (ci <= 1) {
+                        smoothed[y][x] = mean;
+                    } else if (ci >= Math.sqrt(3)) {
+                        smoothed[y][x] = data[y][x];
+                    } else {
+                        double k = Math.exp(-(ci - 1) / (Math.sqrt(3) - ci));
+                        smoothed[y][x] = mean * k + data[y][x] * (1 - k);
+                    }
+
+                    smoothed[y][x] = Math.round(smoothed[y][x]);
+                }
+            });
+
+            BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
+
+            for (int y = FILTER_SIZE; y < height - FILTER_SIZE; y++) {
+                for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
+                    double i = smoothed[y][x];
+
+                    i = (int) (i * 10);
+
+                    if (i >= 0) {
+                        image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) i);
+                    } else {
+                        image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) (-i + 1_000_000));
+                    }
+                }
+            }
+
+            ImageIO.write(image, "png", tempFile.toFile());
+        });
     }
 }

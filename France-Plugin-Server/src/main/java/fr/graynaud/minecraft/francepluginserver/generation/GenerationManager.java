@@ -84,7 +84,7 @@ public class GenerationManager {
 
     private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, Path cachePath) {
         Path cacheFile = cachePath.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
-        if (!Files.exists(cacheFile)) {
+        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             FeatureTileGraphics graphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
                                                                    (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));
 
@@ -96,14 +96,7 @@ public class GenerationManager {
                                                                              BufferedImage.TYPE_INT_ARGB));
 
             graphics.dispose();
-
-            try {
-                ImageIO.write(image, "png", cacheFile.toFile());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return cacheFile;
+            ImageIO.write(image, "png", tempFile.toFile());
+        });
     }
 }

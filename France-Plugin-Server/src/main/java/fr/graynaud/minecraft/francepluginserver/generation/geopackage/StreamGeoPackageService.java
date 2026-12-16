@@ -62,8 +62,9 @@ public class StreamGeoPackageService implements GeoPackageService {
     @Override
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         for (FeatureRow row : search(boundingBox)) {
-            GeopackageUtils.drawFeatureOnPolygonLayer(boundingBox, graphics, row,
-                                                      PAINTS.getOrDefault((String) row.getValue("classe_de_largeur"), DEFAULT_PAINT));
+            String widthClass = (String) row.getValue("classe_de_largeur");
+            Paint paint = widthClass != null ? PAINTS.getOrDefault(widthClass, DEFAULT_PAINT) : DEFAULT_PAINT;
+            GeopackageUtils.drawFeatureOnPolygonLayer(boundingBox, graphics, row, paint);
         }
     }
 

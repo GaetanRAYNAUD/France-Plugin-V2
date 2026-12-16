@@ -54,6 +54,7 @@ public class BeachGeoPackageService implements GeoPackageService {
     }
 
     private Paint paintMapper(FeatureRow row) {
-        return PAINT_MAP.getOrDefault((String) row.getValue("nature"), new Paint(Color.GRAY));
+        String nature = (String) row.getValue("nature");
+        return nature != null ? PAINT_MAP.getOrDefault(nature, new Paint(Color.GRAY)) : new Paint(Color.GRAY);
     }
 }

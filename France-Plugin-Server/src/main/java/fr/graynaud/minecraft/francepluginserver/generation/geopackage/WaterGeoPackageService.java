@@ -34,16 +34,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class WaterGeoPackageService implements GeoPackageService {
 
     private static final int OFFSET = 256 * 256 * 256;
-
-    private static final Random RANDOM = new Random();
 
     private static final IgnElevationService ELEVATION_SERVICE = IgnElevationService.getInstance();
 
@@ -94,7 +90,7 @@ public class WaterGeoPackageService implements GeoPackageService {
             if (geometryData != null) {
                 if (geometryData.getGeometry() instanceof MultiPolygon multiPolygon) {
                     for (Polygon polygon : multiPolygon.getPolygons()) {
-                        Color color = new Color(RANDOM.nextInt(255), RANDOM.nextInt(255), RANDOM.nextInt(255));
+                        Color color = new Color(ThreadLocalRandom.current().nextInt(255), ThreadLocalRandom.current().nextInt(255), ThreadLocalRandom.current().nextInt(255));
                         GeopackageUtils.drawFeature(boundingBox, surfaceGraphics, row, new Paint(color));
 
                         List<Double> elevations = new ArrayList<>();

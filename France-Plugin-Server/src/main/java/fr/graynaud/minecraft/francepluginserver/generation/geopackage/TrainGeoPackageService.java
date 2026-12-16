@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.Main;
+import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -58,7 +59,7 @@ public class TrainGeoPackageService {
     public Path paint(BoundingBox boundingBox) {
         Path cacheFile = this.cache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".png");
 
-        if (!Files.exists(cacheFile)) {
+        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
             int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
@@ -174,14 +175,8 @@ public class TrainGeoPackageService {
                 }
             }
 
-            try {
-                ImageIO.write(image, "png", cacheFile.toFile());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return cacheFile;
+            ImageIO.write(image, "png", tempFile.toFile());
+        });
     }
 
     public FeatureIndexResults search(BoundingBox boundingBox) {

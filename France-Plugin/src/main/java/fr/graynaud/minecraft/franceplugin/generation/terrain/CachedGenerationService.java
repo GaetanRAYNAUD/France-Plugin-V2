@@ -90,6 +90,11 @@ public abstract class CachedGenerationService<C, D> {
                             (Lambert93Utils.blockToLambertX(maxRegion.getMaxBlockX()) + 1) + "&latMin=" +
                             Lambert93Utils.blockToLambertZ(maxRegion.getMaxBlockZ()) + "&latMax=" +
                             (Lambert93Utils.blockToLambertZ(minRegion.getMinBlockZ()) + 1)),
-                this::handleResponse);
+                response -> {
+                    if (response.getCode() != 200) {
+                        throw new IOException("Tile server returned HTTP " + response.getCode() + " for " + this.path);
+                    }
+                    return handleResponse(response);
+                });
     }
 }

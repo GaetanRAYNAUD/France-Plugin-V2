@@ -57,7 +57,8 @@ public class VegetationGeoPackageService implements GeoPackageService {
     @Override
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         for (FeatureRow row : search(boundingBox)) {
-            Paint paint = PAINTS.get((String) row.getValue("nature"));
+            String nature = (String) row.getValue("nature");
+            Paint paint = nature != null ? PAINTS.get(nature) : null;
 
             if (paint != null) {
                 GeopackageUtils.drawFeature(boundingBox, graphics, row, paint);
