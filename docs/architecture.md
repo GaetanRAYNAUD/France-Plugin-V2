@@ -11,7 +11,7 @@
  │                    Gen. Service                                              │  └ GenerationManager     │
  │                             │                                              │      └ ground            │──► GeoPackage BD TOPO ($DATA_PATH)
  │ FranceBlockPopulator (arbres, buissons, canne à sucre)                     │ cache: $DATA_PATH/cache/ │
- │ Commandes /tploc, /tpaddr, /posinfo                                        └──────────────────────────┘
+ │ Commandes /tploc, /tpaddr, /tpgps, /posinfo                                └──────────────────────────┘
  └─────────────────────────────┘
 ```
 
@@ -311,8 +311,19 @@ Commandes (permission `minecraft.command.teleport`) :
 - `/tploc <x> <y> <z>` : x et z en Lambert 93, y en coordonnée Minecraft.
 - `/tpaddr <adresse>` : géocode via `api-adresse.data.gouv.fr` (renvoie du Lambert 93) puis TP au
   bloc le plus haut.
-- `/posinfo [<x> <y> <z>]` : coordonnées Minecraft, Lambert 93 et GPS (clic pour copier), altitude
-  et type de sol décodés.
+- `/tpgps <latitude>, <longitude>` : TP au sol au point GPS (WGS84), au format copié depuis Google
+  Maps (`48.94299418792617, 2.157406220198982` ; un espace seul suffit aussi). Depuis la console :
+  `execute as <entité> run tpgps ...`.
+- `/posinfo [<x> <y> <z>]` : coordonnées Minecraft (`x y z`, prêtes pour `/tp`), Lambert 93 et GPS,
+  chacune copiable d'un clic, altitude et type de sol décodés.
+
+Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlugins` dans
+`France-Plugin/build.gradle.kts` (dans `run/plugins` au lancement de `./gradlew runServer`) :
+- **Chunky** : prégénération du monde (`/chunky center <x> <z>`, `/chunky radius <r>`,
+  `/chunky start`). Épinglé par l'identifiant de version Modrinth de la version Paper : le numéro
+  seul (`1.5.120`) désigne aussi la version Sponge, que run-paper prenait.
+- **EssentialsX** 2.22.0 : `/speed`, `/fly`, `/back`... Officiellement prévu jusqu'à Minecraft
+  26.1.2 : il se charge en 26.3 avec l'avertissement « unsupported server version ».
 - `/rendermap ...` : vue du dessus d'une zone en PNG, voir [Tester sans client](#tester-sans-client).
 
 ## Tester sans client

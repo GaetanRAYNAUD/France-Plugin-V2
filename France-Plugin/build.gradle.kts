@@ -36,6 +36,13 @@ tasks {
     runServer {
         minecraftVersion("26.3")
 
+        // Third-party plugins for the dev server, downloaded from Modrinth into run/plugins:
+        // Chunky pregenerates the world, EssentialsX brings /speed, /fly, /back...
+        downloadPlugins {
+            modrinth("chunky", "IGu4woND") // 1.5.120 for Paper: the version number alone also matches the Sponge build
+            modrinth("essentialsx", "2.22.0")
+        }
+
         // Dev server only: RCON lets tools/rcon.py (and Claude) send commands without a game client.
         val properties = runDirectory.file("server.properties").map { it.asFile }
         doFirst { enableDevRcon(properties.get()) }
