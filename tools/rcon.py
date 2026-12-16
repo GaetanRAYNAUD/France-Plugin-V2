@@ -59,6 +59,7 @@ def receive(sock):
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
+    sys.stdout.reconfigure(encoding='utf-8')  # Windows pipes default to the ANSI code page
     port, password = read_properties()
     with socket.create_connection(('127.0.0.1', port), timeout=600) as sock:
         send(sock, 1, LOGIN, password)

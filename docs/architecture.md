@@ -96,6 +96,30 @@ minutes. Tuiles `ground`, `roads` et `trains` identiques au pixel près avant et
 ajoutée à `KEEP`, puis les fichiers recopiés depuis l'archive et allégés à nouveau.
 Une fois les fichiers copiés et allégés, l'archive et le dossier décompressé peuvent être supprimés.
 
+### Couches mises de côté pour plus tard (biomes, grottes)
+
+Copiées sans allègement dans `data/explore/` (ignoré par git, environ 1,8 Go) depuis l'édition
+2026-09-15. Aucune n'est lue par le serveur. Comptes relevés en décembre 2026 :
+
+| Couche (thème)                                   | Ce qu'elle apporte                                                                                     |
+|--------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `detail_orographique` (LIEUX_NOMMES), points      | Grotte 8 319 (dont Cave 1 275), Gouffre 1 760 (dont Aven 614), Rochers 37 836, Sommet, Col, Crête, Gorge, Escarpement, Dune 249, Volcan 87, Cirque, Ancien glacier, Cheminée de fée. Entrées de grottes et repères de relief : position seule, pas de forme ni de profondeur. |
+| `detail_hydrographique` (HYDROGRAPHIE), points    | Source 48 048, Cascade 4 875, Résurgence 284, Perte 294 (rivière qui disparaît sous terre), Marais, Tourbière 109. Les pertes et résurgences jalonnent les réseaux karstiques. Contient aussi des éléments artificiels (fontaines, lavoirs, citernes, puits) à écarter. |
+| `ligne_orographique` (BATI), lignes                | Talus 528 852, Levée 125 545, Carrière 41 742. Surtout des ouvrages : utile seulement pour des falaises ou carrières marquées. |
+| `plan_d_eau` (HYDROGRAPHIE), surfaces             | Un objet par lac nommé (toponyme, nature dont Glacier/névé 313, Lagune 254). `hauteur_d_eau_maximale` et `altitude_moyenne` ne sont pas renseignées (une seule valeur en France) : pas de vraie profondeur de lac. |
+| `cours_d_eau` (HYDROGRAPHIE), lignes              | Un objet par rivière nommée, avec `importance` et `influence_de_la_maree` : largeur ou biome de rivière selon l'importance. |
+| `limite_terre_mer` (HYDROGRAPHIE), lignes         | Trait de côte : biomes de plage ou d'océan par distance à la côte. |
+| `parc_ou_reserve` (ZONES_REGLEMENTEES), surfaces  | Parcs nationaux 20, réserves naturelles 549, sites Natura 2000 1 761, Ramsar 42 (zones humides). Le périmètre seul, sans type de milieu. |
+| `foret_publique` (ZONES_REGLEMENTEES), surfaces   | Forêts domaniales 1 285 et autres forêts publiques : nom et périmètre, redondant avec `zone_de_vegetation`. |
+| `lieu_dit_non_habite` (LIEUX_NOMMES), points      | Noms de lieux, dont Bois 94 806 et Arbre 1 223 (arbres remarquables). |
+
+Déjà dans `surface_hydrographique` et à traiter avec les biomes : `Glacier, névé` (1 532 surfaces,
+rendues en eau aujourd'hui : glace ou neige serait plus juste) et `Conduit buse` (18, buses
+enterrées : à filtrer comme les fontaines). Rien dans la BD TOPO ne décrit le sous-sol
+(géologie, galeries) : pour des grottes réalistes, il faudrait une autre source, par exemple la
+carte géologique du BRGM (calcaires karstiques) ou la base des cavités souterraines
+(Géorisques).
+
 Altitude : WMS Géoplateforme, couche `RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS`, format GeoTIFF float,
 avec une marge de `FILTER_SIZE` pixels autour de la zone pour le lissage.
 
