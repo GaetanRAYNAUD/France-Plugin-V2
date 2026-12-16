@@ -16,6 +16,11 @@ de coder : seules les couches BD TOPO de `data/explore/` ont déjà été ouvert
 - **Côte méditerranéenne, terre ferme (16/12/2026)** : `plains` (pas de vrai biome méditerranéen
   dans Minecraft ; savane et prairie de montagne écartées).
 - **Bois urbains (16/12/2026)** : sujet clos, on les garde (7.5).
+- **Relecture complète (16/12/2026)** : toute idée sans mention est **retenue**. Les choix
+  particuliers sont notés dans la colonne Comment de chaque ligne (**Décidé**, **Écarté**,
+  **Plus tard**, **Tout à la fin**, **En question**).
+- **Section 9 (monde et jeu)** : chaque fonctionnalité doit pouvoir être **désactivée** (config du
+  plugin).
 
 Effort : **S** = quelques heures, **M** = un à deux jours, **L** = plusieurs sessions.
 Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.md)).
@@ -40,13 +45,13 @@ Le gain visuel le plus fort pour un effort moyen.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **1.1 Biome par pixel** | Déduit de nos couches + altitude | Nouvelle couche serveur `biome` (un PNG de plus, code de biome par pixel, contrat à documenter), `BiomeProvider` côté plugin. Minecraft stocke les biomes par cellule de 4×4×4 : on prend le biome dominant | M |
+| **1.1 Biome par pixel** | Déduit de nos couches + altitude | Nouvelle couche serveur `biome` (un PNG de plus, code de biome par pixel, contrat à documenter), `BiomeProvider` côté plugin. Minecraft stocke les biomes par cellule de 4×4×4 : on prend le biome dominant **Décidé** : PNG séparé `biome` (pas les bits libres de `ground`), pour éviter conflits et confusions. | M |
 | 1.2 Règles de départ | — | forêt de feuillus → `forest`, conifères → `taiga`, mixte → `forest`/`old_growth_spruce_taiga`, lande → `meadow` ou `sparse` selon l'altitude, eau courante → `river`, lac → `river` (pas d'océan), marais → `swamp`, plage → `beach`, rocher littoral → `stony_shore`, reste → `plains` | S |
 | 1.3 Étagement montagnard | RGE ALTI | Au-dessus de ~1 800 m `grove`/`snowy_slopes`, au-dessus de ~2 800 m `frozen_peaks`/`jagged_peaks` (pentes fortes). Les seuils varient avec l'exposition et le massif : à régler | S |
 | 1.4 Climat réel | **Météo-France** normales climatiques (données publiques), ou classification Köppen | Température et précipitations moyennes pour moduler les biomes : méditerranéen (garrigue → `plains`, décidé), océanique, continental, montagnard | M |
 | 1.5 Occupation du sol hors BD TOPO | **Corine Land Cover** (Copernicus, UE) ou **OCS GE** (IGN) | La BD TOPO ne décrit ni prairies ni landes herbacées ni pelouses alpines. Corine distingue prairies, pelouses naturelles, landes, végétation clairsemée, roches nues, glaciers, dunes, marais. Les cultures restent de l'herbe (artificielles) | M |
 | 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde | S |
-| 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) | S |
+| 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) **Décidé** : retirer la couleur mangrove. | S |
 
 Questions : un code de biome dans un nouveau PNG, ou dans les bits libres de `ground` ? Méditerranée
 décidée : `plains` à terre, océans tièdes en mer (5.1).
@@ -60,7 +65,7 @@ décidée : `plains` à terre, océans tièdes en mer (5.1).
 | 2.3 Roche à nu sur les pentes | RGE ALTI (pente calculée) + `detail_orographique` `Rochers` (37 836 points), `Escarpement` (261) | Au-delà d'une pente donnée, roche du 2.1 au lieu de l'herbe : falaises d'Étretat, gorges du Verdon | S |
 | 2.4 Sols | **INRAE** GIS Sol (Base de données géographique des sols de France, 1/1 000 000) | Type de sol → bloc de surface : podzol (Landes, Vosges), terre grossière, argile, boue (tourbières) | M |
 | 2.5 Dunes | `detail_orographique` `Dune` (249), Corine « plages, dunes, sable » | Sable sur l'emprise des dunes (Pilat, Landes) au lieu de l'herbe | S |
-| 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys | S |
+| 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys **Décidé** : oui, sans `magma_block` (aucun volcan actif en France). | S |
 
 ## 3. Grottes, karst et eau souterraine
 
@@ -75,7 +80,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | 3.3 Pertes → résurgences | `detail_hydrographique` `Perte` / `Résurgence` | Relier chaque perte à la résurgence la plus plausible (même bassin, plus bas, la plus proche) par une rivière souterraine creusée dans la roche. Exemple réel : le Doubs et la Loue | L |
 | 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes | S |
 | 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc | M |
-| 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel | S |
+| 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel **Plus tard** : non pour l'instant, à reprendre si les grottes manquent. | S |
 
 ## 4. Minerais
 
@@ -96,13 +101,13 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte | M |
 | 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) | S |
 | 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable | S |
-| 5.5 Marée | `zone_d_estran` (déjà en plage) | Le jeu n'a pas de marées : garder l'estran en sable, ou le mettre en eau peu profonde ? | S |
+| 5.5 Marée | `zone_d_estran` (déjà en plage) | Le jeu n'a pas de marées : garder l'estran en sable, ou le mettre en eau peu profonde ? **Décidé** : l'estran reste en sable. | S |
 
 ## 6. Eau (suite du travail de décembre)
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? | S |
+| 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? **Décidé** : oui. | S |
 | 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman | M |
 | 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition | S |
 | 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés | M |
@@ -112,7 +117,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte | M |
+| **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. | M |
 | 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
 | 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact | S |
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous | S |
@@ -124,35 +129,37 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
 | 8.1 Écrêtage du Mont Blanc | — | **Clos** : écrêtage accepté (marginal) | — |
-| 8.2 LiDAR HD pour le relief | **IGN LiDAR HD** (MNT à 50 cm) | Plus fin que le RGE ALTI au mètre (falaises, berges, gorges). Gros volumes : à évaluer | L |
-| 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces | M |
-| 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence | S |
+| 8.2 LiDAR HD pour le relief | **IGN LiDAR HD** (MNT à 50 cm) | Plus fin que le RGE ALTI au mètre (falaises, berges, gorges). Gros volumes : à évaluer **Écarté** : inutile, les blocs font 1 m comme le RGE ALTI. | L |
+| 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces **Décidé** : oui, seulement quand la demi-dalle du bloc existe. | M |
+| 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence **Décidé** : seulement si le caractère naturel du talus est sûr. | S |
 
 ## 9. Monde et jeu
 
+Tout ce qui est dans cette section doit pouvoir être désactivé dans la configuration du plugin.
+
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| 9.1 Noms des lieux | `lieu_dit_non_habite` (387 328 lieux-dits), `detail_orographique` (sommets, cols, vallées, gorges, cirques…), `toponyme` des lacs et rivières | Titre à l'écran en entrant dans une forêt, sur un col, au bord d'un lac (« Lac d'Annecy », « Col du Galibier »). Commande `/ou` | M |
-| 9.2 Parcs et réserves | `parc_ou_reserve` (20 parcs nationaux, 58 PNR, 549 réserves naturelles…) | Message d'entrée, et éventuellement des règles (pas de construction dans les cœurs de parc ?) | S |
-| 9.3 Point d'apparition et téléportations | — | Spawn choisi (Paris ? Puy de Dôme ?), `/tpgps` déjà là, liste de lieux célèbres `/tplieu <nom>` à partir des toponymes | S |
-| 9.4 DOM-TOM | IGN (projections et données propres à chaque territoire) | Mondes séparés (Réunion, Martinique…) : projections différentes, gros chantier | L |
-| 9.5 Carte web | Plugins **BlueMap** ou **squaremap** | Carte du monde généré dans le navigateur | S |
-| 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire | S à M |
+| 9.1 Noms des lieux | `lieu_dit_non_habite` (387 328 lieux-dits), `detail_orographique` (sommets, cols, vallées, gorges, cirques…), `toponyme` des lacs et rivières | Titre à l'écran en entrant dans une forêt, sur un col, au bord d'un lac (« Lac d'Annecy », « Col du Galibier »). Commande `/ou` **Décidé** : oui. Étudier aussi l'affichage dans les cartes : JourneyMap (balises ou zones, si la mod le permet depuis un serveur Paper, à vérifier) et marqueurs BlueMap. | M |
+| 9.2 Parcs et réserves | `parc_ou_reserve` (20 parcs nationaux, 58 PNR, 549 réserves naturelles…) | Message d'entrée, et éventuellement des règles (pas de construction dans les cœurs de parc ?) **Décidé** : message d'entrée seulement. | S |
+| 9.3 Point d'apparition et téléportations | — | Spawn choisi (Paris ? Puy de Dôme ?), `/tpgps` déjà là, liste de lieux célèbres `/tplieu <nom>` à partir des toponymes **Décidé** : `/tplieu` oui. | S |
+| 9.4 DOM-TOM | IGN (projections et données propres à chaque territoire) | Mondes séparés (Réunion, Martinique…) : projections différentes, gros chantier **Tout à la fin** : bonne idée, pas prioritaire. | L |
+| 9.5 Carte web | Plugins **BlueMap** ou **squaremap** | Carte du monde généré dans le navigateur **Décidé** : BlueMap. | S |
+| 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire **Décidé** : oui. | S à M |
 | 9.7 Prégénération | **Chunky** (installé) | Prégénérer des régions entières avant d'ouvrir à des joueurs | S |
-| 9.8 Saisons / météo réelle | Météo-France (API publique) | Pluie et neige selon la météo du jour à l'endroit du joueur ? Gadget | M |
+| 9.8 Saisons / météo réelle | Météo-France (API publique) | Pluie et neige selon la météo du jour à l'endroit du joueur ? Gadget **Tout à la fin** (comme 9.4) : non pour l'instant, idée gardée. | M |
 
 ## 10. Technique et outillage
 
 | Idée | Comment | Effort |
 |---|---|---|
-| 10.1 Version des caches | Un numéro de version de rendu dans le nom des tuiles : plus besoin de vider les caches à la main | S |
-| 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE | S |
-| 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) | M |
-| 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel | M |
-| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte | S |
-| 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) | S |
+| 10.1 Version des caches | Un numéro de version de rendu dans le nom des tuiles : plus besoin de vider les caches à la main **Décidé** : oui, en gardant 3 versions de cache au plus. | S |
+| 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE **Décidé** : les deux (jar exécutable et image Docker). | S |
+| 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) **Décidé** : oui. | M |
+| 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel **Décidé** : oui, tests unitaires et non-régression. | M |
+| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **En question** : intérêt à préciser. | S |
+| 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) **Décidé** : oui, à faire en premier. | S |
 | 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |
-| 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) | M |
+| 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. | M |
 
 ---
 
