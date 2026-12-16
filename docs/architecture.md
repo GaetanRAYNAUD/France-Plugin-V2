@@ -351,23 +351,24 @@ Pour vérifier un changement sans lancer le jeu :
    - `posinfo <x> <y> <z>` : coordonnées Lambert 93 et GPS, altitude et sol décodés à ce bloc.
 4. Comparer l'image `rendermap` avec le PNG `ground` de la même zone.
 
-## Points faibles connus (état juillet 2024, revu en décembre 2026)
+## Points faibles connus (revu le 16 décembre 2026)
 
-- `DATA_PATH` non défini → crash au chargement de `Main` (`Path.of(null)`).
-- `WaterGeoPackageService` : reste de debug dans le constructeur (`featureDao.query("fid = 132984")`)
-  qui peut planter sur un autre jeu de données ; méthodes `getMinMap` / `anyNeighbourIsNotWater` inutilisées.
-- `FranceChunkGenerator` : log de debug sur une coordonnée en dur.
 - Altitude encodée en décimètres mais arrondie au mètre avant (`Math.round` puis `*10`) : la
-  précision décimétrique est perdue.
-- `IgnElevationService` découpe le GeoTIFF en `width` colonnes alors que la `BBOX` demandée a une
-  marge de 0,5 m de plus : léger décalage possible.
-- Les singletons `getInstance()` ne sont pas thread-safe alors que Paper génère les chunks
-  en parallèle et que Jetty sert jusqu'à 16 requêtes en parallèle.
-- `/tpaddr` n'est pas déclarée dans `plugin.yml` (enregistrée via Brigadier, ça marche quand même).
-- L'URL `api-adresse.data.gouv.fr` et le WMS `data.geopf.fr/wms-r` sont des services publics
-  susceptibles d'avoir évolué depuis 2024 : à vérifier en cas d'erreur.
-- Aucune gestion des DOM-TOM (projection et emprise propres à la métropole), malgré les couleurs
-  mangrove / canne à sucre.
+  précision décimétrique est perdue (roadmap 8.3 : demi-dalles).
+- Joints entre tuiles d'altitude : marge de 2 pixels seulement, une marche d'un bloc reste
+  possible à la jonction (roadmap 10.8).
+- Les services d'accès aux données (GeoPackage, cache Guava du plugin) n'ont pas été audités pour
+  l'accès concurrent ; seuls les singletons sont sûrs (holder).
+- Aucune gestion des DOM-TOM (projection et emprise propres à la métropole), malgré la couleur
+  canne à sucre (roadmap 9.4).
+
+Réglés en décembre 2026 : `DATA_PATH` absent (message clair au démarrage), code de debug
+(requête `fid = 132984`, méthodes mortes, log sur une coordonnée en dur), singletons non
+thread-safe (création paresseuse par classe holder), commande `tploc` déclarée en double dans
+`plugin.yml` (toutes les commandes passent par Brigadier), `BBOX` WMS élargie de 0,5 m de chaque
+côté (pixels étirés de 1/1028, décalage jusqu'à 0,5 m sur la tuile ; il faut retélécharger
+`elevation_raw/` téléchargé avant).
+
 - **Régression Paper 26.4 (`26.4-70-main` alpha) — pourquoi le plugin est resté en 26.3** :
   en Minecraft 26.4, Mojang a extrait le corps du lambda de `NoiseBasedChunkGenerator.buildTerrain`
   dans une méthode privée `buildTerrain(..., NoiseSettings)`. Lors du rebase du patch Paper sur

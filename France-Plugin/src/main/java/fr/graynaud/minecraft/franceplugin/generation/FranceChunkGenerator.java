@@ -1,6 +1,5 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
@@ -11,8 +10,6 @@ import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
 import org.jetbrains.annotations.NotNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.awt.Color;
 import java.util.List;
@@ -25,8 +22,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
     private static final float NEGATIVE_MARGIN = 64f;
-    private static final Logger log = LoggerFactory.getLogger(FranceChunkGenerator.class);
-
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
         return List.of(new FranceBlockPopulator());
@@ -46,9 +41,6 @@ public class FranceChunkGenerator extends ChunkGenerator {
                 float elevation = ELEVATION_SERVICE.getData(blockPos);
                 int generateElevation = (int) (elevation + chunkData.getMinHeight() + NEGATIVE_MARGIN);
 
-                if (blockPos.getX() == Lambert93Utils.lambertToBlockX(639631) && blockPos.getZ() == Lambert93Utils.lambertToBlockZ(6868382)) {
-                    log.info("Elevation: {}", elevation);
-                }
 
                 Color ground = GROUND_SERVICE.getData(blockPos);
 

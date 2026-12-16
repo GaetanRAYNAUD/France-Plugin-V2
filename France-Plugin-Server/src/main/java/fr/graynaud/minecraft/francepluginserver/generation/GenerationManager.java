@@ -19,8 +19,6 @@ import java.util.function.BiConsumer;
 
 public class GenerationManager {
 
-    private static GenerationManager INSTANCE;
-
     private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
 
     private static final VegetationGeoPackageService VEGETATION_SERVICE = VegetationGeoPackageService.getInstance();
@@ -32,11 +30,15 @@ public class GenerationManager {
     private final Path groundCache;
 
     public static GenerationManager getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new GenerationManager();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final GenerationManager INSTANCE = new GenerationManager();
     }
 
     private GenerationManager() {

@@ -14,14 +14,16 @@ import java.io.InputStream;
 
 public class ElevationService extends CachedGenerationService<float[][], Float> {
 
-    private static ElevationService INSTANCE;
-
     public static ElevationService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new ElevationService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final ElevationService INSTANCE = new ElevationService();
     }
 
     private ElevationService() {

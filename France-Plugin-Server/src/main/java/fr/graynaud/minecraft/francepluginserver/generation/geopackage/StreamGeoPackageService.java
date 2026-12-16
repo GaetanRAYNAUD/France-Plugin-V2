@@ -39,16 +39,18 @@ public class StreamGeoPackageService implements GeoPackageService {
 
     private static final Paint DEFAULT_PAINT = paint(2);
 
-    private static StreamGeoPackageService INSTANCE;
-
     private final FeatureIndexManager indexer;
 
     public static StreamGeoPackageService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new StreamGeoPackageService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final StreamGeoPackageService INSTANCE = new StreamGeoPackageService();
     }
 
     private StreamGeoPackageService() {

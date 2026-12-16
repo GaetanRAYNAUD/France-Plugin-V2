@@ -34,16 +34,18 @@ public class VegetationGeoPackageService implements GeoPackageService {
                                                             "Mangrove", new Paint(new Color(0, 50, 0), 0), //Palétuvier
                                                             "Canne à sucre", new Paint(new Color(0, 150, 0), 0));
 
-    private static VegetationGeoPackageService INSTANCE;
-
     private final FeatureIndexManager indexer;
 
     public static VegetationGeoPackageService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new VegetationGeoPackageService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final VegetationGeoPackageService INSTANCE = new VegetationGeoPackageService();
     }
 
     private VegetationGeoPackageService() {

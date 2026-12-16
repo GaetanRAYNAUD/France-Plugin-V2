@@ -34,8 +34,6 @@ public class IgnElevationService {
 
     private static final Random RANDOM = new Random();
 
-    private static IgnElevationService INSTANCE;
-
     private static final String ROOT_URL =
             "https://data.geopf.fr/wms-r?LAYERS=RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS&FORMAT=image/geotiff&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&CRS=IGNF:LAMB93&WIDTH=";
 
@@ -67,11 +65,15 @@ public class IgnElevationService {
     private final Path rawCache;
 
     public static IgnElevationService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new IgnElevationService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final IgnElevationService INSTANCE = new IgnElevationService();
     }
 
     static {
@@ -102,9 +104,11 @@ public class IgnElevationService {
             Path rawCacheFile = TileCacheUtils.getOrCreate(
                     this.rawCache.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + ".tif"),
                     rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
-                            ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE - 0.5) + "," +
-                            (boundingBox.getMinLatitude() - FILTER_SIZE - 0.5) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE + 0.5) + "," +
-                            (boundingBox.getMaxLatitude() + FILTER_SIZE + 0.5)), response -> {
+                            // One pixel per metre: the BBOX spans exactly width × height metres, so that each pixel is sampled at
+                            // the centre of its block, like the vector layers drawn with Java2D.
+                            ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
+                            (boundingBox.getMinLatitude() - FILTER_SIZE) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE) + "," +
+                            (boundingBox.getMaxLatitude() + FILTER_SIZE)), response -> {
                         if (response.getCode() != 200) {
                             throw new IOException("IGN WMS returned HTTP " + response.getCode());
                         }

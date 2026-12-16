@@ -57,14 +57,16 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
 
     private static final Map<Integer, Color> COLOR_MAP = new ConcurrentHashMap<>();
 
-    private static GroundService INSTANCE;
-
     public static GroundService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new GroundService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final GroundService INSTANCE = new GroundService();
     }
 
     private GroundService() {

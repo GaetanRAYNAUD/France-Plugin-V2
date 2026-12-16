@@ -105,8 +105,6 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     private static final int OFFSET = 256 * 256 * 256;
 
-    private static WaterGeoPackageService INSTANCE;
-
     private final FeatureIndexManager indexer;
 
     /**
@@ -146,11 +144,15 @@ public class WaterGeoPackageService implements GeoPackageService {
     }
 
     public static WaterGeoPackageService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new WaterGeoPackageService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final WaterGeoPackageService INSTANCE = new WaterGeoPackageService();
     }
 
     private WaterGeoPackageService() {

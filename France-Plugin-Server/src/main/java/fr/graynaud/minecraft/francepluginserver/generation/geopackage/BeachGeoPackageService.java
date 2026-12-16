@@ -23,16 +23,18 @@ public class BeachGeoPackageService implements GeoPackageService {
                                                                "Rocher", new Paint(Color.DARK_GRAY, 0),
                                                                "Sable", new Paint(Color.YELLOW, 0));
 
-    private static BeachGeoPackageService INSTANCE;
-
     private final FeatureIndexManager indexer;
 
     public static BeachGeoPackageService getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new BeachGeoPackageService();
-        }
+        return Holder.INSTANCE;
+    }
 
-        return INSTANCE;
+    /**
+     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     */
+    private static final class Holder {
+
+        private static final BeachGeoPackageService INSTANCE = new BeachGeoPackageService();
     }
 
     private BeachGeoPackageService() {
