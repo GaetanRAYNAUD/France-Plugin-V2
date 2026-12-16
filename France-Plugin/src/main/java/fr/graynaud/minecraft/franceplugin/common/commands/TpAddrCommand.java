@@ -24,7 +24,7 @@ public class TpAddrCommand {
 
     private static final CommandException INVALID_POSITION = new CommandException(Component.translatable("commands.teleport.invalidPosition").toString());
 
-    private static final String ROOT_URL = "https://api-adresse.data.gouv.fr/search?limit=1&autocomplete=0&q=";
+    private static final String ROOT_URL = "https://data.geopf.fr/geocodage/search?limit=1&autocomplete=0&q=";
 
     private static final CloseableHttpClient HTTP_CLIENT = HttpClientBuilder.create()
                                                                             .setConnectionManager(new BasicHttpClientConnectionManager())

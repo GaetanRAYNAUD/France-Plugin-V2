@@ -309,7 +309,7 @@ Un monde qui existait déjà, généré sans le plugin, n'est pas effacé : le s
 
 Commandes (permission `minecraft.command.teleport`) :
 - `/tploc <x> <y> <z>` : x et z en Lambert 93, y en coordonnée Minecraft.
-- `/tpaddr <adresse>` : géocode via `api-adresse.data.gouv.fr` (renvoie du Lambert 93) puis TP au
+- `/tpaddr <adresse>` : géocode via la Géoplateforme `data.geopf.fr/geocodage` (renvoie du Lambert 93) puis TP au
   bloc le plus haut.
 - `/tpgps <latitude>, <longitude>` : TP au sol au point GPS (WGS84), au format copié depuis Google
   Maps (`48.94299418792617, 2.157406220198982` ; un espace seul suffit aussi). Depuis la console :
@@ -367,7 +367,8 @@ Réglés en décembre 2026 : `DATA_PATH` absent (message clair au démarrage), c
 thread-safe (création paresseuse par classe holder), commande `tploc` déclarée en double dans
 `plugin.yml` (toutes les commandes passent par Brigadier), `BBOX` WMS élargie de 0,5 m de chaque
 côté (pixels étirés de 1/1028, décalage jusqu'à 0,5 m sur la tuile ; il faut retélécharger
-`elevation_raw/` téléchargé avant).
+`elevation_raw/` téléchargé avant), géocodage `api-adresse.data.gouv.fr` remplacé par son
+successeur Géoplateforme `data.geopf.fr/geocodage` (même réponse).
 
 - **Régression Paper 26.4 (`26.4-70-main` alpha) — pourquoi le plugin est resté en 26.3** :
   en Minecraft 26.4, Mojang a extrait le corps du lambda de `NoiseBasedChunkGenerator.buildTerrain`
