@@ -239,8 +239,13 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
 - **Lissage de l'altitude** (`IgnElevationService`) : filtre adaptatif type Lee/Kuan sur une
   fenêtre 5×5 (coefficient de variation `sd/mean` : ≤ 1 → moyenne, ≥ √3 → valeur brute, entre
   les deux → mélange exponentiel). Avant lissage, les pixels d'eau sont tronqués à l'entier.
-  Après lissage, chaque eau dormante est mise à son niveau plat et les berges qui la bordent sont
-  relevées au moins à ce niveau, pour que l'eau générée ne déborde pas.
+  Après lissage, chaque eau dormante est mise à son niveau plat ; une eau courante prend le
+  minimum de l'eau courante dans une fenêtre de 17×17 (le MNT remonte sur la berge au bord du
+  polygone : sans ça l'eau était posée en gradins sur la rive et coulait dans la rivière). Les
+  terres qui bordent l'eau sont ensuite relevées au moins à sa surface, pour qu'elle ne déborde
+  pas, et chaque pixel de ruisseau (`StreamGeoPackageService`, absent des surfaces) est abaissé
+  au niveau de son voisin de terre le plus bas. La fenêtre est tronquée au bord de la tuile (marge
+  de 2 pixels seulement) : une marche d'un bloc reste possible à la jonction de deux tuiles.
 - **Profondeur de l'eau** (`WaterGeoPackageService`, refaite en décembre 2026) : le MNT donne la
   surface de l'eau, pas le fond, et la BD TOPO n'a pas de bathymétrie (`plan_d_eau.hauteur_d_eau_maximale`
   est vide). La surface vient donc de la tuile `elevation` : niveau plat pour une eau dormante
