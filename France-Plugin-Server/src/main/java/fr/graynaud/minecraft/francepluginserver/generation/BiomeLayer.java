@@ -19,7 +19,8 @@ import java.nio.file.Path;
  * {@code VegetationService}: see the encoding contract in docs/architecture.md.
  * <p>
  * Mountain stages follow the temperature, not the altitude: a pixel is as cold as its altitude and its massif, so the
- * tree line and the snow line sit higher in the warm southern Alps and the Pyrenees than in the Jura or the northern Alps.
+ * tree line and the snow line sit higher in the warm southern Alps and the Pyrenees than in the Jura or the northern Alps,
+ * and lower on the north faces than on the south faces ({@link #exposure}).
  */
 public final class BiomeLayer {
 
@@ -90,6 +91,23 @@ public final class BiomeLayer {
     static final double MOUNTAIN = 7;
 
     /**
+     * Largest temperature correction for the exposure of a slope (roadmap 6.3), °C: north faces this much colder, south
+     * faces this much warmer.
+     */
+    static final double EXPOSURE = 1.5;
+
+    /**
+     * Pixels on each side over which the slope of {@link #exposure} is measured: the exposure of the mountainside, not of
+     * every bump.
+     */
+    private static final int EXPOSURE_RADIUS = 8;
+
+    /**
+     * Slope (rise over run) from which the exposure has its full effect: about 27°.
+     */
+    private static final double STEEP_SLOPE = 0.5;
+
+    /**
      * Sea depth in blocks from which the ocean is deep: about 63 m of real depth (see {@code SeaService.blocks}).
      */
     static final int DEEP_SEA = 30;
@@ -143,7 +161,8 @@ public final class BiomeLayer {
                 int green = Float.isNaN(trees) ? 0 : Math.min(254, Math.round(trees)) + 1;
                 float rain = precipitation[y][x];
                 int red = Math.clamp(Math.round(rain / 20), 1, 127) | (isSummerDry(temperature[y][x], celsius, rain) ? 0x80 : 0);
-                image.setRGB(x, y, red << 16 | green << 8 | essences[y][x] << 5 | biome(rgb, corine[y][x], celsius, mediterranean).id());
+                double exposed = celsius + exposure(elevation, x, y);
+                image.setRGB(x, y, red << 16 | green << 8 | essences[y][x] << 5 | biome(rgb, corine[y][x], exposed, mediterranean).id());
             }
         }
 
@@ -224,6 +243,38 @@ public final class BiomeLayer {
             return temperature < MOUNTAIN + 1 ? Biome.MEADOW : Biome.PLAINS;
         }
         return temperature < MOUNTAIN ? Biome.MEADOW : Biome.PLAINS;
+    }
+
+    /**
+     * Roadmap 6.3: temperature correction (°C) for the exposure of the slope at a pixel. A north face (ubac) gets less sun
+     * than a south face (adret): its snow stays lower and its trees stop lower, by about {@value #EXPOSURE} °C either way
+     * on a steep slope, some 250 m of altitude. Flat ground and gentle slopes get a smaller share of it, nothing when flat.
+     * The slope is measured over {@value #EXPOSURE_RADIUS} pixels on each side, clamped at the tile edges.
+     */
+    static double exposure(BufferedImage elevation, int x, int y) {
+        int width = elevation.getWidth();
+        int height = elevation.getHeight();
+        int north = Math.max(0, y - EXPOSURE_RADIUS);
+        int south = Math.min(height - 1, y + EXPOSURE_RADIUS);
+        int west = Math.max(0, x - EXPOSURE_RADIUS);
+        int east = Math.min(width - 1, x + EXPOSURE_RADIUS);
+        if (south == north || east == west) {
+            return 0;
+        }
+
+        // Image rows go from north to south: rising towards the south means a slope facing north
+        double southward = (altitude(elevation, x, south) - altitude(elevation, x, north)) / (south - north);
+        double eastward = (altitude(elevation, east, y) - altitude(elevation, west, y)) / (east - west);
+        double slope = Math.hypot(southward, eastward);
+        if (slope == 0) {
+            return 0;
+        }
+
+        return -EXPOSURE * (southward / slope) * Math.min(1, slope / STEEP_SLOPE);
+    }
+
+    private static double altitude(BufferedImage elevation, int x, int y) {
+        return metres(elevation.getRGB(x, y) & 0xFFFFFF);
     }
 
     /**

@@ -34,7 +34,7 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
   Cover 2018 et des normales Météo-France ; les étages de montagne suivent la température.
   Marais avec nénuphars et chênes des marais.
 - **Montagne** : glaciers en neige sur glace compacte (6.1), pierre au-dessus de la limite des
-  arbres et sur les roches nues et éboulis CORINE, neige sur les plus hauts pics (6.3 en partie).
+  arbres et sur les roches nues et éboulis CORINE, neige sur les plus hauts pics, plus bas sur les versants nord (6.3), éboulis au pied des parois (8.4).
 - Pas de grottes. Minerais vanilla deux fois moins denses, comptés depuis la surface et modulés
   par la roche (4.1, 4.3).
 - **Mer** (5.1, 5.3, 5.4) : remplie depuis le large jusqu'au trait de côte BD TOPO, fond EMODnet
@@ -70,7 +70,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 7.3 Arbres remarquables, 7.6 Fleurs et fougères | `df1a907` |
 | 17/12/2026 | 6.2 Fond du Léman, 7.2 Hauteur des arbres | `79617c6` |
 | 17/12/2026 | 2.7, 3.7, 6.6, 6.7, 7.7 à 7.11 Monde plus vivant | `14c1907` |
-| 17/12/2026 | 1.8 Couleurs régionales, 7.1 Essences réelles, 9.9 Faune sauvage | « Tint the regions, plant the real species, let the wild animals in » |
+| 17/12/2026 | 1.8 Couleurs régionales, 7.1 Essences réelles, 9.9 Faune sauvage | `5522152` |
+| 17/12/2026 | 6.3 Neige selon l'exposition, 8.4 Éboulis | « Shade the north faces, gather the scree » |
 
 ---
 
@@ -135,7 +136,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
 | **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) **Fait** le 17/12/2026 : bathymétrie EMODnet (UE), mer remplie depuis le large jusqu'à la ligne des plus hautes eaux, profondeur réelle jusqu'à 20 m puis tassée jusqu'à 60 blocs (le monde n'a que 64 blocs sous la mer). | L |
-| 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte | M |
+| 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte **En attente** (17/12/2026) : le SHOM ne sert Litto3D qu'en images colorées (WMS) ou en dalles de 1 km² à télécharger, des centaines de Go pour les côtes entières, au-delà des 10 Go acceptés. Possible à la place : les MNT topo-bathymétriques côtiers du SHOM à 20 m (HOMONIM, TANDEM, PAPI : Pertuis charentais, Arcachon, Gironde, Morbihan, golfe normand-breton, Pas-de-Calais, Saint-Jean-de-Luz), environ 100 Mo par zone, en téléchargement direct. | M |
 | 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) **Fait** le 17/12/2026 : les îles viennent du RGE ALTI avec la mer, Corse comprise ; emprise du serveur corrigée (arguments dans le désordre). | S |
 | 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable **Fait** le 17/12/2026 : rochers à fleur d'eau (rayon 2), hauts-fonds de sable d'un bloc (rayon 6). | S |
 | 5.5 Marée | `zone_d_estran` (déjà en plage) | Le jeu n'a pas de marées : garder l'estran en sable, ou le mettre en eau peu profonde ? **Décidé** : l'estran reste en sable. | S |
@@ -146,7 +147,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 |---|---|---|---|
 | 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? **Décidé** : oui. **Fait** le 16/12/2026 : neige sur 4 blocs de `packed_ice`, suit le relief (en eau, ils prenaient le niveau du torrent et creusaient des fosses). Glace sur l'eau des pics. | S |
 | 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman **Fait** le 17/12/2026 pour le Léman : swissBATHY3D (swisstopo), profondeur réelle jusqu'à 254 blocs (plafond de l'encodage) ; pas de modèle de fond ouvert pour Annecy ni le Bourget, ils gardent le modèle. | M |
-| 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. | S |
+| 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. **Fait** le 17/12/2026 : la température des étages de montagne est corrigée selon l'exposition de la pente (jusqu'à 1,5 °C, environ 250 m : ubac plus froid, adret plus chaud), donc la neige au sol et la limite des arbres descendent sur les versants nord (neige du Mont-Blanc dès 2 486 m au nord au lieu de 2 722 m ; névés du Pic du Midi au nord). Les parois trop raides (falaises) gardent la roche nue, même sous la neige. | S |
 | 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés **Fait** le 17/12/2026 : chaque marche (eau d'au moins 2 blocs) coule dès la génération et donne un bloc d'eau courante au-dessus du palier bas (l'eau ne s'étale pas sur l'eau) ; les rives près des marches sont relevées d'un bloc pour qu'il n'en sorte pas. Mesuré sur l'Arve à Chamonix : aucune eau hors du lit. | M |
 | 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
 | 6.6 Bords de l'eau vivants | `surface_hydrographique`, ruisseaux | Roseaux (canne à sucre) au bord de tous les étangs et rivières calmes, nénuphars sur les eaux dormantes, herbiers au fond des rivières **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : roseaux sur les rives d'eau douce, nénuphars sur l'eau peu profonde, herbiers au fond. | S |
@@ -175,7 +176,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 8.1 Écrêtage du Mont Blanc | — | **Clos** : écrêtage accepté (marginal) | — |
 | 8.2 LiDAR HD pour le relief | **IGN LiDAR HD** (MNT à 50 cm) | Plus fin que le RGE ALTI au mètre (falaises, berges, gorges). Gros volumes : à évaluer **Écarté** : inutile, les blocs font 1 m comme le RGE ALTI. | L |
 | 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces **Décidé** : oui, seulement quand la demi-dalle du bloc existe. **Fait** le 17/12/2026 : dalles de pierre, grès, granite, diorite, andésite, tuf, pierre taillée et neige à 4 couches ; l'herbe et la terre n'ont pas de dalle. | M |
-| 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence **Décidé** : seulement si le caractère naturel du talus est sûr. | S |
+| 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence **Décidé** : seulement si le caractère naturel du talus est sûr. **Fait** le 17/12/2026, autrement : la BD TOPO ne dit pas quel talus est naturel, donc pas de talus BD TOPO. À la place, **éboulis** déduits du relief : une colonne presque plate à 5 blocs au plus d'une paroi d'au moins 10 blocs plus haute prend du gravier, de la pierre cassée et la roche du lieu (6 % du massif du Mont-Blanc, 1,6 % du Pic du Midi, rien à Paris). | S |
 
 ## 9. Monde et jeu
 
@@ -212,8 +213,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 ## Ordre proposé (à discuter)
 
 1. ~~Biomes (section 1)~~ : fait.
-2. Glaciers, neige, limite des arbres (6.1, 6.3, 7.4) : 6.1 et 7.4 faits, 6.3 en partie (reste la
-   neige selon l'exposition).
+2. ~~Glaciers, neige, limite des arbres (6.1, 6.3, 7.4)~~ : faits.
 3. ~~Minerais vanilla par profondeur (4.1)~~ : fait avec 4.3 ; grottes vanilla (3.6) repoussées.
 4. ~~Géologie (section 2)~~ : faite. La base pour les grottes karstiques (3.2) et les minerais liés à la roche (4.3).
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).

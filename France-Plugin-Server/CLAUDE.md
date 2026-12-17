@@ -35,7 +35,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   leur création, passer par `Main` créait un cycle d'initialisation.
 - `places/PlaceService` — noms de lieux, parcs et lacs (roadmap 9.1 à 9.3), en mémoire.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
-- `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat.
+- `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat
+  (température corrigée selon l'exposition de la pente).
 - `generation/GeologyLayer` — gisements (`geology/DepositService`, BRGM, en bleu), roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par
   `geology/Charm50Service`, 1/50 000) et sol (`geology/SoilService`,
   INRAE, brut dans `cache/soil_raw/v1/`) par pixel.

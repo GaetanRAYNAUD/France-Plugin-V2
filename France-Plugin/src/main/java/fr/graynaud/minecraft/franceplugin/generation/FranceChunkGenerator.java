@@ -46,6 +46,21 @@ public class FranceChunkGenerator extends ChunkGenerator {
     private static final int CLIFF = 3;
 
     /**
+     * Height of a rock wall above a column from which the column is part of the scree at its foot (roadmap 8.4).
+     */
+    private static final int SCREE_WALL = 10;
+
+    /**
+     * Horizontal distance from a rock wall up to which its scree lies, in blocks.
+     */
+    private static final int SCREE_REACH = 5;
+
+    /**
+     * The eight horizontal directions, as x and z steps.
+     */
+    private static final int[][] DIRECTIONS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+    /**
      * Sand under the surface of a dune.
      */
     private static final Material[] DUNE = {Material.SAND, Material.SAND, Material.SAND, Material.SAND};
@@ -58,16 +73,16 @@ public class FranceChunkGenerator extends ChunkGenerator {
     static final float NEGATIVE_MARGIN = 64f;
 
     /**
-     * Slab laid on a surface block where the ground is half a block higher (roadmap 8.3), for the blocks that have one.
-     * Grass, dirt, sand and most rocks of the map have none: they stay on whole blocks.
-     */
-    /**
      * Sea depth in blocks from which the bed is gravel instead of sand.
      */
     private static final int DEEP_SEA_BED = 30;
 
     private static final int MAX_KELP = 15;
 
+    /**
+     * Slab laid on a surface block where the ground is half a block higher (roadmap 8.3), for the blocks that have one.
+     * Grass, dirt, sand and most rocks of the map have none: they stay on whole blocks.
+     */
     private static final Map<Material, BlockData> HALF_BLOCKS = Map.of(Material.STONE, Material.STONE_SLAB.createBlockData(),
                                                                        Material.COBBLESTONE, Material.COBBLESTONE_SLAB.createBlockData(),
                                                                        Material.SANDSTONE, Material.SANDSTONE_SLAB.createBlockData(),
@@ -180,10 +195,15 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     chunkData.setBlock(x, top, z, Material.COBBLESTONE);
                 } else if (GroundService.SAND_COLOR.equals(ground)) {
                     chunkData.setBlock(x, top, z, Material.SAND);
+                } else if (isCliff(blockPos, top, chunkData)) {
+                    // Too steep to hold a soil, or snow: the rock shows
+                    chunkData.setBlock(x, top, z, rock);
                 } else if (Biome.JAGGED_PEAKS.equals(biome)) {
                     chunkData.setBlock(x, top, z, Material.SNOW_BLOCK);
-                } else if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome) || isCliff(blockPos, top, chunkData)) {
-                    // Bare rock and scree (CORINE), above the tree line, or too steep to hold a soil: the rock shows
+                } else if (!Biome.BEACH.equals(biome) && isScree(blockPos, top, chunkData)) {
+                    chunkData.setBlock(x, top, z, scree(rock, random));
+                } else if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
+                    // Bare rock and scree (CORINE), or above the tree line: the rock shows
                     chunkData.setBlock(x, top, z, rock);
                 } else if (Biome.BEACH.equals(biome)) {
                     // Dunes and sands (CORINE) away from the foreshore
@@ -279,6 +299,43 @@ public class FranceChunkGenerator extends ChunkGenerator {
             }
         }
         return false;
+    }
+
+    /**
+     * Roadmap 8.4: a nearly flat column (no neighbour more than a block higher or lower) within {@value #SCREE_REACH}
+     * blocks of a rock wall at least {@value #SCREE_WALL} blocks above it lies at the foot of a cliff, where the fallen
+     * stones gather. Steep slopes are left alone: measured on the regression tiles, the scree covers 6 % of the Mont-Blanc
+     * massif, 1.6 % of the Pic du Midi and nothing in Paris.
+     */
+    private static boolean isScree(BlockPos blockPos, int top, ChunkGenerator.ChunkData chunkData) {
+        for (BlockPos neighbour : new BlockPos[]{blockPos.east(), blockPos.west(), blockPos.north(), blockPos.south()}) {
+            if (Math.abs(surfaceY(neighbour, chunkData) - top) > 1) {
+                return false;
+            }
+        }
+        for (int[] direction : DIRECTIONS) {
+            for (int distance = 1; distance <= SCREE_REACH; distance++) {
+                BlockPos other = blockPos.offset(direction[0] * distance, 0, direction[1] * distance);
+                if (surfaceY(other, chunkData) - top >= SCREE_WALL) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Surface block of a scree: gravel, broken rock (cobblestone for the plain stone) and blocks of the rock itself.
+     */
+    private static Material scree(Material rock, Random random) {
+        int roll = random.nextInt(10);
+        if (roll < 4) {
+            return Material.GRAVEL;
+        }
+        if (roll < 7) {
+            return rock == Material.STONE ? Material.COBBLESTONE : rock;
+        }
+        return roll < 9 ? Material.COBBLESTONE : rock;
     }
 
     /**

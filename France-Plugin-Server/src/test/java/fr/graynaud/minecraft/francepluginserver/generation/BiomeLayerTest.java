@@ -4,6 +4,8 @@ import fr.graynaud.minecraft.francepluginserver.generation.BiomeLayer.Biome;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.util.function.IntBinaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -68,5 +70,29 @@ class BiomeLayerTest {
         assertEquals(Biome.PLAINS, BiomeLayer.biome(rgb(0, 200, 0), NONE, BiomeLayer.MOUNTAIN + 2, false));
         assertEquals(Biome.MEADOW, BiomeLayer.biome(NONE, NONE, BiomeLayer.MOUNTAIN - 1, false));
         assertEquals(Biome.PLAINS, BiomeLayer.biome(NONE, NONE, 12, false));
+    }
+
+    /**
+     * Elevation tile of 32 pixels whose altitude (decimetres) is given by {@code decimetres(x, y)}.
+     */
+    private static BufferedImage elevation(IntBinaryOperator decimetres) {
+        BufferedImage image = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                image.setRGB(x, y, decimetres.applyAsInt(x, y));
+            }
+        }
+        return image;
+    }
+
+    @Test
+    void northFacesAreColderThanSouthFaces() {
+        // Rows go from north to south: 1 m more per row southwards is a steep slope facing north
+        assertEquals(-BiomeLayer.EXPOSURE, BiomeLayer.exposure(elevation((x, y) -> 1000 + y * 10), 16, 16), 1e-9);
+        assertEquals(BiomeLayer.EXPOSURE, BiomeLayer.exposure(elevation((x, y) -> 1000 - y * 10 + 500), 16, 16), 1e-9);
+        assertEquals(0, BiomeLayer.exposure(elevation((x, y) -> 1000 + x * 10), 16, 16), 1e-9);
+        assertEquals(0, BiomeLayer.exposure(elevation((x, y) -> 1000), 16, 16), 1e-9);
+        // A gentle slope gets a share of it
+        assertEquals(-BiomeLayer.EXPOSURE / 5, BiomeLayer.exposure(elevation((x, y) -> 1000 + y), 16, 16), 1e-9);
     }
 }

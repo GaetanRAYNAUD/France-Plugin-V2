@@ -18,7 +18,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 ## Repères
 
 - `generation/FranceChunkGenerator` — pose par colonne la roche de la carte géologique, les couches du sol, la
-  surface (selon sol, biome et pente) et l'eau.
+  surface (selon sol, biome et pente, éboulis au pied des parois) et l'eau.
 - `generation/terrain/GeologyService` — roche et sol par bloc (couche `geology`).
 - `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4),
   remplacés par leur variante régionale de `generation/BiomeVariants` (couleurs de l'herbe et des feuilles par climat,

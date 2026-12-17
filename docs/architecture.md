@@ -345,7 +345,18 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   `stony_peaks` et `windswept_hills` (roches nues et éboulis CORINE, ou au-dessus de la limite des
   arbres), glace sur l'eau en `jagged_peaks` et `frozen_peaks`. Ailleurs, la neige vient du jeu :
   il neige dans les biomes froids (`grove`, pics), et la neige s'accumule en couches pendant les
-  intempéries.
+  intempéries. Une paroi (falaise, 3 blocs d'écart avec une voisine) reste en roche nue, même en
+  `jagged_peaks`.
+- **Exposition** (roadmap 6.3, `BiomeLayer.exposure`) : avant de choisir l'étage de montagne, la
+  température est corrigée selon la pente mesurée sur 8 pixels de part et d'autre : jusqu'à
+  -1,5 °C sur un versant nord raide (ubac), +1,5 °C au sud (adret), à pleine valeur dès 27° de
+  pente, rien sur le plat. La neige au sol et la limite des arbres descendent d'environ 250 m au
+  nord et montent d'autant au sud.
+- **Éboulis** (roadmap 8.4, `FranceChunkGenerator.isScree`) : une colonne presque plate (aucune
+  voisine à plus d'un bloc d'écart) à 5 blocs au plus d'une paroi d'au moins 10 blocs plus haute
+  prend en surface du gravier (40 %), de la pierre cassée ou la roche du lieu. Pas sur les plages
+  ni sous la neige. Les talus `ligne_orographique` de la BD TOPO ne sont pas utilisés : ils
+  mêlent talus naturels et remblais de routes.
 - **Mer** (`sea/SeaService`, roadmap 5.1, 5.3, 5.4, décembre 2026) :
   - **Où** : ni le RGE ALTI ni la BD TOPO n'ont de polygone de mer. Le RGE ALTI n'a pas de donnée
     au large (-99999), mais près des côtes il donne la surface de la mer ou l'estran à marée basse
