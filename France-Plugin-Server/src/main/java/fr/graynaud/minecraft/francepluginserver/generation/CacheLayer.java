@@ -10,6 +10,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -127,7 +128,8 @@ public enum CacheLayer {
         boolean legacyIsCurrent = versionName().equals(legacyVersionName());
         for (Path tile : legacyTiles) {
             if (legacyIsCurrent && !tile.getFileName().toString().endsWith(".tmp")) {
-                Files.move(tile, this.folder.resolve(tile.getFileName()));
+                // Replacing: a stop in the middle of a previous move left some tiles on both sides
+                Files.move(tile, this.folder.resolve(tile.getFileName()), StandardCopyOption.REPLACE_EXISTING);
             } else {
                 Files.delete(tile);
             }

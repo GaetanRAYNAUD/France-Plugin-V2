@@ -66,7 +66,7 @@ public class PosInfoCommand {
                                      .appendNewline()
                                      .append(copyableLine("GPS", gpsText, "Copier la latitude, longitude"))
                                      .appendNewline()
-                                     .append(line("Élévation", String.format("%.1f m (Y=%d%s)", elevation, generatedY, FranceChunkGenerator.isHalf(blockPos) ? ", demi-bloc au-dessus" : "")))
+                                     .append(line("Élévation", String.format("%.1f m (Y=%d%s)", elevation, generatedY, FranceChunkGenerator.isHalf(blockPos) ? ", +½ : demi-dalle si le bloc en a une" : "")))
                                      .appendNewline()
                                      .append(line("Terrain", describeGround(ground) + " " + formatRgb(ground)))
                                      .appendNewline()
