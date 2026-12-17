@@ -205,6 +205,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) **Fait** le 16/12/2026 (voir « Points faibles connus » dans l'architecture). | S |
 | 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |
 | 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. **Clos** le 17/12/2026 après mesure : sur 617 jonctions de tuiles en cache, les écarts d'altitude au joint sont ceux de l'intérieur (61 594 pixels à 1 m ou plus au joint, 62 098 sur la colonne voisine ; 3 000 contre 3 050 à 2 m ou plus). La marge de 2 pixels est égale au rayon du lissage : rien à corriger. | M |
+| 10.9 Inventaire de fin | En fin de roadmap : lister tout ce que le monde doit contenir (minerais, animaux, plantes, blocs de roche et de sol, structures naturelles) et vérifier que chacun apparaît au moins à un endroit, avec une position à visiter. **Demandé** le 17/12/2026. | M |
 
 ---
 
@@ -218,3 +219,4 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).
 7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.
+8. En dernier : l'inventaire de fin (10.9).
