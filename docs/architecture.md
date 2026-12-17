@@ -156,7 +156,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante), en mètres entiers pour les lacs et rivières ; un ruisseau prend l'altitude de son voisin le plus bas, au décimètre. | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`). Mer : idem avec **G=2** (`SEA_GREEN`), surface à 0 m.                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `isSea` / `waterDepth`.                                                    |
-| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). | `BiomeService.BIOMES` (indice = identifiant, bleu), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4 ; `CanopyService` (vert, -1 sans donnée). |
 | `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), **B** = minerai d'un gisement réel (0 aucun, 1 charbon, 2 fer, 3 cuivre, 4 or). | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface), `deposit` (minerai, lu par `OreGenerator`). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
@@ -291,12 +291,20 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   est vide). La surface vient donc de la tuile `elevation` : niveau plat pour une eau dormante
   (médiane des Z de tous les sommets du contour, identique dans toutes les tuiles qu'elle
   traverse ; si ces Z s'étalent sur plus de 2 m, comme les retenues qui sont des biefs de
-  rivière, ou sont inconnus (`-1000`), la surface suit le MNT), relief du MNT pour une eau courante (`Ecoulement naturel`, `Ecoulement canalisé`,
+  rivière, ou sont inconnus (`-1000`), la surface suit le MNT ; 5 m pour un `Lac`, plat quoi que
+  dise son contour : celui du Léman s'étale sur 2,6 m), relief du MNT pour une eau courante (`Ecoulement naturel`, `Ecoulement canalisé`,
   `Canal`, `Estuaire`). Le lit est creusé sous la surface selon la distance à
   la rive (distance de chanfrein 3-4 sur la tuile élargie de 134 pixels, pour rester continue
   d'une tuile à l'autre) : profondeur = `distance × 0,3`, au moins 1, au plus un plafond par nature
   (marais 1, mare et écoulement canalisé 2, lagune, canal et bassins 3, rivière et port 8,
-  estuaire, gravière et mine 10, retenues 30, lac 40, autre 3). Les polygones sont dessinés avec leur
+  estuaire, gravière et mine 10, retenues 30, lac 40, autre 3). **Fond mesuré** (6.2,
+  `LakeBedService`) : là où une grille de `$DATA_PATH/lake_beds/` couvre une eau dormante, la
+  profondeur est le niveau moins le fond mesuré, sans plafond de nature (254 au plus). Seul le Léman
+  en a une : swissBATHY3D (swisstopo, données ouvertes, fond au pas de 2 m en LV95), écrit par
+  `python -I tools/fetch_lake_beds.py data` (400 Mo téléchargés dans `data/downloads/swissbathy3d/`,
+  une valeur sur 5 lue, ramenée en Lambert 93 au pas de 10 m, PNG 16 bits en décimètres + JSON
+  d'emprise, quelques minutes). Aucun lac français n'a de modèle de fond ouvert (Annecy, Bourget :
+  relevés bruts seulement). Mesuré : 254 blocs d'eau au large d'Évian (≈ 300 m en vrai). Les polygones sont dessinés avec leur
   numéro comme couleur pour retrouver leurs pixels. Avant : niveau = 95e percentile des sommets de
   la tuile, eau empilée **au-dessus** du MNT, soit une pellicule d'un bloc sur la plupart des lacs.
   Surfaces exclues (filtre `WHERE` de `search`, utilisé aussi par `IgnElevationService` pour
@@ -496,6 +504,16 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   (table des couleurs du SDES dans le code). PNG brut gardé dans `$DATA_PATH/cache/corine_raw/`,
   comme le MNT. Les polygones CORINE font au moins 25 ha : la BD TOPO reste prioritaire pour l'eau,
   l'estran et les forêts.
+- **Hauteur de la végétation** (`CanopyService` serveur, roadmap 7.2) : modèle numérique de hauteur
+  (MNH) du LiDAR HD de l'IGN, couche `IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93` du
+  WMS-R, GeoTIFF flottant au mètre, brut dans `cache/canopy_raw/` (une requête de plus par tuile
+  `biome`). Écrit dans le vert de la tuile `biome`. Côté plugin (`CanopyService`, puis
+  `FranceBlockPopulator`), dans les forêts : moins de 2 m, pas d'arbre (clairière, coupe) ; moins de
+  8 m, petits chênes et bouleaux, petits épicéas ; 20 m et plus, grands chênes (`BIG_TREE`), grands
+  bouleaux, grands épicéas, et à 28 m et plus un épicéa géant 2×2 sur 4 ; entre les deux et sans
+  donnée, le mélange d'avant. Le MNH compte aussi les bâtiments (84 m dans Paris) : il ne sert que
+  dans les forêts. Le LiDAR HD ne couvre pas encore toute la France. Si le WMS échoue, la tuile `biome`
+  est écrite sans hauteur (vert à 0) et reste ainsi en cache : la supprimer pour réessayer.
 - **Marais** (roadmap 1.6) : `FranceBlockPopulator` pose un nénuphar sur 1 bloc de marais sur 8 et
   un chêne des marais (`TreeType.SWAMP`, avec lianes) sur 1 sur 120, seulement là où l'eau fait 1
   bloc au-dessus de la boue, comme dans les marais vanilla.

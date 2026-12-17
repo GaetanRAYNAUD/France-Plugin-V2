@@ -1,6 +1,7 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.CanopyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
@@ -25,6 +26,19 @@ public class FranceBlockPopulator extends BlockPopulator {
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
     private static final BiomeService BIOME_SERVICE = BiomeService.getInstance();
+
+    private static final CanopyService CANOPY_SERVICE = CanopyService.getInstance();
+
+    /**
+     * Measured vegetation lower than this, in metres, is a clearing, a felling or a young plantation: no tree there.
+     */
+    private static final int MIN_CANOPY = 2;
+
+    private static final int LOW_CANOPY = 8;
+
+    private static final int HIGH_CANOPY = 20;
+
+    private static final int GIANT_CANOPY = 28;
 
     /**
      * Leaves of the stunted pines: persistent, since they are not laid by the game's tree feature that sets their
@@ -142,7 +156,8 @@ public class FranceBlockPopulator extends BlockPopulator {
                         continue;
                     }
 
-                    TreeType treeType = getTreeType(ground, random);
+                    int canopy = CANOPY_SERVICE.getData(blockPos);
+                    TreeType treeType = canopy >= 0 && canopy < MIN_CANOPY ? null : getTreeType(ground, random, canopy);
                     if (treeType == null) {
                         continue;
                     }
@@ -303,19 +318,33 @@ public class FranceBlockPopulator extends BlockPopulator {
     /**
      * Tree species for a ground colour, or {@code null} when that ground has no tree.
      */
-    private static TreeType getTreeType(Color ground, Random random) {
+    /**
+     * @param canopy measured height of the vegetation in metres, -1 without data (roadmap 7.2)
+     */
+    private static TreeType getTreeType(Color ground, Random random, int canopy) {
         if (Color.GREEN.equals(ground) || GroundService.OPEN_FOREST_COLOR.equals(ground)) {
-            return getBroadleafTree(random);
+            return getBroadleafTree(random, canopy);
         } else if (GroundService.PINE_TREE_COLOR.equals(ground)) {
-            return getConiferTree(random);
+            return getConiferTree(random, canopy);
         } else if (GroundService.MIXED_FOREST_COLOR.equals(ground)) {
-            return random.nextBoolean() ? getBroadleafTree(random) : getConiferTree(random);
+            return random.nextBoolean() ? getBroadleafTree(random, canopy) : getConiferTree(random, canopy);
         }
 
         return null;
     }
 
-    private static TreeType getBroadleafTree(Random random) {
+    /**
+     * Broadleaves by measured height: coppice and young stands under {@value #LOW_CANOPY} m get small oaks and birches,
+     * high forest from {@value #HIGH_CANOPY} m the tall fancy oaks and tall birches; without data, the default mix.
+     */
+    private static TreeType getBroadleafTree(Random random, int canopy) {
+        if (canopy >= 0 && canopy < LOW_CANOPY) {
+            return random.nextInt(3) == 0 ? TreeType.BIRCH : TreeType.TREE;
+        }
+        if (canopy >= HIGH_CANOPY) {
+            return random.nextInt(4) == 0 ? TreeType.TALL_BIRCH : TreeType.BIG_TREE;
+        }
+
         int rand = random.nextInt(100);
 
         if (rand < 60) {
@@ -327,7 +356,20 @@ public class FranceBlockPopulator extends BlockPopulator {
         return TreeType.BIG_TREE;
     }
 
-    private static TreeType getConiferTree(Random random) {
+    /**
+     * Conifers by measured height: small spruces under {@value #LOW_CANOPY} m, tall spruces from {@value #HIGH_CANOPY} m
+     * and now and then a giant two-by-two spruce from {@value #GIANT_CANOPY} m; without data, the default mix.
+     */
+    private static TreeType getConiferTree(Random random, int canopy) {
+        if (canopy >= 0 && canopy < LOW_CANOPY) {
+            return TreeType.REDWOOD;
+        }
+        if (canopy >= GIANT_CANOPY && random.nextInt(4) == 0) {
+            return TreeType.MEGA_REDWOOD;
+        }
+        if (canopy >= HIGH_CANOPY) {
+            return random.nextInt(3) == 0 ? TreeType.REDWOOD : TreeType.TALL_REDWOOD;
+        }
         return random.nextInt(5) == 0 ? TreeType.TALL_REDWOOD : TreeType.REDWOOD;
     }
 

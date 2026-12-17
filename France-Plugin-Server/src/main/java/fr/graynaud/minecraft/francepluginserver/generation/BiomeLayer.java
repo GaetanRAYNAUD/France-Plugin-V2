@@ -89,9 +89,11 @@ public final class BiomeLayer {
      * @param corine      CORINE code of each pixel, 0 when unknown ({@code CorineLandCoverService})
      * @param temperature   sea-level annual mean temperature of each pixel ({@code ClimateService})
      * @param mediterranean whether the sea of this tile is the Mediterranean (lukewarm ocean, decided 16/12/2026)
+     * @param canopy        canopy height of each pixel in metres, {@code NaN} without data ({@code CanopyService}): written in
+     *                      the green channel, 0 without data, else the height + 1 (254 m at most)
      */
     public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature, boolean mediterranean,
-                             Path target) throws IOException {
+                             float[][] canopy, Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
         int width = ground.getWidth();
@@ -104,7 +106,9 @@ public final class BiomeLayer {
                 int rgb = (argb >>> 24) == 0 ? 0 : argb & 0xFFFFFF;
                 double altitude = metres(elevation.getRGB(x, y) & 0xFFFFFF);
                 double celsius = temperature[y][x] - ClimateService.LAPSE_RATE * Math.max(0, altitude);
-                image.setRGB(x, y, biome(rgb, corine[y][x], celsius, mediterranean).id());
+                float trees = canopy[y][x];
+                int green = Float.isNaN(trees) ? 0 : Math.min(254, Math.round(trees)) + 1;
+                image.setRGB(x, y, green << 8 | biome(rgb, corine[y][x], celsius, mediterranean).id());
             }
         }
 

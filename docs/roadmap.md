@@ -67,7 +67,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 9.1, 9.2, 9.3 Noms des lieux, parcs, `/tplieu` et spawn | `12eb68a` |
 | 17/12/2026 | 3.2, 3.3 Grottes karstiques et rivières souterraines | `bd13633` |
 | 17/12/2026 | 3.1 Entrées de grottes et gouffres | `e711379` |
-| 17/12/2026 | 7.3 Arbres remarquables, 7.6 Fleurs et fougères | « Grow the remarkable trees » |
+| 17/12/2026 | 7.3 Arbres remarquables, 7.6 Fleurs et fougères | `df1a907` |
+| 17/12/2026 | 6.2 Fond du Léman, 7.2 Hauteur des arbres | « Measure the lake and the trees » |
 
 ---
 
@@ -139,7 +140,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
 | 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? **Décidé** : oui. **Fait** le 16/12/2026 : neige sur 4 blocs de `packed_ice`, suit le relief (en eau, ils prenaient le niveau du torrent et creusaient des fosses). Glace sur l'eau des pics. | S |
-| 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman | M |
+| 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman **Fait** le 17/12/2026 pour le Léman : swissBATHY3D (swisstopo), profondeur réelle jusqu'à 254 blocs (plafond de l'encodage) ; pas de modèle de fond ouvert pour Annecy ni le Bourget, ils gardent le modèle. | M |
 | 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. | S |
 | 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés **Fait** le 17/12/2026 : chaque marche (eau d'au moins 2 blocs) coule dès la génération et donne un bloc d'eau courante au-dessus du palier bas (l'eau ne s'étale pas sur l'eau) ; les rives près des marches sont relevées d'un bloc pour qu'il n'en sorte pas. Mesuré sur l'Arve à Chamonix : aucune eau hors du lit. | M |
 | 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
@@ -149,7 +150,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
 | **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. | M |
-| 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
+| 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas **Fait** le 17/12/2026 : MNH du LiDAR HD lu sur le WMS-R de la Géoplateforme (pas de téléchargement en masse), clairières sans arbre, taillis en petits arbres, futaies hautes en grands chênes et épicéas. | L |
 | 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact **Fait** le 17/12/2026 : arbre géant à chaque point (`/trees` du serveur), essence lue dans le nom : cône d'épicéa pour les conifères (sapin, cèdre, séquoia, if…), couronne de chêne noir pour les châtaigniers, de chêne sinon ; tronc de 18 à 36 blocs. Les arbres sont aussi nommés dans la barre d'action. | S |
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle. **Fait** le 17/12/2026 : pins rabougris pour la moitié des conifères du biome `grove` (étage subalpin). | S |
 | 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |

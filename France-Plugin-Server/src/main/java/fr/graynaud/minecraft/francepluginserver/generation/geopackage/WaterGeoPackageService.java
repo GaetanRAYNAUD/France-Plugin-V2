@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
+import fr.graynaud.minecraft.francepluginserver.generation.lake.LakeBedService;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -33,7 +34,8 @@ import java.util.Set;
  * The elevation model (RGE ALTI) gives the surface of the water, not its bed. So the water surface is taken from the
  * elevation, flattened to one level per still water body by {@code IgnElevationService} (see {@link #draw}), and the bed
  * is dug below it: the depth grows with the distance to the shore, {@link #DEPTH_PER_BLOCK} block per block, up to a
- * maximum that depends on the nature of the water ({@link #MAX_DEPTHS}).
+ * maximum that depends on the nature of the water ({@link #MAX_DEPTHS}). Where a measured bed is known ({@link LakeBedService},
+ * Lac Léman), a still water body takes its real depth instead.
  * <p>
  * Ground pixels: R = 0, G = 0, B = depth + 1, depth in blocks below the elevation tile. Marshes ({@code nature =
  * 'Marais'}) use G = {@link #MARSH_GREEN}.
@@ -113,6 +115,12 @@ public class WaterGeoPackageService implements GeoPackageService {
      * Largest spread of the outline Z (5th to 95th percentile, metres) for a still water body to be flattened.
      */
     private static final double MAX_FLAT_SPREAD = 2;
+
+    /**
+     * The same for a natural lake ({@code Lac}), which is flat whatever its outline says: the outline of Lac Léman spreads
+     * over 2.6 m (371.2 to 373.8 m) and the lake followed the elevation model like a river, without its measured bed.
+     */
+    private static final double MAX_LAKE_SPREAD = 5;
 
     private static final int OFFSET = 256 * 256 * 256;
 
@@ -197,7 +205,7 @@ public class WaterGeoPackageService implements GeoPackageService {
 
             String nature = (String) row.getValue("nature");
             boolean flowing = nature != null && FLOWING_NATURES.contains(nature);
-            Surface surface = new Surface(flowing ? null : medianLevel(multiPolygon), nature == null ? DEFAULT_MAX_DEPTH : MAX_DEPTHS.getOrDefault(nature, DEFAULT_MAX_DEPTH),
+            Surface surface = new Surface(flowing ? null : medianLevel(multiPolygon, "Lac".equals(nature) ? MAX_LAKE_SPREAD : MAX_FLAT_SPREAD), nature == null ? DEFAULT_MAX_DEPTH : MAX_DEPTHS.getOrDefault(nature, DEFAULT_MAX_DEPTH),
                                           MARSH_NATURE.equals(nature));
 
             int id = nextId++;
@@ -236,6 +244,13 @@ public class WaterGeoPackageService implements GeoPackageService {
                 if (surface != null) {
                     // Capped so that a deep pixel never spills into the green channel, which tells marshes apart.
                     int depth = Math.clamp(Math.round(distances[index] * DEPTH_PER_BLOCK), 1, Math.min(surface.maxDepth(), MAX_DEPTH));
+                    if (surface.level() != null && !surface.marsh()) {
+                        // Measured bed (roadmap 6.2): the real depth, beyond the cap of the model
+                        double bed = LakeBedService.getInstance().bed(boundingBox.getMinLongitude() + x + 0.5, boundingBox.getMaxLatitude() - y - 0.5);
+                        if (!Double.isNaN(bed)) {
+                            depth = (int) Math.clamp(Math.round(surface.level() / 10.0 - bed), 1, MAX_DEPTH);
+                        }
+                    }
                     int green = surface.marsh() ? MARSH_GREEN : 0;
                     graphics.getPolygonImage().setRGB(x, y, (green << 8) + depth + 1 - OFFSET);
                 }
@@ -253,10 +268,11 @@ public class WaterGeoPackageService implements GeoPackageService {
     /**
      * Median Z of all the outline vertices, in decimetres, rounded to a whole block; {@code null} without a known Z, and
      * then the surface follows the elevation model. The BD TOPO writes {@value #UNKNOWN_Z} for an unknown altitude. Also
-     * {@code null} when the outline slopes by more than {@value #MAX_FLAT_SPREAD} m: many {@code Retenue} are river reaches
-     * above a weir, and one flat level would leave water above the land upstream and sunk below the banks downstream.
+     * {@code null} when the outline slopes by more than {@code maxSpread} m ({@value #MAX_FLAT_SPREAD} m but for the natural
+     * lakes): many {@code Retenue} are river reaches above a weir, and one flat level would leave water above the land
+     * upstream and sunk below the banks downstream.
      */
-    private static Integer medianLevel(MultiPolygon multiPolygon) {
+    private static Integer medianLevel(MultiPolygon multiPolygon, double maxSpread) {
         List<Double> elevations = new ArrayList<>();
 
         for (Polygon polygon : multiPolygon.getPolygons()) {
@@ -276,7 +292,7 @@ public class WaterGeoPackageService implements GeoPackageService {
         elevations.sort(null);
         double spread = elevations.get(elevations.size() * 95 / 100) - elevations.get(elevations.size() * 5 / 100);
 
-        if (spread > MAX_FLAT_SPREAD) {
+        if (spread > maxSpread) {
             return null;
         }
 

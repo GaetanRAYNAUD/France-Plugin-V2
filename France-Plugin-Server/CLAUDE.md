@@ -22,7 +22,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `detail_hydrographique.gpkg` (BD TOPO), sources et bancs, `detail_orographique.gpkg`, récifs, et
   `deposits.csv` (`python -I ../tools/fetch_deposits.py <DATA_PATH>`), gisements réels, et
   `lieu_dit_non_habite.gpkg`, `parc_ou_reserve.gpkg`, `plan_d_eau.gpkg` (BD TOPO), noms de lieux, et
-  `karst.csv` (`python -I ../tools/fetch_karst.py <DATA_PATH>`), rivières souterraines servies par `GET /karst`.
+  `karst.csv` (`python -I ../tools/fetch_karst.py <DATA_PATH>`), rivières souterraines servies par `GET /karst`, et
+  `lake_beds/` (`python -I ../tools/fetch_lake_beds.py <DATA_PATH>`), fond mesuré du Léman.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat), et en JSON `GET /place?x=&y=` (lieu, parc, lac en
   un point), `GET /search?q=` (lieux nommés, pour `/tplieu`), `GET /karst` et `GET /trees` (arbres remarquables).
@@ -39,6 +40,9 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `geology/Charm50Service`, 1/50 000) et sol (`geology/SoilService`,
   INRAE, brut dans `cache/soil_raw/v1/`) par pixel.
 - `generation/climate/ClimateService` — température moyenne annuelle interpolée entre les stations Météo-France.
+- `generation/landcover/CanopyService` — hauteur de la végétation (MNH LiDAR HD, WMS-R), brut dans `cache/canopy_raw/v1/`,
+  écrite dans le vert de la tuile `biome`.
+- `generation/lake/LakeBedService` — fond mesuré des lacs (`lake_beds/`), profondeur réelle des eaux dormantes.
 - `generation/landcover/CorineLandCoverService` — classes CORINE Land Cover 2018 lues sur le WMS vectoriel (brut dans
   `cache/corine_raw/v1/`).
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
