@@ -72,7 +72,8 @@ public class GenerationManager {
             boolean mediterranean = boundingBox.getMinLongitude() >= MEDITERRANEAN_MIN_X && boundingBox.getMaxLatitude() <= MEDITERRANEAN_MAX_Y;
             BiomeLayer.paint(ground, elevation, CorineLandCoverService.getInstance().codes(boundingBox),
                              ClimateService.getInstance().seaLevelTemperature(boundingBox), mediterranean,
-                             CanopyService.getInstance().heights(boundingBox), tempFile);
+                             CanopyService.getInstance().heights(boundingBox),
+                             ClimateService.getInstance().precipitation(boundingBox), tempFile);
         });
     }
 

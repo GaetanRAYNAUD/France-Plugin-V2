@@ -23,11 +23,12 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4).
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
   nombre de filons selon la roche), posés par `generateNoise`.
-- `generation/KarstGenerator` — grottes dans les calcaires et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
+- `generation/KarstGenerator` — grottes dans les calcaires, concrétions, et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
   `generation/CaveEntrances` — entrées des vraies grottes et gouffres ;
   `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).
 - `generation/FranceBlockPopulator` — arbres (essence selon la nature de forêt, taille selon la hauteur LiDAR de
-  `terrain/CanopyService`), buissons,
+  `terrain/VegetationService`), sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,
+  lacs gelés, dunes, buissons,
   canne à sucre selon la couleur de sol, herbes, fleurs et fougères selon le biome.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.

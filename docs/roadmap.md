@@ -68,7 +68,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 3.2, 3.3 Grottes karstiques et rivières souterraines | `bd13633` |
 | 17/12/2026 | 3.1 Entrées de grottes et gouffres | `e711379` |
 | 17/12/2026 | 7.3 Arbres remarquables, 7.6 Fleurs et fougères | `df1a907` |
-| 17/12/2026 | 6.2 Fond du Léman, 7.2 Hauteur des arbres | « Measure the lake and the trees » |
+| 17/12/2026 | 6.2 Fond du Léman, 7.2 Hauteur des arbres | `79617c6` |
+| 17/12/2026 | 2.7, 3.7, 6.6, 6.7, 7.7 à 7.11 Monde plus vivant | « Bring the woods, banks and caves to life » |
 
 ---
 
@@ -99,7 +100,7 @@ Section terminée. Méditerranée décidée : `plains` à terre, océans tièdes
 | 2.4 Sols | **INRAE** GIS Sol (Base de données géographique des sols de France, 1/1 000 000) | Type de sol → bloc de surface : podzol (Landes, Vosges), terre grossière, argile, boue (tourbières) **Fait** le 16/12/2026 : carte des sols dominants INRAE (WFS Géoplateforme), 34 types regroupés en 10 classes de couches. | M |
 | 2.5 Dunes | `detail_orographique` `Dune` (249), Corine « plages, dunes, sable » | Sable sur l'emprise des dunes (Pilat, Landes) au lieu de l'herbe **Fait** le 16/12/2026 avec CORINE (biome `beach` hors estran) ; points `Dune` **écartés** (sans contour). | S |
 | 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys **Décidé** : oui, sans `magma_block` (aucun volcan actif en France). **Fait** en partie le 16/12/2026 : basalte de la carte à nu sur les pentes des puys ; points `Volcan` **écartés** (sans contour). Considéré comme fait. | S |
-| 2.7 Chaos de rochers | Géologie (2.1), forêts | Blocs de pierre moussue sous les forêts sur granite et grès (Huelgoat, Fontainebleau) **Décidé** le 17/12/2026 : oui. | S |
+| 2.7 Chaos de rochers | Géologie (2.1), forêts | Blocs de pierre moussue sous les forêts sur granite et grès (Huelgoat, Fontainebleau) **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : boules de pierre moussue et de roche du lieu, 1 colonne de forêt sur 400. | S |
 
 ## 3. Grottes, karst et eau souterraine
 
@@ -115,7 +116,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes **Fait** le 17/12/2026 : un pixel cyan dans `ground`, un bloc d'eau source qui s'écoule (couche `detail_hydrographique` facultative). | S |
 | 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc **Fait** le 17/12/2026 : pas de traitement à part, la chute vient du relief ; le plugin fait couler l'eau à chaque marche dès la génération (mise à jour de l'eau programmée), les hautes marches deviennent des chutes. | M |
 | 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel **Plus tard** : non pour l'instant, à reprendre si les grottes manquent. | S |
-| 3.7 Concrétions | Grottes karstiques (3.2) | Stalactites et stalagmites (`pointed_dripstone`) dans les grottes des calcaires, lichen lumineux, racines pendantes sous les forêts **Décidé** le 17/12/2026 : oui. | S |
+| 3.7 Concrétions | Grottes karstiques (3.2) | Stalactites et stalagmites (`pointed_dripstone`) dans les grottes des calcaires, lichen lumineux, racines pendantes sous les forêts **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : stalactites et stalagmites dans les calcaires, lichen lumineux, racines pendantes sous les plafonds proches du sol. | S |
 
 ## 4. Minerais
 
@@ -147,8 +148,8 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. | S |
 | 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés **Fait** le 17/12/2026 : chaque marche (eau d'au moins 2 blocs) coule dès la génération et donne un bloc d'eau courante au-dessus du palier bas (l'eau ne s'étale pas sur l'eau) ; les rives près des marches sont relevées d'un bloc pour qu'il n'en sorte pas. Mesuré sur l'Arve à Chamonix : aucune eau hors du lit. | M |
 | 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
-| 6.6 Bords de l'eau vivants | `surface_hydrographique`, ruisseaux | Roseaux (canne à sucre) au bord de tous les étangs et rivières calmes, nénuphars sur les eaux dormantes, herbiers au fond des rivières **Décidé** le 17/12/2026 : oui. | S |
-| 6.7 Lacs d'altitude gelés | Climat (1.4), altitude | Glace sur les lacs de montagne selon la température **Décidé** le 17/12/2026 : oui. | S |
+| 6.6 Bords de l'eau vivants | `surface_hydrographique`, ruisseaux | Roseaux (canne à sucre) au bord de tous les étangs et rivières calmes, nénuphars sur les eaux dormantes, herbiers au fond des rivières **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : roseaux sur les rives d'eau douce, nénuphars sur l'eau peu profonde, herbiers au fond. | S |
+| 6.7 Lacs d'altitude gelés | Climat (1.4), altitude | Glace sur les lacs de montagne selon la température **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : glace sous 4 °C de moyenne annuelle (biome `frozen_river`, identifiant 17). | S |
 
 ## 7. Végétation
 
@@ -160,11 +161,11 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle. **Fait** le 17/12/2026 : pins rabougris pour la moitié des conifères du biome `grove` (étage subalpin). | S |
 | 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |
 | 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines **Fait** le 17/12/2026 : selon le biome, prairies (`meadow`) fleuries (6 % de fleurs, 6 espèces), plaines herbeuses avec quelques fleurs, fougères sous les conifères (`taiga`, `grove`), herbe et muguet en forêt. | S |
-| 7.7 Sous-bois selon la pluie | Précipitations Météo-France (déjà récupérées, 1.4) | Forêts humides (Pays basque, Morvan, Vosges) : tapis de mousse, champignons, plus de fougères ; régions sèches (Provence, Languedoc) : herbe sèche, buissons morts **Décidé** le 17/12/2026 : oui. | S |
-| 7.8 Bois mort et litière | LiDAR HD (7.2) | Troncs couchés, feuilles mortes (`leaf_litter`) et buissons dans les vieilles futaies (canopée de plus de 20 m) **Décidé** le 17/12/2026 : oui. | S |
-| 7.9 Arbres le long des rivières | Eau, CORINE, BD TOPO | Bouleaux et chênes noirs plus serrés le long des cours d'eau là où il y a une forêt **Décidé** le 17/12/2026 : oui. | S |
-| 7.10 Étage subalpin | Altitude, CORINE (landes) | Buissons d'azalée (rhododendrons) et baies sucrées (myrtilles) dans les landes de montagne **Décidé** le 17/12/2026 : oui. | S |
-| 7.11 Dunes vivantes | CORINE (dunes, 2.5) | Herbe des dunes et buissons morts sur le sable du Pilat et des Landes **Décidé** le 17/12/2026 : oui. | S |
+| 7.7 Sous-bois selon la pluie | Précipitations Météo-France (déjà récupérées, 1.4) | Forêts humides (Pays basque, Morvan, Vosges) : tapis de mousse, champignons, plus de fougères ; régions sèches (Provence, Languedoc) : herbe sèche, buissons morts **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : précipitations dans le rouge de la tuile `biome` ; mousse, champignons et fougères dans les bois humides ; herbe sèche et buissons morts sous climat méditerranéen (bit « été sec » : Paris reçoit autant que Montpellier). | S |
+| 7.8 Bois mort et litière | LiDAR HD (7.2) | Troncs couchés, feuilles mortes (`leaf_litter`) et buissons dans les vieilles futaies (canopée de plus de 20 m) **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : troncs couchés dans les futaies de 20 m et plus, litière sous les feuillus. | S |
+| 7.9 Arbres le long des rivières | Eau, CORINE, BD TOPO | Bouleaux et chênes noirs plus serrés le long des cours d'eau là où il y a une forêt **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : arbres deux fois plus serrés à moins de 8 blocs de l'eau douce, bouleaux et chênes noirs. | S |
+| 7.10 Étage subalpin | Altitude, CORINE (landes) | Buissons d'azalée (rhododendrons) et baies sucrées (myrtilles) dans les landes de montagne **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : azalées et baies sucrées de 1 500 à 2 400 m hors forêt. | S |
+| 7.11 Dunes vivantes | CORINE (dunes, 2.5) | Herbe des dunes et buissons morts sur le sable du Pilat et des Landes **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : herbe sèche et buissons morts sur le sable des plages, loin de l'eau. | S |
 
 ## 8. Relief
 

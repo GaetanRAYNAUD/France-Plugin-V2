@@ -1,10 +1,13 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
-import fr.graynaud.minecraft.franceplugin.generation.terrain.CanopyService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.VegetationService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
+import org.bukkit.Axis;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
@@ -12,6 +15,8 @@ import org.bukkit.block.Biome;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Bisected.Half;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Orientable;
 import org.bukkit.block.data.type.Leaves;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
@@ -27,7 +32,37 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final BiomeService BIOME_SERVICE = BiomeService.getInstance();
 
-    private static final CanopyService CANOPY_SERVICE = CanopyService.getInstance();
+    private static final VegetationService VEGETATION_SERVICE = VegetationService.getInstance();
+
+    private static final GeologyService GEOLOGY_SERVICE = GeologyService.getInstance();
+
+    /**
+     * Annual precipitation (mm) from which the woods are wet (roadmap 7.7): mossy, with mushrooms and more ferns. The
+     * Basque Country, the Morvan, the Vosges, the Jura and the mountains.
+     */
+    private static final int WET = 1200;
+
+    /**
+     * Altitude band of the subalpine heaths (roadmap 7.10): rhododendrons (azaleas) and bilberries (sweet berries).
+     */
+    private static final int SUBALPINE_MIN = 1500;
+
+    private static final int SUBALPINE_MAX = 2400;
+
+    /**
+     * Lithology codes under which the forests are strewn with boulders (roadmap 2.7): sandstones (Fontainebleau, Vosges)
+     * and granites (Huelgoat, Sidobre, Morvan).
+     */
+    private static final int SANDSTONE = 5;
+
+    private static final int GRANITE = 8;
+
+    /**
+     * Blocks from the water within which a forest is a riparian wood (roadmap 7.9).
+     */
+    private static final int RIVERSIDE = 8;
+
+    private static final BlockData[] LEAF_LITTER = new BlockData[4];
 
     /**
      * Measured vegetation lower than this, in metres, is a clearing, a felling or a young plantation: no tree there.
@@ -66,6 +101,10 @@ public class FranceBlockPopulator extends BlockPopulator {
     private static final Bisected TOP_TALL_GRASS;
 
     static {
+        for (int i = 0; i < LEAF_LITTER.length; i++) {
+            LEAF_LITTER[i] = Bukkit.createBlockData("minecraft:leaf_litter[segment_amount=" + (i + 1) + ",facing=" + new String[]{"north", "east", "south", "west"}[i] + "]");
+        }
+
         BERRY_BUSH = (Ageable) Material.SWEET_BERRY_BUSH.createBlockData();
         BERRY_BUSH.setAge(BERRY_BUSH.getMaximumAge());
 
@@ -119,6 +158,11 @@ public class FranceBlockPopulator extends BlockPopulator {
                     continue;
                 }
 
+                if (GroundService.isWater(ground) && !GroundService.isSea(ground)) {
+                    populateFreshWater(random, limitedRegion, blockPos, ground, FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight()));
+                    continue;
+                }
+
                 if (ground.getBlue() == 0 && ground.getRed() == 0 && ground.getGreen() > 0) {
                     if (GroundService.BUSH_COLOR.equals(ground)) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
@@ -156,10 +200,15 @@ public class FranceBlockPopulator extends BlockPopulator {
                         continue;
                     }
 
-                    int canopy = CANOPY_SERVICE.getData(blockPos);
+                    int canopy = VegetationService.canopy(VEGETATION_SERVICE.getData(blockPos));
                     TreeType treeType = canopy >= 0 && canopy < MIN_CANOPY ? null : getTreeType(ground, random, canopy);
                     if (treeType == null) {
                         continue;
+                    }
+                    boolean riverside = nearFreshWater(blockPos);
+                    if (riverside && !isConifer(treeType) && treeType != TreeType.MEGA_REDWOOD) {
+                        int rand = random.nextInt(10);
+                        treeType = rand < 4 ? TreeType.BIRCH : rand < 6 ? TreeType.DARK_OAK : treeType;
                     }
 
                     Color otherGround = GROUND_SERVICE.getData(blockPos.east());
@@ -182,7 +231,7 @@ public class FranceBlockPopulator extends BlockPopulator {
                         continue;
                     }
 
-                    if (random.nextInt(getTreeRarity(ground)) == 0) {
+                    if (random.nextInt(getTreeRarity(ground) / (riverside ? 2 : 1)) == 0) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
                         if (isFertile(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
                             if (isConifer(treeType) && Biome.GROVE.equals(BIOME_SERVICE.getData(blockPos)) && random.nextBoolean()) {
@@ -202,7 +251,12 @@ public class FranceBlockPopulator extends BlockPopulator {
                 BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
                 Color ground = GROUND_SERVICE.getData(blockPos);
                 if (!GroundService.BUSH_COLOR.equals(ground) && !GroundService.isWater(ground)) {
-                    plant(random, limitedRegion, blockPos, FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight()));
+                    int surface = FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight());
+                    if (isForest(ground)) {
+                        undergrowth(random, limitedRegion, blockPos, surface, ground);
+                    }
+                    reeds(random, limitedRegion, blockPos, surface);
+                    plant(random, limitedRegion, blockPos, surface, worldInfo.getMinHeight());
                 }
             }
         }
@@ -214,25 +268,59 @@ public class FranceBlockPopulator extends BlockPopulator {
      * Grass, flowers and ferns on the ground (roadmap 7.6), by biome: flowery alpine and upland meadows, grassy plains,
      * ferns under the conifers, a little grass in the woods and on the high slopes. Per thousand columns.
      */
-    private static void plant(Random random, LimitedRegion region, BlockPos blockPos, int surface) {
+    private static void plant(Random random, LimitedRegion region, BlockPos blockPos, int surface, int minHeight) {
         int x = blockPos.getX();
         int z = blockPos.getZ();
         Material soil = region.getType(x, surface, z);
-        if (!isFertile(soil) || !region.getType(x, surface + 1, z).isAir()) {
+        if (!region.getType(x, surface + 1, z).isAir()) {
             return;
         }
 
         Biome biome = BIOME_SERVICE.getData(blockPos);
+        if (Material.SAND.equals(soil)) {
+            if (Biome.BEACH.equals(biome)) {
+                dune(random, region, blockPos, surface);
+            }
+            return;
+        }
+        if (!isFertile(soil)) {
+            return;
+        }
+
+        int vegetation = VEGETATION_SERVICE.getData(blockPos);
+        int rain = VegetationService.rain(vegetation);
+        boolean wet = rain >= WET;
+        boolean dry = VegetationService.summerDry(vegetation);
+        int altitude = surface - minHeight - (int) FranceChunkGenerator.NEGATIVE_MARGIN;
         int roll = random.nextInt(1000);
         Material plant = null;
-        if (Biome.MEADOW.equals(biome)) {
+        if (altitude >= SUBALPINE_MIN && altitude < SUBALPINE_MAX && !Biome.FOREST.equals(biome) && !Biome.TAIGA.equals(biome)) {
+            // Roadmap 7.10: rhododendrons and bilberries of the subalpine heaths, then the usual plants
+            if (roll < 10) {
+                region.setType(x, surface + 1, z, random.nextInt(3) == 0 ? Material.FLOWERING_AZALEA : Material.AZALEA);
+                return;
+            }
+            if (roll < 16) {
+                region.setBlockData(x, surface + 1, z, BERRY_BUSH);
+                return;
+            }
+            roll = random.nextInt(1000);
+        }
+
+        if (dry && (Biome.MEADOW.equals(biome) || Biome.PLAINS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome))) {
+            // Roadmap 7.7: the dry grasslands of the south, yellow grass and dead bushes among the flowers
+            plant = roll < 5 ? PLAINS_FLOWERS[random.nextInt(PLAINS_FLOWERS.length)] : roll < 10 ? Material.DEAD_BUSH : roll < 40 ? Material.TALL_DRY_GRASS
+                    : roll < 160 ? Material.SHORT_DRY_GRASS : roll < 200 ? Material.SHORT_GRASS : null;
+        } else if (Biome.MEADOW.equals(biome)) {
             plant = roll < 60 ? MEADOW_FLOWERS[random.nextInt(MEADOW_FLOWERS.length)] : roll < 90 ? Material.TALL_GRASS : roll < 340 ? Material.SHORT_GRASS : null;
         } else if (Biome.PLAINS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
             plant = roll < 8 ? PLAINS_FLOWERS[random.nextInt(PLAINS_FLOWERS.length)] : roll < 23 ? Material.TALL_GRASS : roll < 143 ? Material.SHORT_GRASS : null;
         } else if (Biome.FOREST.equals(biome)) {
-            plant = roll < 3 ? Material.LILY_OF_THE_VALLEY : roll < 33 ? Material.FERN : roll < 73 ? Material.SHORT_GRASS : null;
+            int ferns = wet ? 60 : 30;
+            plant = roll < 3 ? Material.LILY_OF_THE_VALLEY : roll < 3 + ferns ? Material.FERN : roll < 43 + ferns ? Material.SHORT_GRASS : null;
         } else if (Biome.TAIGA.equals(biome)) {
-            plant = roll < 10 ? Material.LARGE_FERN : roll < 70 ? Material.FERN : roll < 90 ? Material.SHORT_GRASS : null;
+            int ferns = wet ? 120 : 60;
+            plant = roll < 10 ? Material.LARGE_FERN : roll < 10 + ferns ? Material.FERN : roll < 30 + ferns ? Material.SHORT_GRASS : null;
         } else if (Biome.GROVE.equals(biome)) {
             plant = roll < 15 ? Material.FERN : roll < 45 ? Material.SHORT_GRASS : null;
         }
@@ -252,6 +340,215 @@ public class FranceBlockPopulator extends BlockPopulator {
         } else {
             region.setType(x, surface + 1, z, plant);
         }
+    }
+
+    /**
+     * Forest floor (roadmaps 7.7, 7.8, 2.7), before the grass and ferns of {@link #plant}: boulders on sandstone and granite,
+     * fallen trunks in the high forests, leaf litter under the broadleaves, moss and mushrooms in the wet woods, dead
+     * bushes in the dry ones. Per thousand columns.
+     */
+    private static void undergrowth(Random random, LimitedRegion region, BlockPos blockPos, int surface, Color ground) {
+        int x = blockPos.getX();
+        int z = blockPos.getZ();
+        if (!isFertile(region.getType(x, surface, z)) || !region.getType(x, surface + 1, z).isAir()) {
+            return;
+        }
+
+        int vegetation = VEGETATION_SERVICE.getData(blockPos);
+        int canopy = VegetationService.canopy(vegetation);
+        int rain = VegetationService.rain(vegetation);
+        boolean conifers = GroundService.PINE_TREE_COLOR.equals(ground);
+        int rock = GeologyService.rockCode(GEOLOGY_SERVICE.getData(blockPos));
+
+        if ((rock == SANDSTONE || rock == GRANITE) && random.nextInt(400) == 0) {
+            boulder(random, region, x, surface, z, rock == SANDSTONE ? Material.SANDSTONE : Material.STONE);
+            return;
+        }
+        if (canopy >= HIGH_CANOPY && random.nextInt(250) == 0) {
+            fallenTrunk(random, region, x, surface, z, conifers ? Material.SPRUCE_LOG : random.nextInt(4) == 0 ? Material.BIRCH_LOG : Material.OAK_LOG);
+            return;
+        }
+
+        int roll = random.nextInt(1000);
+        int litter = conifers ? 0 : canopy >= HIGH_CANOPY ? 150 : 50;
+        if (roll < litter) {
+            region.setBlockData(x, surface + 1, z, LEAF_LITTER[random.nextInt(LEAF_LITTER.length)]);
+            return;
+        }
+        roll -= litter;
+        if (rain >= WET) {
+            if (roll < 50) {
+                region.setType(x, surface + 1, z, Material.MOSS_CARPET);
+            } else if (roll < 58) {
+                // On podzol: a mushroom on grass in daylight drops at the first block update
+                region.setType(x, surface, z, Material.PODZOL);
+                region.setType(x, surface + 1, z, random.nextBoolean() ? Material.BROWN_MUSHROOM : Material.RED_MUSHROOM);
+            }
+        } else if (VegetationService.summerDry(vegetation)) {
+            if (roll < 8) {
+                region.setType(x, surface + 1, z, Material.DEAD_BUSH);
+            } else if (roll < 20) {
+                region.setType(x, surface + 1, z, Material.BUSH);
+            }
+        }
+    }
+
+    /**
+     * A boulder half sunk in the forest floor: a rough ball of radius 1 to 2.5, the rock of the place with moss on it.
+     */
+    private static void boulder(Random random, LimitedRegion region, int x, int surface, int z, Material rock) {
+        double radius = 1 + random.nextDouble() * 1.5;
+        int r = (int) Math.ceil(radius);
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -1; dy <= r; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    double distance = Math.sqrt(dx * dx + dy * dy * 1.4 + dz * dz) + random.nextDouble() * 0.5;
+                    int y = surface + dy;
+                    if (distance <= radius && region.isInRegion(x + dx, y, z + dz)) {
+                        Material here = region.getType(x + dx, y, z + dz);
+                        if (here != Material.WATER && (here.isAir() || !here.isSolid() || dy <= 0)) {
+                            region.setType(x + dx, y, z + dz, random.nextInt(3) == 0 ? rock : Material.MOSSY_COBBLESTONE);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A fallen trunk of 3 to 6 logs lying on flat ground, with a stump at its foot and moss on it, as long as
+     * the ground stays level and free along it.
+     */
+    private static void fallenTrunk(Random random, LimitedRegion region, int x, int surface, int z, Material log) {
+        boolean alongX = random.nextBoolean();
+        int length = 3 + random.nextInt(4);
+        int dx = alongX ? 1 : 0;
+        int dz = alongX ? 0 : 1;
+        for (int i = 0; i <= length + 1; i++) {
+            int px = x + dx * i;
+            int pz = z + dz * i;
+            if (!region.isInRegion(px, surface + 2, pz) || !region.getType(px, surface, pz).isSolid() || !region.getType(px, surface + 1, pz).isAir()
+                || !region.getType(px, surface + 2, pz).isAir()) {
+                return;
+            }
+        }
+
+        region.setType(x, surface + 1, z, log);
+        Orientable lying = (Orientable) log.createBlockData();
+        lying.setAxis(alongX ? Axis.X : Axis.Z);
+        for (int i = 2; i <= length + 1; i++) {
+            int px = x + dx * i;
+            int pz = z + dz * i;
+            region.setBlockData(px, surface + 1, pz, lying);
+            if (random.nextInt(3) == 0) {
+                region.setType(px, surface + 2, pz, Material.MOSS_CARPET);
+            }
+        }
+    }
+
+    /**
+     * Roadmap 7.11: the living dunes, sand with dry grass and dead bushes, away from the water's edge.
+     */
+    private static void dune(Random random, LimitedRegion region, BlockPos blockPos, int surface) {
+        for (int distance = 3; distance <= 9; distance += 3) {
+            for (BlockPos neighbour : new BlockPos[]{blockPos.east(distance), blockPos.west(distance), blockPos.north(distance), blockPos.south(distance)}) {
+                if (GroundService.isWater(GROUND_SERVICE.getData(neighbour))) {
+                    return;
+                }
+            }
+        }
+
+        int roll = random.nextInt(1000);
+        Material plant = roll < 15 ? Material.DEAD_BUSH : roll < 45 ? Material.TALL_DRY_GRASS : roll < 160 ? Material.SHORT_DRY_GRASS : null;
+        if (plant != null) {
+            region.setType(blockPos.getX(), surface + 1, blockPos.getZ(), plant);
+        }
+    }
+
+    /**
+     * Roadmap 6.6: reeds (sugar cane) along the banks of the lakes, ponds and rivers, wherever the bank touches fresh water
+     * at its own level, on grass, dirt or sand.
+     */
+    private static void reeds(Random random, LimitedRegion region, BlockPos blockPos, int surface) {
+        int x = blockPos.getX();
+        int z = blockPos.getZ();
+        Material soil = region.getType(x, surface, z);
+        if (!isFertile(soil) && !Material.SAND.equals(soil) && !Material.DIRT.equals(soil) || !region.getType(x, surface + 1, z).isAir()
+            || random.nextInt(6) != 0) {
+            return;
+        }
+
+        for (BlockPos neighbour : new BlockPos[]{blockPos.east(), blockPos.west(), blockPos.north(), blockPos.south()}) {
+            Color ground = GROUND_SERVICE.getData(neighbour);
+            if (GroundService.isWater(ground) && !GroundService.isSea(ground) && !Biome.FROZEN_RIVER.equals(BIOME_SERVICE.getData(neighbour))
+                && isWater(region, neighbour.getX(), surface, neighbour.getZ())) {
+                int size = 1 + random.nextInt(3);
+                for (int i = 1; i <= size && region.isInRegion(x, surface + i, z) && region.getType(x, surface + i, z).isAir(); i++) {
+                    region.setType(x, surface + i, z, Material.SUGAR_CANE);
+                }
+                return;
+            }
+        }
+    }
+
+    /**
+     * Lakes, ponds and rivers (roadmaps 6.6, 6.7): frozen over above the cold line ({@code frozen_river}), else lily pads
+     * on the shallow edges, seagrass on the deeper beds.
+     */
+    private static void populateFreshWater(Random random, LimitedRegion region, BlockPos blockPos, Color ground, int top) {
+        int x = blockPos.getX();
+        int z = blockPos.getZ();
+        if (!isWater(region, x, top, z)) {
+            return;
+        }
+
+        if (Biome.FROZEN_RIVER.equals(BIOME_SERVICE.getData(blockPos))) {
+            region.setType(x, top, z, Material.ICE);
+            return;
+        }
+
+        int depth = GroundService.waterDepth(ground);
+        int roll = random.nextInt(1000);
+        if (depth <= 2) {
+            if (roll < 25 && region.isInRegion(x, top + 1, z) && region.getType(x, top + 1, z).isAir()) {
+                region.setType(x, top + 1, z, Material.LILY_PAD);
+            }
+            return;
+        }
+
+        int bottom = top - depth + 1;
+        if (!isWater(region, x, bottom, z) || isWater(region, x, bottom - 1, z)) {
+            return;
+        }
+        if (roll < 30 && isWater(region, x, bottom + 1, z)) {
+            Bisected lower = (Bisected) Material.TALL_SEAGRASS.createBlockData();
+            Bisected upper = (Bisected) Material.TALL_SEAGRASS.createBlockData();
+            upper.setHalf(Half.TOP);
+            region.setBlockData(x, bottom, z, lower);
+            region.setBlockData(x, bottom + 1, z, upper);
+        } else if (roll < 150) {
+            region.setType(x, bottom, z, Material.SEAGRASS);
+        }
+    }
+
+    /**
+     * Whether fresh water lies within {@value #RIVERSIDE} blocks in one of the four directions (roadmap 7.9).
+     */
+    private static boolean nearFreshWater(BlockPos blockPos) {
+        for (int distance = RIVERSIDE / 2; distance <= RIVERSIDE; distance += RIVERSIDE / 2) {
+            for (BlockPos neighbour : new BlockPos[]{blockPos.east(distance), blockPos.west(distance), blockPos.north(distance), blockPos.south(distance)}) {
+                Color ground = GROUND_SERVICE.getData(neighbour);
+                if (GroundService.isWater(ground) && !GroundService.isSea(ground)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isForest(Color ground) {
+        return Color.GREEN.equals(ground) || GroundService.OPEN_FOREST_COLOR.equals(ground) || GroundService.PINE_TREE_COLOR.equals(ground)
+               || GroundService.MIXED_FOREST_COLOR.equals(ground);
     }
 
     /**

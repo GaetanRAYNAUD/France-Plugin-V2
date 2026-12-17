@@ -55,7 +55,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
      */
     private static final int GLACIER_ICE = 4;
 
-    private static final float NEGATIVE_MARGIN = 64f;
+    static final float NEGATIVE_MARGIN = 64f;
 
     /**
      * Slab laid on a surface block where the ground is half a block higher (roadmap 8.3), for the blocks that have one.

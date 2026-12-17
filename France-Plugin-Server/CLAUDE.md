@@ -39,7 +39,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `generation/GeologyLayer` — gisements (`geology/DepositService`, BRGM, en bleu), roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par
   `geology/Charm50Service`, 1/50 000) et sol (`geology/SoilService`,
   INRAE, brut dans `cache/soil_raw/v1/`) par pixel.
-- `generation/climate/ClimateService` — température moyenne annuelle interpolée entre les stations Météo-France.
+- `generation/climate/ClimateService` — température moyenne annuelle et précipitations interpolées entre les stations Météo-France.
 - `generation/landcover/CanopyService` — hauteur de la végétation (MNH LiDAR HD, WMS-R), brut dans `cache/canopy_raw/v1/`,
   écrite dans le vert de la tuile `biome`.
 - `generation/lake/LakeBedService` — fond mesuré des lacs (`lake_beds/`), profondeur réelle des eaux dormantes.

@@ -6,7 +6,11 @@ import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.GlowLichen;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.util.noise.SimplexNoiseGenerator;
 import org.slf4j.Logger;
@@ -48,6 +52,39 @@ public final class KarstGenerator {
      * Deepest karst cave, in blocks under the surface.
      */
     private static final int DEPTH = 140;
+
+    /**
+     * Per thousand cave blocks under a limestone ceiling or on a limestone floor (roadmap 3.7).
+     */
+    private static final int STALACTITES = 60;
+
+    private static final int STALAGMITES = 25;
+
+    /**
+     * Per thousand open cave blocks, glow lichen on a wall next to them.
+     */
+    private static final int LICHEN = 8;
+
+    /**
+     * Hanging roots under the ceilings up to this many blocks deeper than the shallowest caves, where the roots reach.
+     */
+    private static final int ROOT_DEPTH = 6;
+
+    /**
+     * Pointed dripstone growing up then down, tip, frustum, middle and base. Parsed from strings: the
+     * {@code PointedDripstone} interface is deprecated for removal in Paper.
+     */
+    private static final BlockData[][] DRIPSTONES = new BlockData[2][4];
+
+    static {
+        String[] directions = {"up", "down"};
+        String[] thicknesses = {"tip", "frustum", "middle", "base"};
+        for (int d = 0; d < 2; d++) {
+            for (int t = 0; t < 4; t++) {
+                DRIPSTONES[d][t] = Bukkit.createBlockData("minecraft:pointed_dripstone[vertical_direction=" + directions[d] + ",thickness=" + thicknesses[t] + "]");
+            }
+        }
+    }
 
     /**
      * Spacing of the noise lattice, interpolated in between (as vanilla does): 16 times fewer noise samples.
@@ -203,6 +240,91 @@ public final class KarstGenerator {
                 }
             }
         }
+
+        decorate(chunkData, chunkX, chunkZ, floors, thickness, yMin);
+    }
+
+    /**
+     * Roadmap 3.7: formations of the carved caves. In the limestones, stalactites hang from the ceilings and stalagmites
+     * rise from the floors (pointed dripstone on a dripstone block); everywhere, glow lichen on the walls and hanging roots
+     * under the shallowest ceilings. Columns on the edge of the chunk are left bare: their neighbours are not known.
+     */
+    private static void decorate(ChunkGenerator.ChunkData chunkData, int chunkX, int chunkZ, int[][] floors, double[][] thickness, int yMin) {
+        for (int x = 1; x < 15; x++) {
+            for (int z = 1; z < 15; z++) {
+                double t = thickness[x][z];
+                if (t == 0) {
+                    continue;
+                }
+
+                boolean limestone = t >= LIMESTONE;
+                int from = Math.max(yMin, floors[x][z] - DEPTH);
+                int to = floors[x][z] - COVER;
+                for (int y = from; y <= to; y++) {
+                    if (chunkData.getType(x, y, z) != Material.CAVE_AIR) {
+                        continue;
+                    }
+
+                    int roll = Math.floorMod(hash(chunkX * 16 + x, y, chunkZ * 16 + z), 1000);
+                    if (isRock(chunkData.getType(x, y + 1, z))) {
+                        if (limestone && roll < STALACTITES) {
+                            dripstone(chunkData, x, y, z, BlockFace.DOWN, 1 + roll % 4);
+                        } else if (roll >= 990 && floors[x][z] - y <= COVER + ROOT_DEPTH) {
+                            chunkData.setBlock(x, y, z, Material.HANGING_ROOTS);
+                        }
+                    } else if (isRock(chunkData.getType(x, y - 1, z))) {
+                        if (limestone && roll < STALAGMITES) {
+                            dripstone(chunkData, x, y, z, BlockFace.UP, 1 + roll % 3);
+                        }
+                    } else if (roll < LICHEN) {
+                        lichen(chunkData, x, y, z);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A pointed dripstone of {@code length} blocks from the rock next to {@code (x, y, z)}, growing towards
+     * {@code direction}, as long as the cave is open; the rock it hangs from or stands on turns to a dripstone block.
+     */
+    private static void dripstone(ChunkGenerator.ChunkData chunkData, int x, int y, int z, BlockFace direction, int length) {
+        int step = direction == BlockFace.UP ? 1 : -1;
+        int size = 0;
+        while (size < length && chunkData.getType(x, y + step * size, z) == Material.CAVE_AIR && chunkData.getType(x, y + step * (size + 1), z) == Material.CAVE_AIR) {
+            size++;
+        }
+        if (size == 0) {
+            return;
+        }
+
+        chunkData.setBlock(x, y - step, z, Material.DRIPSTONE_BLOCK);
+        for (int i = 0; i < size; i++) {
+            int fromTip = size - 1 - i;
+            int thickness = fromTip == 0 ? 0 : fromTip == 1 ? 1 : i == 0 ? 3 : 2;
+            chunkData.setBlock(x, y + step * i, z, DRIPSTONES[direction == BlockFace.UP ? 0 : 1][thickness]);
+        }
+    }
+
+    /**
+     * Glow lichen on the first rock wall found around {@code (x, y, z)}.
+     */
+    private static void lichen(ChunkGenerator.ChunkData chunkData, int x, int y, int z) {
+        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+            if (isRock(chunkData.getType(x + face.getModX(), y, z + face.getModZ()))) {
+                GlowLichen block = (GlowLichen) Material.GLOW_LICHEN.createBlockData();
+                block.setFace(face, true);
+                chunkData.setBlock(x, y, z, block);
+                return;
+            }
+        }
+    }
+
+    private static int hash(int x, int y, int z) {
+        int h = x * 0x27D4EB2D ^ y * 0x165667B1 ^ z * 0x5BD1E995;
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        return h ^ h >>> 13;
     }
 
     /**

@@ -28,7 +28,7 @@ public final class BiomeLayer {
     public enum Biome {
         PLAINS(0), RIVER(1), SWAMP(2), BEACH(3), STONY_SHORE(4), FOREST(5), TAIGA(6), MEADOW(7), GROVE(8), STONY_PEAKS(9),
         JAGGED_PEAKS(10), FROZEN_PEAKS(11), WINDSWEPT_HILLS(12), OCEAN(13), DEEP_OCEAN(14), LUKEWARM_OCEAN(15),
-        DEEP_LUKEWARM_OCEAN(16);
+        DEEP_LUKEWARM_OCEAN(16), FROZEN_RIVER(17);
 
         private final int id;
 
@@ -40,6 +40,32 @@ public final class BiomeLayer {
             return this.id;
         }
     }
+
+    /**
+     * Annual mean temperature (°C) below which the lakes and streams freeze over (roadmap 6.7), where the lakes stay frozen
+     * from December to May: about 1,700 m in the northern Alps, 2,100 m in the southern Alps (Lac d'Allos, 2,228 m, is at
+     * 3.4 °C in the interpolated field).
+     */
+    static final double FROZEN_WATER = 4;
+
+    /**
+     * Mediterranean climate, with its summer drought (roadmap 7.7): warm and not too wet, Marseille, Montpellier, Perpignan,
+     * Nîmes, Avignon, Nice, Ajaccio. The annual precipitation alone does not tell it: Paris gets as little as Montpellier.
+     */
+    static boolean isSummerDry(double seaLevelCelsius, double celsius, double rain) {
+        return seaLevelCelsius >= DRY_SEA_LEVEL_CELSIUS && celsius >= DRY_CELSIUS && rain < DRY_RAIN;
+    }
+
+    /**
+     * Sea-level annual mean temperature of the Mediterranean rim: Avignon 14.9 °C, Montpellier 15.5, Marseille 15.8, while
+     * Toulouse is at 14.7 and Bordeaux at 14. Measured at sea level so that the garrigue hills stay in, up to the
+     * {@link #DRY_CELSIUS} on the ground that keeps the mountains out.
+     */
+    private static final double DRY_SEA_LEVEL_CELSIUS = 14.8;
+
+    private static final double DRY_CELSIUS = 10;
+
+    private static final double DRY_RAIN = 900;
 
     /**
      * Annual mean temperature (°C) below which peaks are snow-capped: about 2,800 m in the northern Alps.
@@ -91,9 +117,12 @@ public final class BiomeLayer {
      * @param mediterranean whether the sea of this tile is the Mediterranean (lukewarm ocean, decided 16/12/2026)
      * @param canopy        canopy height of each pixel in metres, {@code NaN} without data ({@code CanopyService}): written in
      *                      the green channel, 0 without data, else the height + 1 (254 m at most)
+     * @param precipitation annual precipitation of each pixel in mm ({@code ClimateService}): written in the red channel,
+     *                      bits 0 to 6 in steps of 20 mm (1 to 127), bit 7 set where the summers are dry
+     *                      ({@link #isSummerDry})
      */
     public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature, boolean mediterranean,
-                             float[][] canopy, Path target) throws IOException {
+                             float[][] canopy, float[][] precipitation, Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
         int width = ground.getWidth();
@@ -108,7 +137,9 @@ public final class BiomeLayer {
                 double celsius = temperature[y][x] - ClimateService.LAPSE_RATE * Math.max(0, altitude);
                 float trees = canopy[y][x];
                 int green = Float.isNaN(trees) ? 0 : Math.min(254, Math.round(trees)) + 1;
-                image.setRGB(x, y, green << 8 | biome(rgb, corine[y][x], celsius, mediterranean).id());
+                float rain = precipitation[y][x];
+                int red = Math.clamp(Math.round(rain / 20), 1, 127) | (isSummerDry(temperature[y][x], celsius, rain) ? 0x80 : 0);
+                image.setRGB(x, y, red << 16 | green << 8 | biome(rgb, corine[y][x], celsius, mediterranean).id());
             }
         }
 
@@ -138,7 +169,10 @@ public final class BiomeLayer {
             return deep ? Biome.DEEP_OCEAN : Biome.OCEAN;
         }
         if (red == 0 && blue > 0 && green <= WaterGeoPackageService.MARSH_GREEN) {
-            return green == WaterGeoPackageService.MARSH_GREEN ? Biome.SWAMP : Biome.RIVER;
+            if (green == WaterGeoPackageService.MARSH_GREEN) {
+                return Biome.SWAMP;
+            }
+            return temperature < FROZEN_WATER ? Biome.FROZEN_RIVER : Biome.RIVER;
         }
         if (ground == SAND) {
             return Biome.BEACH;

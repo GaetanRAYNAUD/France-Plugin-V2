@@ -38,7 +38,7 @@ public enum CacheLayer {
     CANOPY_RAW("canopy_raw", 1),
     ELEVATION("elevation", 6, ELEVATION_RAW, BATHYMETRY_RAW), // 2: decimetres kept on land (slabs, roadmap 8.3); 3: sea (5.1); 4: banks above river steps (6.4); 5: flowing water down to a low bank; 6: natural lakes flat up to 5 m of outline spread
     GROUND("ground", 4, ELEVATION_RAW, BATHYMETRY_RAW), // 2: springs (roadmap 3.4); 3: sea, reefs, sand banks (5.1, 5.4); 4: measured lake beds (6.2)
-    BIOME("biome", 3, GROUND, ELEVATION, CORINE_RAW, CANOPY_RAW), // 2: oceans; 3: canopy height in green (7.2)
+    BIOME("biome", 4, GROUND, ELEVATION, CORINE_RAW, CANOPY_RAW), // 2: oceans; 3: canopy height in green (7.2); 4: precipitation in red (7.7), frozen water (6.7)
     GEOLOGY("geology", 2, SOIL_RAW); // 2: real mineral deposits in blue (4.2)
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheLayer.class);

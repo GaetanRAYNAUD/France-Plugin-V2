@@ -156,7 +156,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante), en mètres entiers pour les lacs et rivières ; un ruisseau prend l'altitude de son voisin le plus bas, au décimètre. | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`). Mer : idem avec **G=2** (`SEA_GREEN`), surface à 0 m.                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `isSea` / `waterDepth`.                                                    |
-| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). | `BiomeService.BIOMES` (indice = identifiant, bleu), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4 ; `CanopyService` (vert, -1 sans donnée). |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, 17 frozen_river (eau gelée, 6.7), dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). **Rouge** (version 4) : bits 0 à 6, précipitations annuelles par pas de 20 mm (1 à 127) ; bit 7, été sec (climat méditerranéen). | `BiomeService.BIOMES` (indice = identifiant, bleu), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4 ; `VegetationService` (vert et rouge, -1 sans donnée). |
 | `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), **B** = minerai d'un gisement réel (0 aucun, 1 charbon, 2 fer, 3 cuivre, 4 or). | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface), `deposit` (minerai, lu par `OreGenerator`). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
@@ -419,6 +419,12 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     sur le vrai relief, aucune fuite des lacs ni de la mer. Bruits tirés tous les 4 blocs et
     interpolés (comme vanilla), graine du monde : les tunnels se suivent d'un chunk à l'autre.
     Mesuré sur 3×3 chunks : causse Méjean 7 703 blocs d'air de grotte, 0 en Bresse (argiles).
+  - **Concrétions** (3.7, `KarstGenerator.decorate`) : dans les calcaires, stalactites de 1 à 4
+    blocs sous 60 ‰ des plafonds et stalagmites de 1 à 3 sur 25 ‰ des sols (`pointed_dripstone` sur
+    un `dripstone_block`) ; partout, lichen lumineux sur 8 ‰ des blocs d'air contre une paroi et
+    racines pendantes sous 1 % des plafonds à moins de 18 blocs du sol. Les colonnes du bord du chunk
+    restent nues (voisins inconnus). Tirage par hachage de la position : même résultat à chaque
+    génération. Mesuré sur 48×48 blocs du causse Méjean : 193 `pointed_dripstone`, 8 lichens.
   - **Rivières souterraines** (3.3) : `python -I tools/fetch_karst.py data` lit les pertes et
     résurgences de `detail_hydrographique`, demande leur altitude au service d'altimétrie IGN
     (`data.geopf.fr/altimetrie`) et relie chaque perte à la résurgence la plus proche au moins 5 m
@@ -455,6 +461,32 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     40 herbes ; `taiga` 10 grandes fougères, 60 fougères, 20 herbes ; `grove` 15 fougères, 30
     herbes. Les buissons (lande ligneuse) gardent leur propre tirage. Mesuré sur 24×24 blocs :
     prairie du puy de Dôme 43 fleurs, 13 herbes hautes, 142 courtes ; taïga 33 fougères.
+    Fougères doublées dans les bois humides (7.7). Climat méditerranéen (bit 7 du rouge de la tuile
+    `biome`, 7.7) : prairies et plaines en herbe sèche (`short_dry_grass` 120, `tall_dry_grass` 30,
+    buissons morts 5, quelques fleurs). Étage subalpin (7.10, de 1 500 à 2 400 m hors forêt) : 10
+    azalées (rhododendrons) et 6 buissons de baies sucrées (myrtilles) pour 1 000.
+  - **Sous-bois** (7.7, 7.8, 2.7, `FranceBlockPopulator.undergrowth`, avant les plantes) : dans
+    toutes les forêts, sur sol fertile. Chaos de rochers sur grès et granite (1 colonne sur 400) :
+    boule de rayon 1 à 2,5 à moitié enfoncée, pierre moussue et roche du lieu (grès, ou pierre sur le
+    granite). Tronc couché (1 sur 250, futaies de 20 m et plus) : souche, un vide, 3 à 6 bûches
+    couchées avec de la mousse dessus, seulement sur sol plat et libre. Litière (`leaf_litter`)
+    sous les feuillus : 150 ‰ dans les futaies hautes, 50 ‰ ailleurs. Bois humides (1 200 mm et
+    plus) : tapis de mousse 50 ‰, champignons 8 ‰ (sur un carré de podzol : sur l'herbe au jour, un
+    champignon tombe à la première mise à jour). Bois méditerranéens : buissons morts 8 ‰, buissons
+    12 ‰. Mesuré : forêt de Meudon 399 litières sur 64×64 ; Vosges 23 mousses et 4 champignons sur
+    48×48 ; Fontainebleau 46 pierres moussues ; garrigue de Montpellier 25 buissons morts et 35
+    buissons.
+  - **Bords de l'eau** (6.6, eau douce hors marais) : roseaux (canne à sucre, 1 à 3) sur 1 rive sur
+    6, là où la rive (herbe, terre, sable) touche l'eau à son niveau ; nénuphars sur 25 ‰ de l'eau
+    de 1 ou 2 blocs ; herbiers au fond de l'eau plus profonde (`seagrass` 120 ‰, `tall_seagrass`
+    30 ‰). Les arbres à moins de 8 blocs de l'eau douce (7.9) sont deux fois plus serrés, et parmi les
+    feuillus 40 % de bouleaux et 20 % de chênes noirs. Mesuré au lac Inférieur du bois de Boulogne
+    (64×64) : 9 roseaux, 16 nénuphars, 26 herbiers.
+  - **Lacs gelés** (6.7) : eau douce sous 4 °C de moyenne annuelle (vers 1 700 m dans les Alpes
+    du Nord, 2 100 m dans celles du Sud), biome `frozen_river` côté serveur, surface en glace côté
+    plugin. Lac d'Allos (2 228 m) : gelé.
+  - **Dunes** (7.11) : sable du biome `beach` à plus de 9 blocs de toute eau : herbe sèche (115 ‰
+    courte, 30 ‰ haute) et buissons morts (15 ‰). Dune du Pilat : 580 plantes sur 64×64.
   - **Gisements réels** (4.2, `DepositService` côté serveur, bleu de la tuile `geology`) : base
     « Gisements France » du BRGM (WFS `geoservices.brgm.fr/geologie`, couche `GITES_PT`, ~4 200
     points avec substance et classe de taille 0 à 3), dans `$DATA_PATH/deposits.csv` écrit par
@@ -504,10 +536,16 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   (table des couleurs du SDES dans le code). PNG brut gardé dans `$DATA_PATH/cache/corine_raw/`,
   comme le MNT. Les polygones CORINE font au moins 25 ha : la BD TOPO reste prioritaire pour l'eau,
   l'estran et les forêts.
+- **Précipitations** (`ClimateService.precipitation`, roadmap 7.7) : cumul annuel des normales
+  Météo-France, interpolé comme la température mais sans correction d'altitude, écrit dans le rouge
+  de la tuile `biome` par pas de 20 mm, avec un bit « été sec » : température au niveau de la mer de
+  14,8 °C ou plus, au sol de 10 °C ou plus, et moins de 900 mm (Avignon, Montpellier, Marseille,
+  Perpignan, Nice ; pas Toulouse ni Paris, aussi secs à l'année mais sans sécheresse d'été). Bois
+  humides à partir de 1 200 mm.
 - **Hauteur de la végétation** (`CanopyService` serveur, roadmap 7.2) : modèle numérique de hauteur
   (MNH) du LiDAR HD de l'IGN, couche `IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93` du
   WMS-R, GeoTIFF flottant au mètre, brut dans `cache/canopy_raw/` (une requête de plus par tuile
-  `biome`). Écrit dans le vert de la tuile `biome`. Côté plugin (`CanopyService`, puis
+  `biome`). Écrit dans le vert de la tuile `biome`. Côté plugin (`VegetationService`, puis
   `FranceBlockPopulator`), dans les forêts : moins de 2 m, pas d'arbre (clairière, coupe) ; moins de
   8 m, petits chênes et bouleaux, petits épicéas ; 20 m et plus, grands chênes (`BIG_TREE`), grands
   bouleaux, grands épicéas, et à 28 m et plus un épicéa géant 2×2 sur 4 ; entre les deux et sans

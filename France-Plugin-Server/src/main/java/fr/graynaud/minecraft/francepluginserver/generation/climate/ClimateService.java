@@ -44,6 +44,8 @@ public final class ClimateService {
 
     private final double[] seaLevel;
 
+    private final double[] precipitation;
+
     public static ClimateService getInstance() {
         return Holder.INSTANCE;
     }
@@ -73,11 +75,13 @@ public final class ClimateService {
         this.x = new double[rows.size()];
         this.y = new double[rows.size()];
         this.seaLevel = new double[rows.size()];
+        this.precipitation = new double[rows.size()];
         for (int i = 0; i < rows.size(); i++) {
             String[] row = rows.get(i);
             this.x[i] = Double.parseDouble(row[1]);
             this.y[i] = Double.parseDouble(row[2]);
             this.seaLevel[i] = Double.parseDouble(row[4]) + LAPSE_RATE * Double.parseDouble(row[3]);
+            this.precipitation[i] = Double.parseDouble(row[5]);
         }
     }
 
@@ -86,6 +90,18 @@ public final class ClimateService {
      * {@code -LAPSE_RATE * altitude} to get the temperature on the ground.
      */
     public float[][] seaLevelTemperature(BoundingBox boundingBox) {
+        return field(boundingBox, this.seaLevel);
+    }
+
+    /**
+     * Annual precipitation (mm) of each pixel of the tile, row 0 at the north, interpolated between the stations without
+     * any altitude correction (roadmap 7.7: wet and dry undergrowth).
+     */
+    public float[][] precipitation(BoundingBox boundingBox) {
+        return field(boundingBox, this.precipitation);
+    }
+
+    private float[][] field(BoundingBox boundingBox, double[] values) {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
         int columns = Math.ceilDiv(width, GRID) + 1;
@@ -94,7 +110,7 @@ public final class ClimateService {
 
         for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
-                grid[row][column] = interpolate(boundingBox.getMinLongitude() + column * GRID, boundingBox.getMaxLatitude() - row * GRID);
+                grid[row][column] = interpolate(boundingBox.getMinLongitude() + column * GRID, boundingBox.getMaxLatitude() - row * GRID, values);
             }
         }
 
@@ -118,6 +134,10 @@ public final class ClimateService {
      * Inverse squared distance weighting of the {@link #NEIGHBOURS} nearest stations.
      */
     double interpolate(double px, double py) {
+        return interpolate(px, py, this.seaLevel);
+    }
+
+    private double interpolate(double px, double py, double[] values) {
         int[] nearest = new int[NEIGHBOURS];
         double[] distances = new double[NEIGHBOURS];
         Arrays.fill(distances, Double.MAX_VALUE);
@@ -142,10 +162,10 @@ public final class ClimateService {
         double weights = 0;
         for (int j = 0; j < NEIGHBOURS && distances[j] != Double.MAX_VALUE; j++) {
             if (distances[j] < 1) {
-                return this.seaLevel[nearest[j]];
+                return values[nearest[j]];
             }
             double weight = 1 / distances[j];
-            sum += weight * this.seaLevel[nearest[j]];
+            sum += weight * values[nearest[j]];
             weights += weight;
         }
 
