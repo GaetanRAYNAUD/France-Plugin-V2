@@ -13,6 +13,8 @@ Licence Ouverte Etalab 2.0), or the edition given, then:
 3. writes them slimmed by tools/slim_geopackages.py into <data folder>, replacing the files there;
 4. deletes the downloaded parts, unless --keep.
 
+Stop the tile server first: on Windows a GeoPackage it has open cannot be replaced.
+
 The zone FXX is the whole of metropolitan France: about 23.5 GiB to download, 42 GB once extracted
 (before slimming), so about 70 GB free during the run. A department (D090...) is enough to try the
 script, but a department without a shore has no zone_d_estran, which the server needs.
@@ -122,18 +124,27 @@ def seven_zip():
     raise SystemExit('7-Zip not found: install it, or put 7z on the PATH')
 
 
+def option(args, name):
+    if name not in args:
+        return None
+    index = args.index(name) + 1
+    if index >= len(args) or args[index].startswith('--'):
+        raise SystemExit(f'{name} needs a value')
+    return args[index]
+
+
 def main():
     args = sys.argv[1:]
     if not args or args[0].startswith('--'):
         raise SystemExit(__doc__)
     data = pathlib.Path(args[0])
-    zone = args[args.index('--zone') + 1] if '--zone' in args else 'FXX'
+    zone = option(args, '--zone') or 'FXX'
     keep = '--keep' in args
     slim = slim_module()
     layers = list(slim.KEEP)
 
     available = editions(zone)
-    edition = args[args.index('--edition') + 1] if '--edition' in args else max(available)
+    edition = option(args, '--edition') or max(available)
     if edition not in available:
         raise SystemExit(f'No edition {edition} for {zone}, available: {", ".join(sorted(available))}')
     name = available[edition]
