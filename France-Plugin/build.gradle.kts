@@ -20,6 +20,10 @@ dependencies {
     paperweight.paperDevBundle("26.3.build.+")
 
     implementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
+
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -31,6 +35,10 @@ tasks {
         options.release = 25
         options.encoding = Charsets.UTF_8.name()
         options.compilerArgs.add("-Xlint:deprecation")
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     runServer {

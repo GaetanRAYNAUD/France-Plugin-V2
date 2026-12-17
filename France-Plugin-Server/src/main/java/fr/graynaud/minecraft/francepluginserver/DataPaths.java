@@ -10,9 +10,16 @@ import java.nio.file.Path;
  */
 public final class DataPaths {
 
+    public static final String CACHE_PROPERTY = "francepluginserver.cache";
+
     private static final Path DATA_PATH = resolveDataPath();
 
-    private static final Path CACHE_PATH = DATA_PATH.resolve("cache");
+    /**
+     * {@code $DATA_PATH/cache}, or the folder of the {@value #CACHE_PROPERTY} system property: the regression tests render
+     * there, so that they never read tiles cached by an older version of the code.
+     */
+    private static final Path CACHE_PATH = System.getProperty(CACHE_PROPERTY) != null ? Path.of(System.getProperty(CACHE_PROPERTY))
+                                                                                     : DATA_PATH.resolve("cache");
 
     private DataPaths() {
     }

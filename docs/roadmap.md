@@ -56,7 +56,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 8.3 Demi-dalles | `67b609a` |
 | 17/12/2026 | 3.4 Sources | `17ae304` |
 | 17/12/2026 | 7.4 Pins rabougris | `9526588` |
-| 17/12/2026 | 10.2 Jar exécutable et image Docker | « Package the tile server » |
+| 17/12/2026 | 10.2 Jar exécutable et image Docker | `4526419` |
+| 17/12/2026 | 10.4 Tests unitaires et non-régression | « Add tests » |
 
 ---
 
@@ -175,7 +176,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 10.1 Version des caches | Un numéro de version de rendu dans le nom des tuiles : plus besoin de vider les caches à la main **Décidé** : oui, en gardant 3 versions de cache au plus. **Fait** le 17/12/2026 (`CacheLayer` côté serveur : `cache/<couche>/<version>/`). | S |
 | 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE **Décidé** : les deux (jar exécutable et image Docker). **Fait** le 17/12/2026 : `target/france-plugin-server.jar` (shade) et `France-Plugin-Server/Dockerfile` (volume `/data`). | S |
 | 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) **Décidé** : oui. | M |
-| 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel **Décidé** : oui, tests unitaires et non-régression. | M |
+| 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel **Décidé** : oui, tests unitaires et non-régression. **Fait** le 17/12/2026 : JUnit 6 des deux côtés, tuiles de 5 lieux comparées pixel à pixel (`TileRegressionTest`, quand `DATA_PATH` est défini). | M |
 | 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **Décidé** : oui. Intérêt : Claude vérifie seul, après un changement, que forêts et eau tombent au bon endroit. | S |
 | 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) **Fait** le 16/12/2026 (voir « Points faibles connus » dans l'architecture). | S |
 | 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |

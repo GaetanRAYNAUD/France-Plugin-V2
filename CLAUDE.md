@@ -88,7 +88,11 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
   impose de changer le décodage de l'autre (voir tableau dans docs/architecture.md).
 - Coordonnées : tout est en Lambert 93 (EPSG:2154). Dans le code serveur, les champs
   `BoundingBox` « longitude » = X Lambert et « latitude » = Y Lambert (mètres, pas des degrés).
-- Pas de tests automatisés. **Après chaque changement du rendu ou de la génération, Claude teste
+- Tests : `./mvnw test` (serveur : règles des biomes, classement des légendes 1/50 000, et
+  non-régression des tuiles de 5 lieux quand `DATA_PATH` est défini) et `./gradlew test` (plugin :
+  Lambert 93). Un changement voulu du rendu se fixe avec `./mvnw test -Dregression.update=true`
+  (références dans `France-Plugin-Server/src/test/resources/regression/`, à commiter avec le
+  changement). **Après chaque changement du rendu ou de la génération, Claude teste aussi
   lui-même** (procédure « Tester sans client » dans docs/architecture.md) : lancer le serveur de
   tuiles et lire les PNG de `http://localhost:7070/<couche>?lonMin=..&lonMax=..&latMin=..&latMax=..`,
   puis lancer `./gradlew runServer` et vérifier les blocs posés avec `/rendermap` et `/posinfo` via

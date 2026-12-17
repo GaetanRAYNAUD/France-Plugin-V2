@@ -450,6 +450,23 @@ Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlu
   26.1.2 : il se charge en 26.3 avec l'avertissement « unsupported server version ».
 - `/rendermap ...` : vue du dessus d'une zone en PNG, voir [Tester sans client](#tester-sans-client).
 
+## Tests automatisés
+
+- `./mvnw test` dans `France-Plugin-Server/` : règles des biomes (`BiomeLayerTest`), classement
+  des légendes du 1/50 000 (`Charm50ServiceTest`) et, quand `DATA_PATH` est défini,
+  **non-régression des tuiles** (`TileRegressionTest`, 10.4) : les 4 couches de 5 lieux (Léman à
+  Évian, Camargue aux Saintes-Maries, Paris, Mont-Blanc, Pic du Midi de Bigorre) sont rendues
+  dans `target/test-cache/` (jamais dans le cache de `DATA_PATH`, propriété
+  `francepluginserver.cache`) et comparées pixel à pixel à
+  `src/test/resources/regression/`. Les téléchargements bruts sont repris du cache de
+  `DATA_PATH` quand ils y sont. Une tuile différente fait échouer le test et est écrite dans
+  `target/regression/`. Changement voulu : `./mvnw test -Dregression.update=true` réécrit les
+  références, à commiter avec lui. Une nouvelle édition des données sources change aussi les
+  tuiles.
+- `./gradlew test` dans `France-Plugin/` : conversions Lambert 93 (`Lambert93UtilsTest`). Le reste
+  du plugin a besoin d'un serveur Minecraft (registres de blocs et de biomes) : il se teste en
+  jeu, ci-dessous.
+
 ## Tester sans client
 
 Pour vérifier un changement sans lancer le jeu :
