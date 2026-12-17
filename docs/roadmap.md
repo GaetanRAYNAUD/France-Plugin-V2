@@ -57,7 +57,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 3.4 Sources | `17ae304` |
 | 17/12/2026 | 7.4 Pins rabougris | `9526588` |
 | 17/12/2026 | 10.2 Jar exécutable et image Docker | `4526419` |
-| 17/12/2026 | 10.4 Tests unitaires et non-régression | « Add tests » |
+| 17/12/2026 | 10.4 Tests unitaires et non-régression | `9e9e3f1` |
+| 17/12/2026 | 10.5 Comparaison avec l'orthophoto | « Compare rendermap with the orthophoto » |
 
 ---
 
@@ -177,7 +178,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 10.2 Serveur de tuiles empaquetable | Jar exécutable (shade) ou image Docker pour l'héberger ailleurs que dans l'IDE **Décidé** : les deux (jar exécutable et image Docker). **Fait** le 17/12/2026 : `target/france-plugin-server.jar` (shade) et `France-Plugin-Server/Dockerfile` (volume `/data`). | S |
 | 10.3 Téléchargement automatique des données | Script qui récupère et allège la BD TOPO (aujourd'hui à la main) **Décidé** : oui. | M |
 | 10.4 Tests de non-régression | Tuiles de référence (Léman, Camargue, Paris, Seine) comparées pixel à pixel **Décidé** : oui, tests unitaires et non-régression. **Fait** le 17/12/2026 : JUnit 6 des deux côtés, tuiles de 5 lieux comparées pixel à pixel (`TileRegressionTest`, quand `DATA_PATH` est défini). | M |
-| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **Décidé** : oui. Intérêt : Claude vérifie seul, après un changement, que forêts et eau tombent au bon endroit. | S |
+| 10.5 Vérification visuelle | Comparer `/rendermap` à l'orthophoto IGN (WMS Géoplateforme) côte à côte **Décidé** : oui. Intérêt : Claude vérifie seul, après un changement, que forêts et eau tombent au bon endroit. **Fait** le 17/12/2026 : `/rendermap` écrit aussi `*_compare.png` (rendu et orthophoto côte à côte). | S |
 | 10.6 Points faibles listés | Revoir la section « Points faibles connus » de l'architecture : une partie est réglée (code de debug retiré) **Fait** le 16/12/2026 (voir « Points faibles connus » dans l'architecture). | S |
 | 10.7 Paper 26.4 | Suivre la régression `buildTerrain` (voir architecture) | S |
 | 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. **Clos** le 17/12/2026 après mesure : sur 617 jonctions de tuiles en cache, les écarts d'altitude au joint sont ceux de l'intérieur (61 594 pixels à 1 m ou plus au joint, 62 098 sur la colonne voisine ; 3 000 contre 3 050 à 2 m ou plus). La marge de 2 pixels est égale au rayon du lissage : rien à corriger. | M |

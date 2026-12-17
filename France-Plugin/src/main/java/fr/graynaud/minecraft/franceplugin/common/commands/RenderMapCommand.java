@@ -19,10 +19,17 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
 
 import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -32,7 +39,9 @@ import java.util.concurrent.CompletableFuture;
 /**
  * {@code /rendermap} — generates the chunks of a square area and writes a top-down PNG of it (1 pixel = 1 block, map
  * colour of the top block, shaded like a vanilla map), in {@code plugins/FrancePlugin/rendermap/}. Lets the generation
- * be checked without a game client, e.g. over RCON with {@code tools/rcon.py}.
+ * be checked without a game client, e.g. over RCON with {@code tools/rcon.py}. Next to it, {@code *_compare.png} puts the
+ * render beside the IGN orthophoto of the same extent (roadmap 10.5): forests, water and beaches must fall at the same
+ * places.
  * <ul>
  *     <li>{@code /rendermap <radius>} — around the command source</li>
  *     <li>{@code /rendermap block <x> <z> <radius>} — Minecraft block coordinates</li>
@@ -47,6 +56,14 @@ public class RenderMapCommand {
     private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
 
     private static final int MAX_WATER_DEPTH = 16;
+
+    /**
+     * Orthophotos of the Géoplateforme (WMS), Lambert 93, one pixel per metre: the BBOX and the size are given in full.
+     */
+    private static final String ORTHOPHOTO_URL = "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS"
+                                                 + "&STYLES=&FORMAT=image/jpeg&CRS=EPSG:2154";
+
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
     public static void register(Commands dispatcher, Plugin plugin) {
         dispatcher.register(Commands.literal("rendermap")
@@ -127,8 +144,10 @@ public class RenderMapCommand {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 try {
                     Files.createDirectories(output.getParent());
-                    ImageIO.write(shade(size, colors, heights, waterDepths), "png", output.toFile());
+                    BufferedImage render = shade(size, colors, heights, waterDepths);
+                    ImageIO.write(render, "png", output.toFile());
                     report(plugin, sender, "Rendu terminé : " + output, NamedTextColor.GREEN);
+                    compare(plugin, sender, render, minX, minZ, size, output);
                 } catch (IOException e) {
                     report(plugin, sender, "Échec de l'écriture de " + output + " : " + e.getMessage(), NamedTextColor.RED);
                 }
@@ -189,6 +208,43 @@ public class RenderMapCommand {
         }
 
         return image;
+    }
+
+    /**
+     * Writes the render beside the IGN orthophoto of the same blocks (roadmap 10.5). A failed download only loses the
+     * comparison: the render is already written.
+     */
+    private static void compare(Plugin plugin, CommandSender sender, BufferedImage render, int minX, int minZ, int size, Path output) {
+        int west = Lambert93Utils.blockToLambertX(minX);
+        int north = Lambert93Utils.blockToLambertZ(minZ) + 1; // the northern edge of the first row of blocks
+        String url = ORTHOPHOTO_URL + "&BBOX=" + west + "," + (north - size) + "," + (west + size) + "," + north + "&WIDTH=" + size + "&HEIGHT=" + size;
+
+        try {
+            HttpResponse<InputStream> response = HTTP_CLIENT.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).build(),
+                                                                  HttpResponse.BodyHandlers.ofInputStream());
+            BufferedImage photo;
+            try (InputStream body = response.body()) {
+                photo = response.statusCode() == 200 ? ImageIO.read(body) : null;
+            }
+            if (photo == null) {
+                report(plugin, sender, "Orthophoto indisponible (HTTP " + response.statusCode() + ") : pas de comparaison", NamedTextColor.YELLOW);
+                return;
+            }
+
+            BufferedImage both = new BufferedImage(2 * size, size, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = both.createGraphics();
+            graphics.drawImage(render, 0, 0, null);
+            graphics.drawImage(photo, size, 0, size, size, null);
+            graphics.dispose();
+
+            Path compare = output.resolveSibling(output.getFileName().toString().replace(".png", "_compare.png"));
+            ImageIO.write(both, "png", compare.toFile());
+            report(plugin, sender, "Comparaison avec l'orthophoto IGN : " + compare, NamedTextColor.GREEN);
+        } catch (IOException e) {
+            report(plugin, sender, "Orthophoto indisponible : " + e.getMessage(), NamedTextColor.YELLOW);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void report(Plugin plugin, CommandSender sender, String message, NamedTextColor color) {

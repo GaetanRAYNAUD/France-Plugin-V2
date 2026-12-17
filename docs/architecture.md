@@ -487,7 +487,10 @@ Pour vérifier un changement sans lancer le jeu :
      sombre quand elle est profonde) dans `run/plugins/FrancePlugin/rendermap/`. Rayon ≤ 512. La
      réponse RCON donne le chemin ; la fin du rendu est écrite dans le log du serveur.
    - `posinfo <x> <y> <z>` : coordonnées Lambert 93 et GPS, altitude et sol décodés à ce bloc.
-4. Comparer l'image `rendermap` avec le PNG `ground` de la même zone.
+4. Comparer l'image `rendermap` avec le PNG `ground` de la même zone, et avec l'orthophoto IGN :
+   `rendermap` écrit aussi `*_compare.png`, le rendu à gauche et l'orthophoto de la Géoplateforme
+   (WMS `ORTHOIMAGERY.ORTHOPHOTOS`, même emprise, 1 pixel par mètre) à droite (10.5). Forêts, eau
+   et plages doivent tomber aux mêmes endroits.
 
 ## Points faibles connus (revu le 16 décembre 2026)
 
