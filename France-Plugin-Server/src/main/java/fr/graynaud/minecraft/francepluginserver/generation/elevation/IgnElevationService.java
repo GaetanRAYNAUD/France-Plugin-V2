@@ -53,6 +53,11 @@ public class IgnElevationService {
     private static final int RIVER_WINDOW = 8;
 
     /**
+     * How far the overflow of a river step runs on the lower level: 7 blocks of flowing water, plus one.
+     */
+    private static final int STEP_REACH = 8;
+
+    /**
      * Extra pixels around the tile in which centre lines are looked for: a pixel takes the level of the nearest one, so
      * the margin must exceed the distance from a shore to the centre line of the widest rivers.
      */
@@ -304,6 +309,8 @@ public class IgnElevationService {
             }
         }
 
+        double[][] higherNear = maxNear(surfaces, min, maxX, maxY);
+
         for (int y = min; y < maxY; y++) {
             for (int x = min; x < maxX; x++) {
                 double level = surfaces[y][x];
@@ -314,15 +321,51 @@ public class IgnElevationService {
 
                 smoothed[y][x] = level;
 
+                // Below a step, the water of the higher level runs out one block above this surface for up to 7 blocks
+                // (roadmap 6.4): the bank there is one block higher, so that it stays in the bed.
+                double bank = higherNear[y][x] > level ? level + 1 : level;
+
                 for (int a = Math.max(min, y - 1); a <= Math.min(maxY - 1, y + 1); a++) {
                     for (int b = Math.max(min, x - 1); b <= Math.min(maxX - 1, x + 1); b++) {
-                        if (Double.isNaN(surfaces[a][b]) && smoothed[a][b] < level) {
-                            smoothed[a][b] = level;
+                        if (Double.isNaN(surfaces[a][b]) && smoothed[a][b] < bank) {
+                            smoothed[a][b] = bank;
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Highest water surface within {@value #STEP_REACH} pixels of each pixel (square window, separable), -∞ without water.
+     */
+    private static double[][] maxNear(double[][] surfaces, int min, int maxX, int maxY) {
+        int height = surfaces.length;
+        int width = surfaces[0].length;
+        double[][] rows = new double[height][width];
+        for (int y = min; y < maxY; y++) {
+            for (int x = min; x < maxX; x++) {
+                double m = Double.NEGATIVE_INFINITY;
+                for (int b = Math.max(min, x - STEP_REACH); b <= Math.min(maxX - 1, x + STEP_REACH); b++) {
+                    if (!Double.isNaN(surfaces[y][b])) {
+                        m = Math.max(m, surfaces[y][b]);
+                    }
+                }
+                rows[y][x] = m;
+            }
+        }
+
+        double[][] near = new double[height][width];
+        for (int y = min; y < maxY; y++) {
+            for (int x = min; x < maxX; x++) {
+                double m = Double.NEGATIVE_INFINITY;
+                for (int a = Math.max(min, y - STEP_REACH); a <= Math.min(maxY - 1, y + STEP_REACH); a++) {
+                    m = Math.max(m, rows[a][x]);
+                }
+                near[y][x] = m;
+            }
+        }
+        return near;
     }
 
     private static boolean isFlowing(WaterGeoPackageService.Surface surface) {

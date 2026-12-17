@@ -35,7 +35,7 @@ public enum CacheLayer {
     CORINE_RAW("corine_raw", 1),
     SOIL_RAW("soil_raw", 1),
     BATHYMETRY_RAW("bathymetry_raw", 1),
-    ELEVATION("elevation", 3, ELEVATION_RAW, BATHYMETRY_RAW), // 2: decimetres kept on land (slabs, roadmap 8.3); 3: sea (5.1)
+    ELEVATION("elevation", 4, ELEVATION_RAW, BATHYMETRY_RAW), // 2: decimetres kept on land (slabs, roadmap 8.3); 3: sea (5.1); 4: banks above river steps (6.4)
     GROUND("ground", 3, ELEVATION_RAW, BATHYMETRY_RAW), // 2: springs (roadmap 3.4); 3: sea, reefs, sand banks (5.1, 5.4)
     BIOME("biome", 2, GROUND, ELEVATION, CORINE_RAW), // 2: oceans
     GEOLOGY("geology", 1, SOIL_RAW);

@@ -61,7 +61,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 10.4 Tests unitaires et non-régression | `9e9e3f1` |
 | 17/12/2026 | 10.5 Comparaison avec l'orthophoto | `3a5c5ea` |
 | 17/12/2026 | 10.3 Téléchargement automatique de la BD TOPO | `4879e6a` |
-| 17/12/2026 | 5.1, 5.3, 5.4 Mer, îles, récifs et bancs | « Add the sea » |
+| 17/12/2026 | 5.1, 5.3, 5.4 Mer, îles, récifs et bancs | `6ca2763` |
+| 17/12/2026 | 3.5, 6.4 Cascades et marches des rivières | « Let the river steps flow » |
 
 ---
 
@@ -104,7 +105,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | 3.2 Grottes dans les calcaires seulement | Géologie (2.1) | Réseaux karstiques denses là où la roche est calcaire (Causses, Vercors, Jura), presque rien dans le granite | M (après 2.1) |
 | 3.3 Pertes → résurgences | `detail_hydrographique` `Perte` / `Résurgence` | Relier chaque perte à la résurgence la plus plausible (même bassin, plus bas, la plus proche) par une rivière souterraine creusée dans la roche. Exemple réel : le Doubs et la Loue | L |
 | 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes **Fait** le 17/12/2026 : un pixel cyan dans `ground`, un bloc d'eau source qui s'écoule (couche `detail_hydrographique` facultative). | S |
-| 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc | M |
+| 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc **Fait** le 17/12/2026 : pas de traitement à part, la chute vient du relief ; le plugin fait couler l'eau à chaque marche dès la génération (mise à jour de l'eau programmée), les hautes marches deviennent des chutes. | M |
 | 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel **Plus tard** : non pour l'instant, à reprendre si les grottes manquent. | S |
 
 ## 4. Minerais
@@ -135,7 +136,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 6.1 Glaciers | `surface_hydrographique` / `plan_d_eau` `Glacier, névé` (1 532 / 313) | Aujourd'hui de l'eau sur un bloc : passer en `packed_ice`/`blue_ice` + neige, crevasses ? **Décidé** : oui. **Fait** le 16/12/2026 : neige sur 4 blocs de `packed_ice`, suit le relief (en eau, ils prenaient le niveau du torrent et creusaient des fosses). Glace sur l'eau des pics. | S |
 | 6.2 Bathymétrie réelle des grands lacs | **swisstopo** (Léman), données des observatoires lacustres (INRAE Thonon : Léman, Annecy, Bourget) | Remplacer la profondeur plafonnée (40 blocs) par la vraie : 310 m au Léman | M |
 | 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. | S |
-| 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés | M |
+| 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés **Fait** le 17/12/2026 : chaque marche (eau d'au moins 2 blocs) coule dès la génération et donne un bloc d'eau courante au-dessus du palier bas (l'eau ne s'étale pas sur l'eau) ; les rives près des marches sont relevées d'un bloc pour qu'il n'en sorte pas. Mesuré sur l'Arve à Chamonix : aucune eau hors du lit. | M |
 | 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
 
 ## 7. Végétation

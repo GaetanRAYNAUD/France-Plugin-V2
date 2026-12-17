@@ -275,7 +275,9 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   l'autre. Avant (décembre 2026), elle suivait le MNT : plaques irrégulières et eau posée en
   gradins sur la berge, qui coulait. Sans axe à portée, minimum de l'eau courante dans une
   fenêtre de 17×17 (tronquée au bord de la tuile). Les terres qui bordent l'eau sont ensuite
-  relevées au moins à sa surface, et chaque pixel de ruisseau est abaissé au niveau de son voisin
+  relevées au moins à sa surface, d'un bloc de plus à 8 pixels ou moins d'une eau plus haute
+  (marche de rivière : le trop-plein du palier haut forme un bloc d'eau courante au-dessus du palier
+  bas, qui ne doit pas filer sur la rive ; 6.4), et chaque pixel de ruisseau est abaissé au niveau de son voisin
   le plus bas hors des surfaces d'eau. Les surfaces d'eau et les ruisseaux sont dessinés comme dans
   la tuile `ground` (même marge, puis découpés) : Java2D ne remplit pas toujours les mêmes pixels
   pour un polygone décalé de quelques pixels, et les deux tuiles doivent s'accorder pixel à pixel.

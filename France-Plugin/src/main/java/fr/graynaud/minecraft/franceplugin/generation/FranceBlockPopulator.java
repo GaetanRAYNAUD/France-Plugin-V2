@@ -57,6 +57,25 @@ public class FranceBlockPopulator extends BlockPopulator {
         PINE_LEAVES.setPersistent(true);
     }
 
+    /**
+     * Lets the water run where a river steps down (roadmap 3.5, 6.4): the top water block of a column next to a lower
+     * water column gets a fluid update, so that the step becomes a small rapid, or a waterfall where the drop is high,
+     * as soon as the chunk is generated instead of whenever something happens to update it. The server raises the banks
+     * of the water surfaces by one block next to the steps, so that the overflow stays in the bed. Only in water at least
+     * 2 blocks deep: streams (1 block, banks level with the water) and the shallow edges are left alone, they would
+     * spill onto the land.
+     */
+    private static void flowDownStep(WorldInfo worldInfo, LimitedRegion limitedRegion, BlockPos blockPos) {
+        int top = FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight());
+
+        for (BlockPos neighbour : new BlockPos[]{blockPos.east(), blockPos.west(), blockPos.north(), blockPos.south()}) {
+            if (GroundService.isWater(GROUND_SERVICE.getData(neighbour)) && FranceChunkGenerator.surfaceY(neighbour, worldInfo.getMinHeight()) < top) {
+                limitedRegion.scheduleFluidUpdate(blockPos.getX(), top, blockPos.getZ());
+                return;
+            }
+        }
+    }
+
     @Override
     public void populate(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull LimitedRegion limitedRegion) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
@@ -70,6 +89,10 @@ public class FranceBlockPopulator extends BlockPopulator {
                     // The water of the chunk does not flow until something updates it: a spring must run at once
                     limitedRegion.scheduleFluidUpdate(blockPos.getX(), FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight()), blockPos.getZ());
                     continue;
+                }
+
+                if (GroundService.isWater(ground) && !GroundService.isSea(ground) && GroundService.waterDepth(ground) >= 2) {
+                    flowDownStep(worldInfo, limitedRegion, blockPos);
                 }
 
                 if (GroundService.isMarsh(ground)) {
