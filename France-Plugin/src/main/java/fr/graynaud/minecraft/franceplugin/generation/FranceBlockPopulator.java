@@ -44,6 +44,11 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final Ageable BERRY_BUSH;
 
+    private static final Material[] MEADOW_FLOWERS = {Material.DANDELION, Material.POPPY, Material.CORNFLOWER, Material.OXEYE_DAISY,
+                                                      Material.AZURE_BLUET, Material.ALLIUM};
+
+    private static final Material[] PLAINS_FLOWERS = {Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.CORNFLOWER};
+
     private static final Bisected TOP_TALL_GRASS;
 
     static {
@@ -175,6 +180,62 @@ public class FranceBlockPopulator extends BlockPopulator {
                     }
                 }
             }
+        }
+
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
+                Color ground = GROUND_SERVICE.getData(blockPos);
+                if (!GroundService.BUSH_COLOR.equals(ground) && !GroundService.isWater(ground)) {
+                    plant(random, limitedRegion, blockPos, FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight()));
+                }
+            }
+        }
+
+        RemarkableTrees.grow(worldInfo, limitedRegion, chunkX, chunkZ);
+    }
+
+    /**
+     * Grass, flowers and ferns on the ground (roadmap 7.6), by biome: flowery alpine and upland meadows, grassy plains,
+     * ferns under the conifers, a little grass in the woods and on the high slopes. Per thousand columns.
+     */
+    private static void plant(Random random, LimitedRegion region, BlockPos blockPos, int surface) {
+        int x = blockPos.getX();
+        int z = blockPos.getZ();
+        Material soil = region.getType(x, surface, z);
+        if (!isFertile(soil) || !region.getType(x, surface + 1, z).isAir()) {
+            return;
+        }
+
+        Biome biome = BIOME_SERVICE.getData(blockPos);
+        int roll = random.nextInt(1000);
+        Material plant = null;
+        if (Biome.MEADOW.equals(biome)) {
+            plant = roll < 60 ? MEADOW_FLOWERS[random.nextInt(MEADOW_FLOWERS.length)] : roll < 90 ? Material.TALL_GRASS : roll < 340 ? Material.SHORT_GRASS : null;
+        } else if (Biome.PLAINS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
+            plant = roll < 8 ? PLAINS_FLOWERS[random.nextInt(PLAINS_FLOWERS.length)] : roll < 23 ? Material.TALL_GRASS : roll < 143 ? Material.SHORT_GRASS : null;
+        } else if (Biome.FOREST.equals(biome)) {
+            plant = roll < 3 ? Material.LILY_OF_THE_VALLEY : roll < 33 ? Material.FERN : roll < 73 ? Material.SHORT_GRASS : null;
+        } else if (Biome.TAIGA.equals(biome)) {
+            plant = roll < 10 ? Material.LARGE_FERN : roll < 70 ? Material.FERN : roll < 90 ? Material.SHORT_GRASS : null;
+        } else if (Biome.GROVE.equals(biome)) {
+            plant = roll < 15 ? Material.FERN : roll < 45 ? Material.SHORT_GRASS : null;
+        }
+
+        if (plant == null) {
+            return;
+        }
+        if (plant == Material.TALL_GRASS || plant == Material.LARGE_FERN) {
+            if (!region.getType(x, surface + 2, z).isAir()) {
+                return;
+            }
+            Bisected bottom = (Bisected) plant.createBlockData();
+            Bisected top = (Bisected) plant.createBlockData();
+            top.setHalf(Half.TOP);
+            region.setBlockData(x, surface + 1, z, bottom);
+            region.setBlockData(x, surface + 2, z, top);
+        } else {
+            region.setType(x, surface + 1, z, plant);
         }
     }
 

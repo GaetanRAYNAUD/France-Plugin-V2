@@ -102,6 +102,12 @@ public class Main {
                 ctx.contentType(ContentType.APPLICATION_JSON);
                 ctx.result(KarstService.getInstance().json());
             });
+            // Remarkable trees (roadmap 7.3), JSON
+            config.routes.get("/trees", ctx -> {
+                List<String> trees = PlaceService.getInstance().trees().stream().map(Main::json).toList();
+                ctx.contentType(ContentType.APPLICATION_JSON);
+                ctx.result("{\"trees\":[" + String.join(",", trees) + "]}");
+            });
             config.routes.get("/search", ctx -> {
                 String query = ctx.queryParamAsClass("q", String.class).get();
                 List<String> places = PlaceService.getInstance().search(query, 10).stream().map(Main::json).toList();

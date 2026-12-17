@@ -24,9 +24,10 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
   nombre de filons selon la roche), posés par `generateNoise`.
 - `generation/KarstGenerator` — grottes dans les calcaires et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
-  `generation/CaveEntrances` — entrées des vraies grottes et gouffres.
+  `generation/CaveEntrances` — entrées des vraies grottes et gouffres ;
+  `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).
 - `generation/FranceBlockPopulator` — arbres (essence selon la nature de forêt), buissons,
-  canne à sucre selon la couleur de sol.
+  canne à sucre selon la couleur de sol, herbes, fleurs et fougères selon le biome.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.
 - `common/Lambert93Utils` — conversion bloc ⇄ Lambert 93.

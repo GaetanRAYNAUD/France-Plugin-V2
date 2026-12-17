@@ -60,7 +60,7 @@ public final class PlaceService {
             Map.entry("Grotte", 40), Map.entry("Gouffre", 40), Map.entry("Rochers", 80), Map.entry("Récif", 80), Map.entry("Ile", 200),
             Map.entry("Plage", 200), Map.entry("Dune", 200), Map.entry("Vallée", 300), Map.entry("Versant", 300), Map.entry("Crête", 250),
             Map.entry("Plaine", 400), Map.entry("Gorge", 300), Map.entry("Montagne", 400), Map.entry("Cirque", 300),
-            Map.entry("Dépression", 300), Map.entry("Escarpement", 200), Map.entry("Isthme", 200));
+            Map.entry("Dépression", 300), Map.entry("Escarpement", 200), Map.entry("Isthme", 200), Map.entry("Arbre", 40));
 
     /**
      * Largest radius of {@link #POINT_RADII}: the search window around a position.
@@ -145,6 +145,14 @@ public final class PlaceService {
      * The named point shown at a position (the closest relative to its radius), the park and the lake it is in.
      */
     public record Here(Place place, Place park, Place lake) {
+    }
+
+    /**
+     * The remarkable trees (roadmap 7.3): the {@code Arbre} points of {@code lieu_dit_non_habite}, where the plugin grows a
+     * giant tree whose kind it reads in the name.
+     */
+    public List<Place> trees() {
+        return this.places.stream().filter(place -> "Arbre".equals(place.nature())).toList();
     }
 
     public Here at(double x, double y) {

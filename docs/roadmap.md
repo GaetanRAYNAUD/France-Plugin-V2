@@ -66,7 +66,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 4.2 Gisements réels | `20d1773` |
 | 17/12/2026 | 9.1, 9.2, 9.3 Noms des lieux, parcs, `/tplieu` et spawn | `12eb68a` |
 | 17/12/2026 | 3.2, 3.3 Grottes karstiques et rivières souterraines | `bd13633` |
-| 17/12/2026 | 3.1 Entrées de grottes et gouffres | « Open the caves » |
+| 17/12/2026 | 3.1 Entrées de grottes et gouffres | `e711379` |
+| 17/12/2026 | 7.3 Arbres remarquables, 7.6 Fleurs et fougères | « Grow the remarkable trees » |
 
 ---
 
@@ -119,7 +120,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | **4.1 Minerais vanilla par profondeur** | — | Retenu, avec une densité inférieure à vanilla. Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable **Fait** le 17/12/2026 (`OreGenerator`, moitié de vanilla). | S |
 | 4.2 Gisements réels | **BRGM** inventaire minier national / gîtes et indices minéraux (InfoTerre, SIG Mines) | Zones riches là où la France a de vrais gisements : charbon (Nord-Pas-de-Calais, Lorraine, Saint-Étienne, Cévennes), fer (Lorraine), or (Limousin, Salsigne), plomb/zinc/argent, cuivre, bauxite (Provence, d'où vient le nom). Hors gisement, une densité vanilla faible **Fait** le 17/12/2026 : base « Gisements France » du BRGM (WFS `GITES_PT`), charbon, fer, cuivre et or (les autres substances n'ont pas de minerai Minecraft) ; disque de 200 m à 5 km selon la taille, beaucoup plus de filons dessous. | M |
 | 4.3 Minerais liés à la géologie | Géologie (2.1) | Diamant et émeraude rares dans les vieux massifs, lapis dans les calcaires… pur jeu, cohérent avec la roche **Fait** le 17/12/2026 : or et diamants ×2 dans les massifs cristallins, charbon ×2 dans les schistes, fer ×2 dans les basaltes, lapis ×2 dans les calcaires, métaux ×0,5 dans les roches tendres. | S (après 2.1) |
-| 4.4 Carrières | `ligne_orographique` `Carrière` (41 742) ; BRGM ressources minérales | Les carrières sont artificielles : ne pas creuser le trou (philosophie), mais s'en servir comme **indice** de la roche exploitée (granite, calcaire, sable, ardoise) pour 2.1 et 4.2 | S |
+| 4.4 Carrières | `ligne_orographique` `Carrière` (41 742) ; BRGM ressources minérales | Les carrières sont artificielles : ne pas creuser le trou (philosophie), mais s'en servir comme **indice** de la roche exploitée (granite, calcaire, sable, ardoise) pour 2.1 et 4.2 **Écarté** le 17/12/2026 : les carrières de la BD TOPO sont des contours sans roche ni substance, et le BRGM ne publie pas de couche de carrières avec la substance ; la carte au 1/50 000 donne déjà la roche à ces endroits. | S |
 
 Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
@@ -149,10 +150,10 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 |---|---|---|---|
 | **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. | M |
 | 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
-| 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact | S |
+| 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact **Fait** le 17/12/2026 : arbre géant à chaque point (`/trees` du serveur), essence lue dans le nom : cône d'épicéa pour les conifères (sapin, cèdre, séquoia, if…), couronne de chêne noir pour les châtaigniers, de chêne sinon ; tronc de 18 à 36 blocs. Les arbres sont aussi nommés dans la barre d'action. | S |
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle. **Fait** le 17/12/2026 : pins rabougris pour la moitié des conifères du biome `grove` (étage subalpin). | S |
 | 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |
-| 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines | S |
+| 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines **Fait** le 17/12/2026 : selon le biome, prairies (`meadow`) fleuries (6 % de fleurs, 6 espèces), plaines herbeuses avec quelques fleurs, fougères sous les conifères (`taiga`, `grove`), herbe et muguet en forêt. | S |
 
 ## 8. Relief
 

@@ -25,7 +25,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `karst.csv` (`python -I ../tools/fetch_karst.py <DATA_PATH>`), rivières souterraines servies par `GET /karst`.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat), et en JSON `GET /place?x=&y=` (lieu, parc, lac en
-  un point) et `GET /search?q=` (lieux nommés, pour `/tplieu`).
+  un point), `GET /search?q=` (lieux nommés, pour `/tplieu`), `GET /karst` et `GET /trees` (arbres remarquables).
 
 ## Repères
 

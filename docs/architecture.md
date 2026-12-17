@@ -431,6 +431,22 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     graine du monde et de la position, la même pour chaque chunk traversé. Pas d'entrée dans l'eau,
     sauf un gouffre dans un ruisseau d'un bloc (Padirac), qui l'avale. Mesuré : l'aven Armand,
     puits de 66 blocs (75 m en vrai).
+  - **Arbres remarquables** (7.3, `RemarkableTrees`, à la fin du peuplement) : les 1 223 points
+    `Arbre` de `lieu_dit_non_habite`, servis par `GET /trees` (`PlaceService`). Essence lue dans
+    le nom (sans accents) : sapin, épicéa, cèdre, séquoia, mélèze, pin, if, cyprès… donnent un
+    cône d'épicéa à étages (tronc de 30 à 36 blocs) ; châtaignier, marronnier, noyer une couronne
+    de chêne noir ; le reste (chênes, hêtres, tilleuls…) une couronne de chêne (boule aplatie de
+    9,5 blocs de rayon, tronc de 18 à 24 blocs plus large au pied, 5 grosses branches). Feuilles
+    persistantes posées seulement dans l'air, quelques trous. Chaque chunk dessine sa part des
+    arbres à 11 blocs ou moins : forme tirée de la position, la même d'un chunk à l'autre. Pas
+    d'arbre sur l'eau. Les arbres sont aussi nommés dans la barre d'action (rayon 40 m).
+  - **Plantes au sol** (7.6, `FranceBlockPopulator.plant`) : sur l'herbe ou le podzol à l'air
+    libre, selon le biome, pour 1 000 colonnes : `meadow` 60 fleurs (pissenlit, coquelicot,
+    bleuet, marguerite, houstonie, allium), 30 herbes hautes, 250 herbes courtes ; `plains` et
+    `windswept_hills` 8 fleurs, 15 herbes hautes, 120 courtes ; `forest` 3 muguets, 30 fougères,
+    40 herbes ; `taiga` 10 grandes fougères, 60 fougères, 20 herbes ; `grove` 15 fougères, 30
+    herbes. Les buissons (lande ligneuse) gardent leur propre tirage. Mesuré sur 24×24 blocs :
+    prairie du puy de Dôme 43 fleurs, 13 herbes hautes, 142 courtes ; taïga 33 fougères.
   - **Gisements réels** (4.2, `DepositService` côté serveur, bleu de la tuile `geology`) : base
     « Gisements France » du BRGM (WFS `geoservices.brgm.fr/geologie`, couche `GITES_PT`, ~4 200
     points avec substance et classe de taille 0 à 3), dans `$DATA_PATH/deposits.csv` écrit par
