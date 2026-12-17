@@ -19,6 +19,8 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Shows where the players are (roadmap 9.1 and 9.2): every 2 s, for each player who moved at least
@@ -32,6 +34,13 @@ public final class PlaceNotifier implements Listener {
     private static final int MOVE = 8;
 
     private static final Title.Times PARK_TIMES = Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(3), Duration.ofSeconds(1));
+
+    /**
+     * The kind at the head of a park name, then the article: {@code Parc Naturel Régional des Volcans d'Auvergne}.
+     */
+    private static final Pattern PARK_NAME = Pattern.compile(
+            "^(Parc national|Parc naturel régional|Parc naturel marin|Réserve naturelle(?: nationale| régionale)?)\\s+(?:des |du |de la |de l'|d'|de )?(.+)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final Plugin plugin;
 
@@ -128,10 +137,25 @@ public final class PlaceNotifier implements Listener {
         if (this.parks) {
             String park = here.park() == null ? null : here.park().name();
             if (park != null && !Objects.equals(park, state.park)) {
-                player.showTitle(Title.title(Component.text(park, NamedTextColor.GREEN), Component.text(here.park().nature(), NamedTextColor.GRAY), PARK_TIMES));
+                player.showTitle(parkTitle(park, here.park().nature()));
             }
             state.park = park;
         }
+    }
+
+    /**
+     * A title does not wrap: the kind of park goes into the subtitle and only the proper name stays in the title,
+     * {@code Volcans d'Auvergne} over {@code Parc Naturel Régional}.
+     */
+    static Title parkTitle(String park, String nature) {
+        Matcher matcher = PARK_NAME.matcher(park);
+        String title = park;
+        String subtitle = nature;
+        if (matcher.matches()) {
+            subtitle = matcher.group(1);
+            title = Character.toUpperCase(matcher.group(2).charAt(0)) + matcher.group(2).substring(1);
+        }
+        return Title.title(Component.text(title, NamedTextColor.GREEN), Component.text(subtitle, NamedTextColor.GRAY), PARK_TIMES);
     }
 
     static Component name(PlaceClient.Place place) {
