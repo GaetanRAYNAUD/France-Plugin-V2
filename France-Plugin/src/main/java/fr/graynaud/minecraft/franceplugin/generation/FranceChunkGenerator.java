@@ -9,7 +9,9 @@ import net.minecraft.world.level.ChunkPos;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
+import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.SeaPickle;
 import org.bukkit.block.data.type.Snow;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.ChunkGenerator;
@@ -59,6 +61,13 @@ public class FranceChunkGenerator extends ChunkGenerator {
      * Slab laid on a surface block where the ground is half a block higher (roadmap 8.3), for the blocks that have one.
      * Grass, dirt, sand and most rocks of the map have none: they stay on whole blocks.
      */
+    /**
+     * Sea depth in blocks from which the bed is gravel instead of sand.
+     */
+    private static final int DEEP_SEA_BED = 30;
+
+    private static final int MAX_KELP = 15;
+
     private static final Map<Material, BlockData> HALF_BLOCKS = Map.of(Material.STONE, Material.STONE_SLAB.createBlockData(),
                                                                        Material.COBBLESTONE, Material.COBBLESTONE_SLAB.createBlockData(),
                                                                        Material.SANDSTONE, Material.SANDSTONE_SLAB.createBlockData(),
@@ -122,8 +131,11 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     int bed = top - depth;
 
                     fillRock(chunkData, x, z, bed, seaLevel, rock);
-                    chunkData.setBlock(x, bed, z, GroundService.isMarsh(ground) ? Material.MUD : depth <= 2 ? Material.DIRT : Material.GRAVEL);
+                    chunkData.setBlock(x, bed, z, waterBed(ground, depth));
                     chunkData.setRegion(x, bed + 1, z, x + 1, top + 1, z + 1, Material.WATER);
+                    if (GroundService.isSea(ground)) {
+                        seaPlants(chunkData, random, x, z, bed, top, biome);
+                    }
                     if (isFrozen(biome)) {
                         chunkData.setBlock(x, top, z, Material.ICE);
                     }
@@ -243,6 +255,48 @@ public class FranceChunkGenerator extends ChunkGenerator {
             }
         }
         return false;
+    }
+
+    /**
+     * Bed of a water column: sand at sea, gravel on the deep sea floor, mud in a marsh, dirt or gravel elsewhere.
+     */
+    private static Material waterBed(Color ground, int depth) {
+        if (GroundService.isSea(ground)) {
+            return depth >= DEEP_SEA_BED ? Material.GRAVEL : Material.SAND;
+        }
+        if (GroundService.isMarsh(ground)) {
+            return Material.MUD;
+        }
+        return depth <= 2 ? Material.DIRT : Material.GRAVEL;
+    }
+
+    /**
+     * Seagrass and kelp on the sea bed (roadmap 5.1), like the vanilla oceans: kelp only in the temperate ocean, sea pickles
+     * only in the lukewarm Mediterranean.
+     */
+    private static void seaPlants(ChunkGenerator.ChunkData chunkData, Random random, int x, int z, int bed, int top, Biome biome) {
+        int depth = top - bed;
+        if (depth < 2) {
+            return;
+        }
+
+        boolean lukewarm = Biome.LUKEWARM_OCEAN.equals(biome) || Biome.DEEP_LUKEWARM_OCEAN.equals(biome);
+        int roll = random.nextInt(100);
+
+        if (roll < 12) {
+            if (depth >= 4 && roll < 3) {
+                chunkData.setBlock(x, bed + 1, z, Material.TALL_SEAGRASS.createBlockData(data -> ((Bisected) data).setHalf(Bisected.Half.BOTTOM)));
+                chunkData.setBlock(x, bed + 2, z, Material.TALL_SEAGRASS.createBlockData(data -> ((Bisected) data).setHalf(Bisected.Half.TOP)));
+            } else {
+                chunkData.setBlock(x, bed + 1, z, Material.SEAGRASS);
+            }
+        } else if (lukewarm && roll == 12) {
+            chunkData.setBlock(x, bed + 1, z, Material.SEA_PICKLE.createBlockData(data -> ((SeaPickle) data).setPickles(1 + random.nextInt(4))));
+        } else if (!lukewarm && roll < 15 && depth >= 4) {
+            int height = 1 + random.nextInt(Math.min(depth - 2, MAX_KELP));
+            chunkData.setRegion(x, bed + 1, z, x + 1, bed + height, z + 1, Material.KELP_PLANT);
+            chunkData.setBlock(x, bed + height, z, Material.KELP);
+        }
     }
 
     /**

@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CorineLandCoverService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
@@ -21,6 +22,14 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 
 public class GenerationManager {
+
+    /**
+     * Lambert 93 limits of the Mediterranean: a tile east of X and south of Y is on the Mediterranean, the Atlantic coast
+     * of the Basque Country (X 330 000) and Corsica (X > 1 100 000, Mediterranean) fall on the right side.
+     */
+    private static final double MEDITERRANEAN_MIN_X = 600_000;
+
+    private static final double MEDITERRANEAN_MAX_Y = 6_300_000;
 
     private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
 
@@ -59,8 +68,9 @@ public class GenerationManager {
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             Path ground = ground(boundingBox);
             Path elevation = IgnElevationService.getInstance().paint(boundingBox);
+            boolean mediterranean = boundingBox.getMinLongitude() >= MEDITERRANEAN_MIN_X && boundingBox.getMaxLatitude() <= MEDITERRANEAN_MAX_Y;
             BiomeLayer.paint(ground, elevation, CorineLandCoverService.getInstance().codes(boundingBox),
-                             ClimateService.getInstance().seaLevelTemperature(boundingBox), tempFile);
+                             ClimateService.getInstance().seaLevelTemperature(boundingBox), mediterranean, tempFile);
         });
     }
 
@@ -77,6 +87,7 @@ public class GenerationManager {
         SOURCE_SERVICE.paint(boundingBox, graphics); //Before streams and water: a spring on them is covered
         STREAM_SERVICE.paint(boundingBox, graphics); //Before water: rivers keep their computed depth
         WATER_SERVICE.paint(boundingBox, graphics);
+        SeaService.getInstance().paint(boundingBox, graphics); //After inland water, before the foreshore (roadmap 5.1)
         BEACH_SERVICE.paint(boundingBox, graphics);
     }
 

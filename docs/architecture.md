@@ -55,7 +55,9 @@ Dans `$DATA_PATH` (BD TOPO IGN, une couche par GeoPackage, nom de table = nom de
 | `surface_hydrographique.gpkg`   | `WaterGeoPackageService`      | Lacs, rivières, mer, marais (profondeur calculée) ; sans fontaines ni bassins à sec |
 | `troncon_hydrographique.gpkg`   | `StreamGeoPackageService`     | Ruisseaux et canaux permanents, 1 bloc de profondeur |
 | `zone_d_estran.gpkg`            | `BeachGeoPackageService`      | Sable, galets, rochers                    |
-| `detail_hydrographique.gpkg`    | `SourceGeoPackageService`     | **Facultatif** : sources (points `Source`, 48 048 ; `Source captée` exclue) |
+| `detail_hydrographique.gpkg`    | `SourceGeoPackageService`, `SeaService` | **Facultatif** : sources (points `Source`, 48 048 ; `Source captée` exclue), bancs de sable (`Banc`) |
+| `limite_terre_mer.gpkg`         | `SeaService`                  | Trait de côte : ligne des plus hautes eaux et limites transversales de la mer (remplissage de la mer) |
+| `detail_orographique.gpkg`      | `SeaService`                  | **Facultatif** : récifs (points `Récif`) |
 
 Tous les services sont des singletons ouverts au chargement de `Main` / `GenerationManager` :
 un fichier manquant empêche le serveur de démarrer, sauf `detail_hydrographique.gpkg` (sans lui, pas de
@@ -153,8 +155,8 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 | Couche      | Encodage du pixel (RGB 24 bits sauf mention)                                                                                                                                                          | Décodage plugin                                                                                                     |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante), en mètres entiers pour les lacs et rivières ; un ruisseau prend l'altitude de son voisin le plus bas, au décimètre. | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
-| `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
-| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
+| `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`). Mer : idem avec **G=2** (`SEA_GREEN`), surface à 0 m.                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `isSea` / `waterDepth`.                                                    |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
 | `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), B = 0. | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
@@ -329,9 +331,38 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   arbres), glace sur l'eau en `jagged_peaks` et `frozen_peaks`. Ailleurs, la neige vient du jeu :
   il neige dans les biomes froids (`grove`, pics), et la neige s'accumule en couches pendant les
   intempéries.
-- **Mer, en attendant 5.1** : le RGE ALTI n'a pas de donnée en mer (-99999). Ces pixels sont mis à
-  0 m avant le lissage : avant, ces colonnes tombaient au fond du monde (bedrock seule) et
-  tiraient le rivage vers le bas. La mer est donc pour l'instant une plaine d'herbe au niveau 0.
+- **Mer** (`sea/SeaService`, roadmap 5.1, 5.3, 5.4, décembre 2026) :
+  - **Où** : ni le RGE ALTI ni la BD TOPO n'ont de polygone de mer. Le RGE ALTI n'a pas de donnée
+    au large (-99999), mais près des côtes il donne la surface de la mer ou l'estran à marée basse
+    (-1 à 0 m en Camargue), et le trait de côte BD TOPO (`limite_terre_mer`) est fait de lignes
+    sans sens constant (la terre est tantôt à gauche, tantôt à droite : vérifié sur 25 tronçons).
+    La mer est donc **remplie depuis le large** : elle part des pixels sûrs (pas de donnée RGE ALTI,
+    ou EMODnet à -5 m ou plus bas) et gagne les pixels voisins d'au plus 0,5 m dans le RGE ALTI,
+    sans franchir la ligne des plus hautes eaux ni la limite transversale de la mer (embouchure des
+    estuaires). Les polders sous le niveau de la mer (Moëres) restent à sec. Le calcul se fait tuile
+    par tuile (marge de 2 pixels) : une crique reliée à la mer seulement hors de la tuile, et sans
+    point à -5 m, reste en terre.
+  - **Profondeur** : bathymétrie **EMODnet** (WCS `ows.emodnet-bathymetry.eu`, couverture
+    `emodnet__mean`, maille de 1/16 de minute d'arc, ~115 m ; brut par tuile dans
+    `cache/bathymetry_raw/`, calé sur la grille EMODnet et interpolé), ou le RGE ALTI quand il est
+    plus profond (estran). Le monde n'a que 64 blocs sous le niveau de la mer : la profondeur est
+    réelle jusqu'à 20 m, puis tassée de plus en plus jusqu'à 60 blocs (100 m → 37 blocs,
+    200 m → 48). Python refuse le certificat d'EMODnet (magasin de certificats périmé), Java et
+    curl l'acceptent.
+  - **Rendu** : surface à 0 m dans `elevation` (la terre qui touche la mer est relevée à 0 m au
+    moins) ; `ground` (0, 2, profondeur + 1), peinte après l'eau douce (un estuaire dessiné en mer
+    devient mer, les ruisseaux sont effacés en mer) et avant l'estran (qui reste en sable, décidé).
+    Biomes `ocean` / `deep_ocean` (30 blocs et plus, ~63 m), `lukewarm_ocean` /
+    `deep_lukewarm_ocean` pour une tuile au sud de Y = 6 300 000 et à l'est de X = 600 000
+    (Méditerranée et Corse). Fond de sable, de gravier à partir de 30 blocs ; herbiers, varech
+    (Atlantique et Manche) et cornichons de mer (Méditerranée), posés par le générateur.
+  - **Îles** (5.3) : elles viennent d'elles-mêmes du RGE ALTI, Corse comprise. L'emprise du serveur
+    (`FULL_BOUNDING_BOX`) avait ses arguments dans le désordre et laissait tout passer : corrigée.
+  - **Récifs et bancs** (5.4) : points `Récif` de `detail_orographique` en disque de rochers de
+    2 blocs de rayon à fleur d'eau, points `Banc` de `detail_hydrographique` en haut-fond d'un bloc
+    de 6 blocs de rayon. Seulement sur la mer.
+  - Limite connue : les épis et digues sont dans le RGE ALTI et sortent de l'eau (artificiels, mais
+    on ne peut pas les distinguer du relief).
 - **Géologie** (`GeologyLayer`, route `/geology`, roadmap section 2, décembre 2026) :
   - **Roche** (2.1, `LithologyService`) : lithologie simplifiée de la France au 1/1 000 000 du BRGM
     (WFS `geoservices.brgm.fr/geologie`, couche `LITHO_1M_SIMPLIFIEE`, ~1 400 polygones), dans

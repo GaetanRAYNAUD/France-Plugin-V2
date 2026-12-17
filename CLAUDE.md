@@ -30,7 +30,7 @@ Le plugin demande au serveur, pour chaque zone de 1024×1024 blocs, une image PN
 (`elevation`, `ground`, `biome`, `geology`) ; chaque pixel = un bloc, et la couleur du
 pixel encode la donnée (altitude, type de sol, profondeur d'eau). Le serveur lit les
 GeoPackage BD TOPO et les normales climatiques en local, le MNT RGE ALTI et CORINE Land Cover via les WMS de la
-Géoplateforme IGN, puis met les PNG
+Géoplateforme IGN, la bathymétrie via le WCS d'EMODnet, puis met les PNG
 en cache disque.
 
 ## Lancer
@@ -46,7 +46,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      Météo-France, écrit par `python -I tools/fetch_climate.py data`) et `geology.json` (lithologie BRGM,
      `python -I tools/fetch_geology.py data`). Facultatif : `charm50.gpkg` (cartes géologiques au
      1/50 000, `python -I tools/fetch_charm50.py data`, 2,7 Go et plusieurs heures) et
-     `detail_hydrographique.gpkg` (BD TOPO, sources). Le cache est écrit dans `$DATA_PATH/cache/`.
+     `detail_hydrographique.gpkg` et `detail_orographique.gpkg` (BD TOPO : sources, bancs, récifs).
+     La bathymétrie EMODnet est lue sur son WCS. Le cache est écrit dans `$DATA_PATH/cache/`.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.

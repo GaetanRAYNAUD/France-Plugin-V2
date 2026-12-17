@@ -24,14 +24,16 @@ KEEP = {
     'troncon_hydrographique': ['nature', 'fictif', 'etat_de_l_objet', 'position_par_rapport_au_sol',
                                'persistance', 'classe_de_largeur'],  # StreamGeoPackageService
     'zone_d_estran': ['nature'],  # BeachGeoPackageService
-    'detail_hydrographique': ['nature'],  # SourceGeoPackageService (optional, springs)
+    'detail_hydrographique': ['nature'],  # SourceGeoPackageService (springs), SeaService (sand banks); optional
+    'limite_terre_mer': ['niveau', 'type_de_limite'],  # SeaService (coastline)
+    'detail_orographique': ['nature'],  # SeaService (reefs); optional
     # Roads and railways were removed in December 2026 (nature only, nothing man-made). To bring them back:
     # 'troncon_de_route': ['nature', 'largeur_de_chaussee', 'position_par_rapport_au_sol'],  # RoadGeoPackageService
     # 'troncon_de_voie_ferree': [],  # TrainGeoPackageService (geometry Z only)
 }
 
 # Layers the server can do without: skipped when their file is missing.
-OPTIONAL = {'detail_hydrographique'}
+OPTIONAL = {'detail_hydrographique', 'detail_orographique'}
 
 GEOMETRY = 'geometrie'
 

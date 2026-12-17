@@ -50,10 +50,10 @@ class TileRegressionTest {
 
     private static final int SIZE = 1024;
 
-    private static final List<CacheLayer> RAW = List.of(CacheLayer.ELEVATION_RAW, CacheLayer.CORINE_RAW, CacheLayer.SOIL_RAW);
+    private static final List<CacheLayer> RAW = List.of(CacheLayer.ELEVATION_RAW, CacheLayer.CORINE_RAW, CacheLayer.SOIL_RAW, CacheLayer.BATHYMETRY_RAW);
 
     private static final Map<CacheLayer, String> RAW_EXTENSIONS = Map.of(CacheLayer.ELEVATION_RAW, "tif", CacheLayer.CORINE_RAW, "png",
-                                                                         CacheLayer.SOIL_RAW, "json");
+                                                                         CacheLayer.SOIL_RAW, "json", CacheLayer.BATHYMETRY_RAW, "tif");
 
     private static final Map<String, Function<BoundingBox, Path>> LAYERS = Map.of("ground", GenerationManager.getInstance()::ground,
                                                                                   "elevation", IgnElevationService.getInstance()::paint,

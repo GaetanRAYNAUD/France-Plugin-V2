@@ -111,6 +111,8 @@ public class PosInfoCommand {
             return "Source";
         } else if (GroundService.GLACIER_COLOR.equals(ground)) {
             return "Glacier, névé";
+        } else if (GroundService.isSea(ground)) {
+            return "Mer (profondeur : " + GroundService.waterDepth(ground) + " bloc(s))";
         } else if (GroundService.isMarsh(ground)) {
             return "Marais (profondeur : " + GroundService.waterDepth(ground) + " bloc(s))";
         } else if (GroundService.isWater(ground)) {

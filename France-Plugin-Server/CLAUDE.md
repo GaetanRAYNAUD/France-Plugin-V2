@@ -14,12 +14,12 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `java -jar target/france-plugin-server.jar` (jar exécutable, plugin shade). `Dockerfile` : image
   construite par Maven, `DATA_PATH=/data` à monter en volume, port 7070.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
-  (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
+  (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`, `limite_terre_mer`,
   chacun en `.gpkg`), `climate_stations.csv` (`python -I ../tools/fetch_climate.py <DATA_PATH>`) et
   `geology.json` (`python -I ../tools/fetch_geology.py <DATA_PATH>`).
   Tous obligatoires : un fichier manquant empêche le démarrage. Facultatifs : `charm50.gpkg`
   (`python -I ../tools/fetch_charm50.py <DATA_PATH>`), roche au 1/50 000, et
-  `detail_hydrographique.gpkg` (BD TOPO), sources.
+  `detail_hydrographique.gpkg` (BD TOPO), sources et bancs, et `detail_orographique.gpkg`, récifs.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
@@ -39,6 +39,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `generation/elevation/IgnElevationService` — télécharge le MNT RGE ALTI (WMS Géoplateforme),
   arrondit l'altitude sous l'eau, lisse, puis met chaque eau dormante à son niveau plat (la tuile
   `elevation` donne la surface de l'eau, le plugin creuse le lit dessous).
+- `generation/sea/SeaService` — mer : remplie depuis le large jusqu'au trait de côte, profondeur de
+  `BathymetryService` (EMODnet, brut dans `cache/bathymetry_raw/`), récifs et bancs.
 - `generation/geopackage/*GeoPackageService` — une classe par couche BD TOPO. Toute colonne lue
   (`getValue`, filtre `WHERE`) doit figurer dans `KEEP` de `../tools/slim_geopackages.py`, sinon
   elle manque dans les fichiers allégés.

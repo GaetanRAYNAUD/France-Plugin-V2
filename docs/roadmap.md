@@ -37,8 +37,9 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
   arbres et sur les roches nues et éboulis CORINE, neige sur les plus hauts pics (6.3 en partie).
 - Pas de grottes. Minerais vanilla deux fois moins denses, comptés depuis la surface et modulés
   par la roche (4.1, 4.3).
-- Pas de vraie mer : le RGE ALTI n'a pas de donnée en mer, mise à 0 m en attendant 5.1 (une plaine
-  d'herbe au niveau de la mer).
+- **Mer** (5.1, 5.3, 5.4) : remplie depuis le large jusqu'au trait de côte BD TOPO, fond EMODnet
+  tassé dans les 64 blocs sous le niveau de la mer, biomes océan (tièdes en Méditerranée),
+  herbiers et varech, récifs et bancs de sable, îles.
 - Au-delà de ~3 936 m le relief est écrêté (Mont Blanc 4 806 m) : la hauteur maximale d'un monde
   Minecraft est 4 064 blocs.
 
@@ -59,7 +60,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 10.2 Jar exécutable et image Docker | `4526419` |
 | 17/12/2026 | 10.4 Tests unitaires et non-régression | `9e9e3f1` |
 | 17/12/2026 | 10.5 Comparaison avec l'orthophoto | `3a5c5ea` |
-| 17/12/2026 | 10.3 Téléchargement automatique de la BD TOPO | « Download the BD TOPO with a script » |
+| 17/12/2026 | 10.3 Téléchargement automatique de la BD TOPO | `4879e6a` |
+| 17/12/2026 | 5.1, 5.3, 5.4 Mer, îles, récifs et bancs | « Add the sea » |
 
 ---
 
@@ -120,10 +122,10 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) En attendant : la mer (pas de donnée RGE ALTI) est mise à 0 m, une plaine d'herbe, au lieu de colonnes vides. | L |
+| **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) **Fait** le 17/12/2026 : bathymétrie EMODnet (UE), mer remplie depuis le large jusqu'à la ligne des plus hautes eaux, profondeur réelle jusqu'à 20 m puis tassée jusqu'à 60 blocs (le monde n'a que 64 blocs sous la mer). | L |
 | 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte | M |
-| 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) | S |
-| 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable | S |
+| 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) **Fait** le 17/12/2026 : les îles viennent du RGE ALTI avec la mer, Corse comprise ; emprise du serveur corrigée (arguments dans le désordre). | S |
+| 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable **Fait** le 17/12/2026 : rochers à fleur d'eau (rayon 2), hauts-fonds de sable d'un bloc (rayon 6). | S |
 | 5.5 Marée | `zone_d_estran` (déjà en plage) | Le jeu n'a pas de marées : garder l'estran en sable, ou le mettre en eau peu profonde ? **Décidé** : l'estran reste en sable. | S |
 
 ## 6. Eau (suite du travail de décembre)

@@ -47,10 +47,21 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
     public static final int MARSH_GREEN = 1;
 
     /**
-     * Open water or marsh: R = 0, B = depth + 1, G = 0 (water) or {@link #MARSH_GREEN} (marsh).
+     * Green channel of a sea pixel (roadmap 5.1): the water surface is at 0 m. Must match the server's
+     * {@code SeaService.SEA_GREEN}.
+     */
+    public static final int SEA_GREEN = 2;
+
+    /**
+     * Open water, marsh or sea: R = 0, B = depth + 1, G = 0 (water), {@link #MARSH_GREEN} (marsh) or {@link #SEA_GREEN}
+     * (sea).
      */
     public static boolean isWater(Color ground) {
-        return ground.getRed() == 0 && ground.getBlue() > 0 && (ground.getGreen() == 0 || ground.getGreen() == MARSH_GREEN);
+        return ground.getRed() == 0 && ground.getBlue() > 0 && ground.getGreen() <= SEA_GREEN;
+    }
+
+    public static boolean isSea(Color ground) {
+        return ground.getRed() == 0 && ground.getBlue() > 0 && ground.getGreen() == SEA_GREEN;
     }
 
     public static boolean isMarsh(Color ground) {

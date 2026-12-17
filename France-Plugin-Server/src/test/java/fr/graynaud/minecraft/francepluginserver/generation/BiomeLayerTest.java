@@ -23,40 +23,50 @@ class BiomeLayerTest {
     }
 
     @Test
+    void sea() {
+        assertEquals(Biome.OCEAN, BiomeLayer.biome(rgb(0, 2, 11), NONE, 12, false));
+        assertEquals(Biome.DEEP_OCEAN, BiomeLayer.biome(rgb(0, 2, BiomeLayer.DEEP_SEA + 1), NONE, 12, false));
+        assertEquals(Biome.LUKEWARM_OCEAN, BiomeLayer.biome(rgb(0, 2, 11), NONE, 15, true));
+        assertEquals(Biome.DEEP_LUKEWARM_OCEAN, BiomeLayer.biome(rgb(0, 2, 61), NONE, 15, true));
+        // Inland water stays a river on the Mediterranean coast
+        assertEquals(Biome.RIVER, BiomeLayer.biome(rgb(0, 0, 5), NONE, 15, true));
+    }
+
+    @Test
     void waterAndShores() {
-        assertEquals(Biome.FROZEN_PEAKS, BiomeLayer.biome(rgb(Color.WHITE), NONE, 10));
-        assertEquals(Biome.RIVER, BiomeLayer.biome(rgb(0, 0, 5), NONE, 10));
-        assertEquals(Biome.SWAMP, BiomeLayer.biome(rgb(0, 1, 5), NONE, 10));
-        assertEquals(Biome.BEACH, BiomeLayer.biome(rgb(Color.YELLOW), NONE, 10));
-        assertEquals(Biome.STONY_SHORE, BiomeLayer.biome(rgb(Color.DARK_GRAY), NONE, 10));
+        assertEquals(Biome.FROZEN_PEAKS, BiomeLayer.biome(rgb(Color.WHITE), NONE, 10, false));
+        assertEquals(Biome.RIVER, BiomeLayer.biome(rgb(0, 0, 5), NONE, 10, false));
+        assertEquals(Biome.SWAMP, BiomeLayer.biome(rgb(0, 1, 5), NONE, 10, false));
+        assertEquals(Biome.BEACH, BiomeLayer.biome(rgb(Color.YELLOW), NONE, 10, false));
+        assertEquals(Biome.STONY_SHORE, BiomeLayer.biome(rgb(Color.DARK_GRAY), NONE, 10, false));
     }
 
     @Test
     void corineOutranksTheVegetation() {
-        assertEquals(Biome.FROZEN_PEAKS, BiomeLayer.biome(rgb(Color.GREEN), 335, 10));
-        assertEquals(Biome.SWAMP, BiomeLayer.biome(NONE, 412, 10));
-        assertEquals(Biome.BEACH, BiomeLayer.biome(NONE, 331, 10));
+        assertEquals(Biome.FROZEN_PEAKS, BiomeLayer.biome(rgb(Color.GREEN), 335, 10, false));
+        assertEquals(Biome.SWAMP, BiomeLayer.biome(NONE, 412, 10, false));
+        assertEquals(Biome.BEACH, BiomeLayer.biome(NONE, 331, 10, false));
     }
 
     @Test
     void mountainStagesFollowTheTemperature() {
-        assertEquals(Biome.JAGGED_PEAKS, BiomeLayer.biome(NONE, NONE, BiomeLayer.SNOW_PEAKS - 1));
-        assertEquals(Biome.STONY_PEAKS, BiomeLayer.biome(NONE, 332, BiomeLayer.SUBALPINE - 1));
-        assertEquals(Biome.WINDSWEPT_HILLS, BiomeLayer.biome(NONE, 332, BiomeLayer.SUBALPINE + 1));
-        assertEquals(Biome.STONY_PEAKS, BiomeLayer.biome(NONE, NONE, BiomeLayer.BARE_ROCK - 0.5));
-        assertEquals(Biome.MEADOW, BiomeLayer.biome(NONE, 321, BiomeLayer.BARE_ROCK - 0.5));
+        assertEquals(Biome.JAGGED_PEAKS, BiomeLayer.biome(NONE, NONE, BiomeLayer.SNOW_PEAKS - 1, false));
+        assertEquals(Biome.STONY_PEAKS, BiomeLayer.biome(NONE, 332, BiomeLayer.SUBALPINE - 1, false));
+        assertEquals(Biome.WINDSWEPT_HILLS, BiomeLayer.biome(NONE, 332, BiomeLayer.SUBALPINE + 1, false));
+        assertEquals(Biome.STONY_PEAKS, BiomeLayer.biome(NONE, NONE, BiomeLayer.BARE_ROCK - 0.5, false));
+        assertEquals(Biome.MEADOW, BiomeLayer.biome(NONE, 321, BiomeLayer.BARE_ROCK - 0.5, false));
     }
 
     @Test
     void forestsAndOpenGround() {
         int conifer = rgb(0, 100, 0);
-        assertEquals(Biome.GROVE, BiomeLayer.biome(conifer, NONE, BiomeLayer.SUBALPINE - 1));
-        assertEquals(Biome.TAIGA, BiomeLayer.biome(conifer, NONE, BiomeLayer.SUBALPINE + 1));
-        assertEquals(Biome.FOREST, BiomeLayer.biome(rgb(Color.GREEN), NONE, 10));
-        assertEquals(Biome.FOREST, BiomeLayer.biome(rgb(0, 120, 0), NONE, 10));
-        assertEquals(Biome.MEADOW, BiomeLayer.biome(rgb(0, 200, 0), NONE, BiomeLayer.MOUNTAIN + 0.5));
-        assertEquals(Biome.PLAINS, BiomeLayer.biome(rgb(0, 200, 0), NONE, BiomeLayer.MOUNTAIN + 2));
-        assertEquals(Biome.MEADOW, BiomeLayer.biome(NONE, NONE, BiomeLayer.MOUNTAIN - 1));
-        assertEquals(Biome.PLAINS, BiomeLayer.biome(NONE, NONE, 12));
+        assertEquals(Biome.GROVE, BiomeLayer.biome(conifer, NONE, BiomeLayer.SUBALPINE - 1, false));
+        assertEquals(Biome.TAIGA, BiomeLayer.biome(conifer, NONE, BiomeLayer.SUBALPINE + 1, false));
+        assertEquals(Biome.FOREST, BiomeLayer.biome(rgb(Color.GREEN), NONE, 10, false));
+        assertEquals(Biome.FOREST, BiomeLayer.biome(rgb(0, 120, 0), NONE, 10, false));
+        assertEquals(Biome.MEADOW, BiomeLayer.biome(rgb(0, 200, 0), NONE, BiomeLayer.MOUNTAIN + 0.5, false));
+        assertEquals(Biome.PLAINS, BiomeLayer.biome(rgb(0, 200, 0), NONE, BiomeLayer.MOUNTAIN + 2, false));
+        assertEquals(Biome.MEADOW, BiomeLayer.biome(NONE, NONE, BiomeLayer.MOUNTAIN - 1, false));
+        assertEquals(Biome.PLAINS, BiomeLayer.biome(NONE, NONE, 12, false));
     }
 }

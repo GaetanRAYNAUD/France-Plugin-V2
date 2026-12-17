@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -26,7 +27,8 @@ public final class BiomeLayer {
      */
     public enum Biome {
         PLAINS(0), RIVER(1), SWAMP(2), BEACH(3), STONY_SHORE(4), FOREST(5), TAIGA(6), MEADOW(7), GROVE(8), STONY_PEAKS(9),
-        JAGGED_PEAKS(10), FROZEN_PEAKS(11), WINDSWEPT_HILLS(12);
+        JAGGED_PEAKS(10), FROZEN_PEAKS(11), WINDSWEPT_HILLS(12), OCEAN(13), DEEP_OCEAN(14), LUKEWARM_OCEAN(15),
+        DEEP_LUKEWARM_OCEAN(16);
 
         private final int id;
 
@@ -59,6 +61,11 @@ public final class BiomeLayer {
      */
     static final double MOUNTAIN = 7;
 
+    /**
+     * Sea depth in blocks from which the ocean is deep: about 63 m of real depth (see {@code SeaService.blocks}).
+     */
+    static final int DEEP_SEA = 30;
+
     private static final int GREEN = Color.GREEN.getRGB() & 0xFFFFFF;
 
     private static final int CONIFER = new Color(0, 100, 0).getRGB() & 0xFFFFFF;
@@ -80,9 +87,10 @@ public final class BiomeLayer {
 
     /**
      * @param corine      CORINE code of each pixel, 0 when unknown ({@code CorineLandCoverService})
-     * @param temperature sea-level annual mean temperature of each pixel ({@code ClimateService})
+     * @param temperature   sea-level annual mean temperature of each pixel ({@code ClimateService})
+     * @param mediterranean whether the sea of this tile is the Mediterranean (lukewarm ocean, decided 16/12/2026)
      */
-    public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature,
+    public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature, boolean mediterranean,
                              Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
@@ -96,7 +104,7 @@ public final class BiomeLayer {
                 int rgb = (argb >>> 24) == 0 ? 0 : argb & 0xFFFFFF;
                 double altitude = metres(elevation.getRGB(x, y) & 0xFFFFFF);
                 double celsius = temperature[y][x] - ClimateService.LAPSE_RATE * Math.max(0, altitude);
-                image.setRGB(x, y, biome(rgb, corine[y][x], celsius).id());
+                image.setRGB(x, y, biome(rgb, corine[y][x], celsius, mediterranean).id());
             }
         }
 
@@ -106,9 +114,10 @@ public final class BiomeLayer {
     /**
      * @param ground      ground colour (BD TOPO)
      * @param corine      CORINE Land Cover code, 0 when unknown
-     * @param temperature annual mean temperature on the ground (°C)
+     * @param temperature   annual mean temperature on the ground (°C)
+     * @param mediterranean whether the sea is the Mediterranean
      */
-    static Biome biome(int ground, int corine, double temperature) {
+    static Biome biome(int ground, int corine, double temperature, boolean mediterranean) {
         int red = ground >> 16 & 0xFF;
         int green = ground >> 8 & 0xFF;
         int blue = ground & 0xFF;
@@ -116,6 +125,13 @@ public final class BiomeLayer {
         // Glaciers, water and foreshore: drawn by the BD TOPO, the most precise
         if (ground == GLACIER) {
             return Biome.FROZEN_PEAKS;
+        }
+        if (red == 0 && blue > 0 && green == SeaService.SEA_GREEN) {
+            boolean deep = blue - 1 >= DEEP_SEA;
+            if (mediterranean) {
+                return deep ? Biome.DEEP_LUKEWARM_OCEAN : Biome.LUKEWARM_OCEAN;
+            }
+            return deep ? Biome.DEEP_OCEAN : Biome.OCEAN;
         }
         if (red == 0 && blue > 0 && green <= WaterGeoPackageService.MARSH_GREEN) {
             return green == WaterGeoPackageService.MARSH_GREEN ? Biome.SWAMP : Biome.RIVER;

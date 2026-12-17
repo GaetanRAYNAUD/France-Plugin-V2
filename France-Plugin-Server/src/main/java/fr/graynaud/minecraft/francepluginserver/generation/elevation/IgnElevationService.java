@@ -3,6 +3,8 @@ package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService.Sea;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.features.user.FeatureRow;
@@ -61,7 +63,7 @@ public class IgnElevationService {
     /**
      * Below this, an elevation pixel is the RGE ALTI no-data value (-99999).
      */
-    private static final float NO_DATA = -1000;
+    public static final float NO_DATA = -1000;
 
     private static final int NB_FILTER = (int) Math.pow(2 * FILTER_SIZE + 1, 2);
 
@@ -97,38 +99,14 @@ public class IgnElevationService {
             int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
             int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
-            Path rawCacheFile = TileCacheUtils.getOrCreate(
-                    CacheLayer.ELEVATION_RAW.tile(boundingBox, "tif"),
-                    rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
-                            // One pixel per metre: the BBOX spans exactly width × height metres, so that each pixel is sampled at
-                            // the centre of its block, like the vector layers drawn with Java2D.
-                            ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
-                            (boundingBox.getMinLatitude() - FILTER_SIZE) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE) + "," +
-                            (boundingBox.getMaxLatitude() + FILTER_SIZE)), response -> {
-                        if (response.getCode() != 200) {
-                            throw new IOException("IGN WMS returned HTTP " + response.getCode());
-                        }
-                        try (OutputStream outputStream = Files.newOutputStream(rawTempFile)) {
-                            response.getEntity().writeTo(outputStream);
-                        }
-                        return null;
-                    }));
-
-            float[] rawData;
-            try (InputStream inputStream = Files.newInputStream(rawCacheFile)) {
-                rawData = ((DataBufferFloat) ImageIO.read(inputStream).getRaster().getDataBuffer()).getData();
-            }
-
-            float[][] data = new float[height][width];
+            float[][] data = raw(boundingBox);
+            Sea sea = SeaService.getInstance().sea(boundingBox, data);
 
             for (int y = 0; y < height; y++) {
-                System.arraycopy(rawData, y * width, data[y], 0, width);
-
-                // The RGE ALTI has no data at sea (-99999): sea level until the sea gets its own layer (roadmap 5.1).
-                // Left as it was, it dropped those columns to the bottom of the world and pulled the shore down when
-                // smoothing.
                 for (int x = 0; x < width; x++) {
-                    if (!(data[y][x] > NO_DATA)) {
+                    // The sea surface is at 0 m (roadmap 5.1). The RGE ALTI has no data far out at sea (-99999): left as it
+                    // was, it dropped those columns to the bottom of the world and pulled the shore down when smoothing.
+                    if (sea.isSea(x, y) || !(data[y][x] > NO_DATA)) {
                         data[y][x] = 0;
                     }
                 }
@@ -191,6 +169,7 @@ public class IgnElevationService {
 
             levelWater(smoothed, water, riverLevels(boundingBox));
             sinkStreams(smoothed, water, STREAM_SERVICE.draw(boundingBox, FILTER_SIZE));
+            levelSea(smoothed, sea);
 
             BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
 
@@ -210,6 +189,64 @@ public class IgnElevationService {
 
             ImageIO.write(image, "png", tempFile.toFile());
         });
+    }
+
+    /**
+     * The RGE ALTI elevation of {@code boundingBox} widened by {@link #FILTER_SIZE} pixels, in metres, rows from the north,
+     * downloaded once into {@code cache/elevation_raw/}. Values below {@value #NO_DATA} are the RGE ALTI no-data value
+     * (far out at sea).
+     */
+    public float[][] raw(BoundingBox boundingBox) throws IOException {
+        int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
+        int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
+
+        Path rawCacheFile = TileCacheUtils.getOrCreate(
+                CacheLayer.ELEVATION_RAW.tile(boundingBox, "tif"),
+                rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
+                        // One pixel per metre: the BBOX spans exactly width × height metres, so that each pixel is sampled at
+                        // the centre of its block, like the vector layers drawn with Java2D.
+                        ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
+                        (boundingBox.getMinLatitude() - FILTER_SIZE) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE) + "," +
+                        (boundingBox.getMaxLatitude() + FILTER_SIZE)), response -> {
+                    if (response.getCode() != 200) {
+                        throw new IOException("IGN WMS returned HTTP " + response.getCode());
+                    }
+                    try (OutputStream outputStream = Files.newOutputStream(rawTempFile)) {
+                        response.getEntity().writeTo(outputStream);
+                    }
+                    return null;
+                }));
+
+        float[] rawData;
+        try (InputStream inputStream = Files.newInputStream(rawCacheFile)) {
+            rawData = ((DataBufferFloat) ImageIO.read(inputStream).getRaster().getDataBuffer()).getData();
+        }
+
+        float[][] data = new float[height][width];
+        for (int y = 0; y < height; y++) {
+            System.arraycopy(rawData, y * width, data[y], 0, width);
+        }
+        return data;
+    }
+
+    /**
+     * Sea pixels at 0 m, whatever the smoothing mixed in, and the land pixels next to the sea at least at 0 m: the sea has a
+     * shore on every side instead of spilling onto land below sea level (the foreshore of the RGE ALTI goes down to several
+     * metres below 0 at low tide). Only the smoothed area is read and written.
+     */
+    private static void levelSea(double[][] smoothed, Sea sea) {
+        int height = smoothed.length;
+        int width = smoothed[0].length;
+
+        for (int y = FILTER_SIZE; y < height - FILTER_SIZE; y++) {
+            for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
+                if (sea.isSea(x, y)) {
+                    smoothed[y][x] = 0;
+                } else if (smoothed[y][x] < 0 && sea.touchesSea(x, y)) {
+                    smoothed[y][x] = 0;
+                }
+            }
+        }
     }
 
     /**

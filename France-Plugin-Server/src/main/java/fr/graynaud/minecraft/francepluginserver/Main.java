@@ -5,6 +5,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import io.javalin.Javalin;
@@ -33,7 +34,7 @@ public class Main {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
 
-    private static final BoundingBox FULL_BOUNDING_BOX = new BoundingBox(99_000, 1_250_000, 6_000_000, 7_110_000);
+    private static final BoundingBox FULL_BOUNDING_BOX = new BoundingBox(99_000, 6_000_000, 1_250_000, 7_110_000); // minX, minY, maxX, maxY
 
     private static final GenerationManager GENERATION_MANAGER = GenerationManager.getInstance();
 
@@ -65,6 +66,7 @@ public class Main {
         LithologyService.getInstance();
         Charm50Service.getInstance();
         SourceGeoPackageService.getInstance();
+        SeaService.getInstance();
 
         CacheLayer.prepareAll();
 
