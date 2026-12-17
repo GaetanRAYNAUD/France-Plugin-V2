@@ -1,14 +1,17 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
+import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.TreeType;
+import org.bukkit.block.Biome;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Bisected.Half;
+import org.bukkit.block.data.type.Leaves;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
@@ -20,6 +23,14 @@ import java.util.Random;
 public class FranceBlockPopulator extends BlockPopulator {
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
+
+    private static final BiomeService BIOME_SERVICE = BiomeService.getInstance();
+
+    /**
+     * Leaves of the stunted pines: persistent, since they are not laid by the game's tree feature that sets their
+     * distance to the trunk, and would otherwise decay.
+     */
+    private static final Leaves PINE_LEAVES;
 
     /**
      * One lily pad every {@code n} marsh blocks on average.
@@ -41,6 +52,9 @@ public class FranceBlockPopulator extends BlockPopulator {
 
         TOP_TALL_GRASS = (Bisected) Material.TALL_GRASS.createBlockData();
         TOP_TALL_GRASS.setHalf(Half.TOP);
+
+        PINE_LEAVES = (Leaves) Material.SPRUCE_LEAVES.createBlockData();
+        PINE_LEAVES.setPersistent(true);
     }
 
     @Override
@@ -128,6 +142,10 @@ public class FranceBlockPopulator extends BlockPopulator {
                     if (random.nextInt(getTreeRarity(ground)) == 0) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
                         if (isFertile(limitedRegion.getType(blockPos.getX(), y - 1, blockPos.getZ()))) {
+                            if (isConifer(treeType) && Biome.GROVE.equals(BIOME_SERVICE.getData(blockPos)) && random.nextBoolean()) {
+                                stuntedPine(random, limitedRegion, blockPos.getX(), y, blockPos.getZ());
+                                continue;
+                            }
                             limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random, treeType,
                                                        blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
                         }
@@ -156,6 +174,46 @@ public class FranceBlockPopulator extends BlockPopulator {
         } else if (rand == SWAMP_TREE_RARITY - 1 && Material.MUD.equals(limitedRegion.getType(x, surface - 1, z))) {
             limitedRegion.generateTree(new Location(limitedRegion.getWorld(), x, surface, z), random, TreeType.SWAMP);
         }
+    }
+
+    /**
+     * Roadmap 7.4: a stunted pine of the subalpine stage ({@code grove}, just below the tree line), half of the conifers
+     * there. A trunk of 2 to 4 spruce logs under a narrow crown: a ring of leaves around the second highest log, a
+     * cross around the highest, one leaf on top.
+     */
+    private static void stuntedPine(Random random, LimitedRegion limitedRegion, int x, int y, int z) {
+        int height = 2 + random.nextInt(3);
+
+        for (int i = 0; i < height; i++) {
+            if (limitedRegion.isInRegion(x, y + i, z)) {
+                limitedRegion.setType(x, y + i, z, Material.SPRUCE_LOG);
+            }
+        }
+
+        int top = y + height - 1;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx != 0 || dz != 0) {
+                    if (height > 2) {
+                        leaf(limitedRegion, x + dx, top - 1, z + dz);
+                    }
+                    if (dx == 0 || dz == 0) {
+                        leaf(limitedRegion, x + dx, top, z + dz);
+                    }
+                }
+            }
+        }
+        leaf(limitedRegion, x, top + 1, z);
+    }
+
+    private static void leaf(LimitedRegion limitedRegion, int x, int y, int z) {
+        if (limitedRegion.isInRegion(x, y, z) && limitedRegion.getType(x, y, z).isAir()) {
+            limitedRegion.setBlockData(x, y, z, PINE_LEAVES);
+        }
+    }
+
+    private static boolean isConifer(TreeType treeType) {
+        return TreeType.REDWOOD.equals(treeType) || TreeType.TALL_REDWOOD.equals(treeType);
     }
 
     /**

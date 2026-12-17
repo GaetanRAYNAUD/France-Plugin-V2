@@ -54,7 +54,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 10.1 Versions des caches | `f318723` |
 | 17/12/2026 | 4.1 et 4.3 Minerais | `2fa399a` |
 | 17/12/2026 | 8.3 Demi-dalles | `67b609a` |
-| 17/12/2026 | 3.4 Sources | « Add springs » |
+| 17/12/2026 | 3.4 Sources | `17ae304` |
+| 17/12/2026 | 7.4 Pins rabougris | « Add stunted pines » |
 
 ---
 
@@ -138,7 +139,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. | M |
 | 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas | L |
 | 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact | S |
-| 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle ; restent les pins rabougris. | S |
+| 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle. **Fait** le 17/12/2026 : pins rabougris pour la moitié des conifères du biome `grove` (étage subalpin). | S |
 | 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |
 | 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines | S |
 
@@ -184,10 +185,9 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 ## Ordre proposé (à discuter)
 
 1. ~~Biomes (section 1)~~ : fait.
-2. Glaciers, neige, limite des arbres (6.1, 6.3, 7.4) : 6.1 fait, 6.3 et 7.4 en partie (reste les
-   pins rabougris sous la limite et la neige selon l'exposition).
-3. Minerais vanilla par profondeur (4.1) et grottes vanilla en profondeur (3.6) : rendre le
-   sous-sol jouable tout de suite.
+2. Glaciers, neige, limite des arbres (6.1, 6.3, 7.4) : 6.1 et 7.4 faits, 6.3 en partie (reste la
+   neige selon l'exposition).
+3. ~~Minerais vanilla par profondeur (4.1)~~ : fait avec 4.3 ; grottes vanilla (3.6) repoussées.
 4. ~~Géologie (section 2)~~ : faite. La base pour les grottes karstiques (3.2) et les minerais liés à la roche (4.3).
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).

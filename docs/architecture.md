@@ -149,7 +149,7 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | Couleur              | Sens                                  | Bloc / décoration                                         |
 |----------------------|---------------------------------------|-----------------------------------------------------------|
 | `Color.GREEN`        | Forêt fermée de feuillus, bois        | Herbe + chêne 60 %, bouleau 25 %, grand chêne 15 % (1/50, si les 4 voisins sont verts) |
-| `(0,100,0)`          | Forêt fermée de conifères             | Herbe + sapins (`REDWOOD`, 1/5 `TALL_REDWOOD`)            |
+| `(0,100,0)`          | Forêt fermée de conifères             | Herbe + sapins (`REDWOOD`, 1/5 `TALL_REDWOOD`) ; dans le biome `grove` (étage subalpin, juste sous la limite des arbres), la moitié en pins rabougris (tronc de 2 à 4 bûches, couronne étroite, feuilles persistantes, 7.4) |
 | `(0,120,0)`          | Forêt fermée mixte                    | Herbe + moitié feuillus, moitié sapins                    |
 | `(0,80,0)`           | Forêt ouverte, peupleraie             | Herbe + feuillus clairsemés (1/150)                       |
 | `(0,150,0)`          | Canne à sucre                         | Herbe + canne à sucre au bord de l'eau                    |
