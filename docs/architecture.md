@@ -274,7 +274,12 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   la surface ne descend que par marches d'un bloc en travers du courant, identiques d'une tuile à
   l'autre. Avant (décembre 2026), elle suivait le MNT : plaques irrégulières et eau posée en
   gradins sur la berge, qui coulait. Sans axe à portée, minimum de l'eau courante dans une
-  fenêtre de 17×17 (tronquée au bord de la tuile). Les terres qui bordent l'eau sont ensuite
+  fenêtre de 17×17 (tronquée au bord de la tuile). Là où ce niveau dépasse de plus de 3 m la
+  terre la plus basse à 3 pixels ou moins (contour décalé du vallon du MNT : ruisseau à flanc de
+  pente, cascade), l'eau courante descend à cette terre, puis une seconde passe abaisse aussi l'eau
+  voisine de l'eau abaissée ; pas plus, sinon une cascade descendrait toute la rivière au-dessus
+  d'elle. Avant (version 5 de la couche), la berge était relevée en mur de plusieurs blocs le long des
+  cascades (cascade du Rouget). Les terres qui bordent l'eau sont ensuite
   relevées au moins à sa surface, d'un bloc de plus à 8 pixels ou moins d'une eau plus haute
   (marche de rivière : le trop-plein du palier haut forme un bloc d'eau courante au-dessus du palier
   bas, qui ne doit pas filer sur la rive ; 6.4), et chaque pixel de ruisseau est abaissé au niveau de son voisin

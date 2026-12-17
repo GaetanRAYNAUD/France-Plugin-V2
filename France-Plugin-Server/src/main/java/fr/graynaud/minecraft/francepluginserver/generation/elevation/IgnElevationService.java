@@ -58,6 +58,21 @@ public class IgnElevationService {
     private static final int STEP_REACH = 8;
 
     /**
+     * Most metres a bank is raised to hold flowing water; where the land beside is lower still, the water goes down to it.
+     */
+    private static final int MAX_BANK_RAISE = 3;
+
+    /**
+     * Pixels around a flowing water pixel in which {@link #lowerToBanks} looks for land lower than its level.
+     */
+    private static final int LOWERING_REACH = 3;
+
+    /**
+     * Passes of {@link #lowerToBanks}: the first from the land, the second from the water the first lowered.
+     */
+    private static final int LOWERING_PASSES = 2;
+
+    /**
      * Extra pixels around the tile in which centre lines are looked for: a pixel takes the level of the nearest one, so
      * the margin must exceed the distance from a shore to the centre line of the widest rivers.
      */
@@ -306,8 +321,11 @@ public class IgnElevationService {
                     }
                     surfaces[y][x] = Math.round(m); // Water surfaces stay on whole metres
                 }
+
             }
         }
+
+        lowerToBanks(smoothed, water, surfaces, min, maxX, maxY);
 
         double[][] higherNear = maxNear(surfaces, min, maxX, maxY);
 
@@ -366,6 +384,52 @@ public class IgnElevationService {
             }
         }
         return near;
+    }
+
+    /**
+     * Where the outline strays from the valley of the elevation model (a stream across a slope, a waterfall), the flowing
+     * level can lie metres above the land beside it: the water goes down to the lowest land within
+     * {@value #LOWERING_REACH} pixels, rather than being held up by a wall of raised bank. The reach takes in the whole
+     * width of a stream; a second pass also takes the water lowered by the first one, for the middle of a wider bed. No
+     * more passes: spread from water to water, the lowering would carry a waterfall up the whole river above it. A lower bank of up to {@value #MAX_BANK_RAISE} m (flat plains, quays) is still
+     * raised, so that wide rivers do not step down at their edges.
+     */
+    private static void lowerToBanks(double[][] smoothed, WaterGeoPackageService.Surfaces water, double[][] surfaces, int min, int maxX, int maxY) {
+        boolean[][] down = new boolean[surfaces.length][surfaces[0].length];
+        for (int pass = 0; pass < LOWERING_PASSES; pass++) {
+            double[][] lowered = new double[surfaces.length][];
+            boolean[][] nowDown = new boolean[surfaces.length][surfaces[0].length];
+            for (int y = min; y < maxY; y++) {
+                lowered[y] = surfaces[y].clone();
+                for (int x = min; x < maxX; x++) {
+                    if (!isFlowing(water.get(x, y))) {
+                        continue;
+                    }
+
+                    double low = Double.POSITIVE_INFINITY;
+                    for (int a = Math.max(min, y - LOWERING_REACH); a <= Math.min(maxY - 1, y + LOWERING_REACH); a++) {
+                        for (int b = Math.max(min, x - LOWERING_REACH); b <= Math.min(maxX - 1, x + LOWERING_REACH); b++) {
+                            if (Double.isNaN(surfaces[a][b])) {
+                                low = Math.min(low, smoothed[a][b]);
+                            } else if (down[a][b]) {
+                                low = Math.min(low, surfaces[a][b]);
+                            }
+                        }
+                    }
+
+                    if (low < surfaces[y][x] - MAX_BANK_RAISE) {
+                        lowered[y][x] = Math.floor(low);
+                        nowDown[y][x] = true;
+                    }
+                }
+            }
+            for (int y = min; y < maxY; y++) {
+                surfaces[y] = lowered[y];
+                for (int x = min; x < maxX; x++) {
+                    down[y][x] |= nowDown[y][x];
+                }
+            }
+        }
     }
 
     private static boolean isFlowing(WaterGeoPackageService.Surface surface) {
