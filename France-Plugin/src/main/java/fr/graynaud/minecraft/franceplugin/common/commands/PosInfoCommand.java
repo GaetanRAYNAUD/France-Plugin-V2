@@ -128,7 +128,14 @@ public class PosInfoCommand {
     }
 
     private static String describeGeology(int geology) {
+        String deposit = switch (GeologyService.deposit(geology)) {
+            case 1 -> ", gisement de charbon";
+            case 2 -> ", gisement de fer";
+            case 3 -> ", gisement de cuivre";
+            case 4 -> ", gisement d'or";
+            default -> "";
+        };
         return GeologyService.rockName(geology) + " (" + GeologyService.rock(geology).getKey().getKey() + "), sol : " +
-               GeologyService.soil(geology).label();
+               GeologyService.soil(geology).label() + deposit;
     }
 }

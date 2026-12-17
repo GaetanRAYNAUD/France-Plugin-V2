@@ -62,7 +62,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 10.5 Comparaison avec l'orthophoto | `3a5c5ea` |
 | 17/12/2026 | 10.3 Téléchargement automatique de la BD TOPO | `4879e6a` |
 | 17/12/2026 | 5.1, 5.3, 5.4 Mer, îles, récifs et bancs | `6ca2763` |
-| 17/12/2026 | 3.5, 6.4 Cascades et marches des rivières | « Let the river steps flow » |
+| 17/12/2026 | 3.5, 6.4 Cascades et marches des rivières | `abafc0e` |
+| 17/12/2026 | 4.2 Gisements réels | « Add the real mineral deposits » |
 
 ---
 
@@ -113,7 +114,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
 | **4.1 Minerais vanilla par profondeur** | — | Retenu, avec une densité inférieure à vanilla. Répartition type Minecraft mais relative à la surface (le monde va de -2000 à +2000 : les profondeurs vanilla n'ont pas de sens). Rapide et jouable **Fait** le 17/12/2026 (`OreGenerator`, moitié de vanilla). | S |
-| 4.2 Gisements réels | **BRGM** inventaire minier national / gîtes et indices minéraux (InfoTerre, SIG Mines) | Zones riches là où la France a de vrais gisements : charbon (Nord-Pas-de-Calais, Lorraine, Saint-Étienne, Cévennes), fer (Lorraine), or (Limousin, Salsigne), plomb/zinc/argent, cuivre, bauxite (Provence, d'où vient le nom). Hors gisement, une densité vanilla faible | M |
+| 4.2 Gisements réels | **BRGM** inventaire minier national / gîtes et indices minéraux (InfoTerre, SIG Mines) | Zones riches là où la France a de vrais gisements : charbon (Nord-Pas-de-Calais, Lorraine, Saint-Étienne, Cévennes), fer (Lorraine), or (Limousin, Salsigne), plomb/zinc/argent, cuivre, bauxite (Provence, d'où vient le nom). Hors gisement, une densité vanilla faible **Fait** le 17/12/2026 : base « Gisements France » du BRGM (WFS `GITES_PT`), charbon, fer, cuivre et or (les autres substances n'ont pas de minerai Minecraft) ; disque de 200 m à 5 km selon la taille, beaucoup plus de filons dessous. | M |
 | 4.3 Minerais liés à la géologie | Géologie (2.1) | Diamant et émeraude rares dans les vieux massifs, lapis dans les calcaires… pur jeu, cohérent avec la roche **Fait** le 17/12/2026 : or et diamants ×2 dans les massifs cristallins, charbon ×2 dans les schistes, fer ×2 dans les basaltes, lapis ×2 dans les calcaires, métaux ×0,5 dans les roches tendres. | S (après 2.1) |
 | 4.4 Carrières | `ligne_orographique` `Carrière` (41 742) ; BRGM ressources minérales | Les carrières sont artificielles : ne pas creuser le trou (philosophie), mais s'en servir comme **indice** de la roche exploitée (granite, calcaire, sable, ardoise) pour 2.1 et 4.2 | S |
 

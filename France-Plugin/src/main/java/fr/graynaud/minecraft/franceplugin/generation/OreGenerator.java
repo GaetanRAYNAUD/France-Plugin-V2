@@ -17,6 +17,8 @@ import java.util.Set;
  *     <li>4.3: the rock of the geological map changes the odds: gold and diamonds in the old crystalline massifs, coal in
  *     the schists and sandstones of the coal basins, iron in the basalts, lapis in the limestones, few metals in the
  *     soft sediments.</li>
+ *     <li>4.2: under the real deposits of the BRGM (geology tile, blue), many more and bigger veins of their ore, from
+ *     near the surface: the Lorraine iron and coal basins, the Salsigne and Rouez gold, the small copper mines...</li>
  * </ul>
  * Veins stay inside their chunk (cut at its edges), so that a chunk never writes into its neighbours. The draw is seeded
  * with the world seed and the chunk position: the same chunk always gets the same ores.
@@ -55,13 +57,13 @@ public final class OreGenerator {
      * chunk (in plain terrain): 30 coal, 21 iron, 21 copper, 4 gold, 12 redstone, 4 lapis, 2 diamonds.
      */
     private enum Ore {
-        COAL(Material.COAL_ORE, Material.DEEPSLATE_COAL_ORE, 3, 10, 2, 80, 1, 1, 0.5, 1, 0.5, 2),
-        IRON(Material.IRON_ORE, Material.DEEPSLATE_IRON_ORE, 3, 7, 8, 130, 1, 0.5, 1, 2, 1, 1),
-        COPPER(Material.COPPER_ORE, Material.DEEPSLATE_COPPER_ORE, 3, 7, 2, 80, 1, 0.5, 0.5, 1.5, 1, 1),
-        GOLD(Material.GOLD_ORE, Material.DEEPSLATE_GOLD_ORE, 1, 4, 40, 130, 1, 0.5, 0.5, 1, 2, 1),
-        REDSTONE(Material.REDSTONE_ORE, Material.DEEPSLATE_REDSTONE_ORE, 2, 6, 50, 140, 1, 0.5, 1, 1, 1.5, 1),
-        LAPIS(Material.LAPIS_ORE, Material.DEEPSLATE_LAPIS_ORE, 1, 4, 30, 110, 1, 0.5, 2, 1, 1, 1),
-        DIAMOND(Material.DIAMOND_ORE, Material.DEEPSLATE_DIAMOND_ORE, 0.5, 4, 50, 140, 1, 0.5, 0.5, 1, 2, 1);
+        COAL(Material.COAL_ORE, Material.DEEPSLATE_COAL_ORE, 3, 10, 2, 80, new Deposit(1, 12, 16), 1, 1, 0.5, 1, 0.5, 2),
+        IRON(Material.IRON_ORE, Material.DEEPSLATE_IRON_ORE, 3, 7, 8, 130, new Deposit(2, 10, 12), 1, 0.5, 1, 2, 1, 1),
+        COPPER(Material.COPPER_ORE, Material.DEEPSLATE_COPPER_ORE, 3, 7, 2, 80, new Deposit(3, 8, 12), 1, 0.5, 0.5, 1.5, 1, 1),
+        GOLD(Material.GOLD_ORE, Material.DEEPSLATE_GOLD_ORE, 1, 4, 40, 130, new Deposit(4, 4, 8), 1, 0.5, 0.5, 1, 2, 1),
+        REDSTONE(Material.REDSTONE_ORE, Material.DEEPSLATE_REDSTONE_ORE, 2, 6, 50, 140, null, 1, 0.5, 1, 1, 1.5, 1),
+        LAPIS(Material.LAPIS_ORE, Material.DEEPSLATE_LAPIS_ORE, 1, 4, 30, 110, null, 1, 0.5, 2, 1, 1, 1),
+        DIAMOND(Material.DIAMOND_ORE, Material.DEEPSLATE_DIAMOND_ORE, 0.5, 4, 50, 140, null, 1, 0.5, 0.5, 1, 2, 1);
 
         private final Material ore;
 
@@ -75,9 +77,12 @@ public final class OreGenerator {
 
         private final int maxDepth;
 
+        private final Deposit deposit;
+
         private final double[] factors;
 
-        Ore(Material ore, Material deepslateOre, double veins, int size, int minDepth, int maxDepth, double... factors) {
+        Ore(Material ore, Material deepslateOre, double veins, int size, int minDepth, int maxDepth, Deposit deposit, double... factors) {
+            this.deposit = deposit;
             this.ore = ore;
             this.deepslateOre = deepslateOre;
             this.veins = veins;
@@ -87,6 +92,18 @@ public final class OreGenerator {
             this.factors = factors;
         }
     }
+
+    /**
+     * Real deposits of an ore (roadmap 4.2): its code in the geology tile, and the veins per chunk and blocks per vein
+     * under it, from {@value #DEPOSIT_MIN_DEPTH} to {@value #DEPOSIT_MAX_DEPTH} blocks deep. A chunk fully inside a
+     * coal deposit gets about 6 times the coal of plain terrain, 8 times the gold.
+     */
+    private record Deposit(int code, double veins, int size) {
+    }
+
+    private static final int DEPOSIT_MIN_DEPTH = 2;
+
+    private static final int DEPOSIT_MAX_DEPTH = 100;
 
     /**
      * Emeralds: single blocks, only under mountain biomes; about 3 per chunk there in vanilla, half here.
@@ -100,10 +117,11 @@ public final class OreGenerator {
 
     /**
      * @param tops    Y of the surface block of each column, {@code [x][z]}
-     * @param rocks   lithology code of each column, {@code [x][z]}
+     * @param rocks    lithology code of each column, {@code [x][z]}
+     * @param deposits ore code of the real deposit under each column, 0 without one, {@code [x][z]}
      * @param biomes  biome of each column, {@code [x][z]}
      */
-    public static void place(ChunkGenerator.ChunkData chunkData, long seed, int chunkX, int chunkZ, int[][] tops, int[][] rocks, Biome[][] biomes) {
+    public static void place(ChunkGenerator.ChunkData chunkData, long seed, int chunkX, int chunkZ, int[][] tops, int[][] rocks, int[][] deposits, Biome[][] biomes) {
         Random random = new Random(seed ^ (chunkX * 341873128712L + chunkZ * 132897987541L) ^ 0x4F52455300L);
 
         for (Ore ore : Ore.values()) {
@@ -114,7 +132,24 @@ public final class OreGenerator {
                 int x = random.nextInt(16);
                 int z = random.nextInt(16);
                 int depth = ore.minDepth + random.nextInt(ore.maxDepth - ore.minDepth + 1);
-                vein(chunkData, random, x, tops[x][z] - depth, z, ore);
+                vein(chunkData, random, x, tops[x][z] - depth, z, ore.ore, ore.deepslateOre, ore.size);
+            }
+        }
+
+        for (Ore ore : Ore.values()) {
+            if (ore.deposit == null) {
+                continue;
+            }
+
+            // Drawn on the whole chunk, kept only on the columns of the deposit: a chunk half in it gets half the veins
+            for (int v = round(random, ore.deposit.veins()); v > 0; v--) {
+                int x = random.nextInt(16);
+                int z = random.nextInt(16);
+                int depth = DEPOSIT_MIN_DEPTH + random.nextInt(DEPOSIT_MAX_DEPTH - DEPOSIT_MIN_DEPTH + 1);
+
+                if (deposits[x][z] == ore.deposit.code()) {
+                    vein(chunkData, random, x, tops[x][z] - depth, z, ore.ore, ore.deepslateOre, ore.deposit.size());
+                }
             }
         }
 
@@ -138,13 +173,13 @@ public final class OreGenerator {
     }
 
     /**
-     * A blob of {@code ore.size} blocks grown from {@code (x, y, z)}: each block is put next to one already placed.
+     * A blob of {@code size} blocks grown from {@code (x, y, z)}: each block is put next to one already placed.
      */
-    private static void vein(ChunkGenerator.ChunkData chunkData, Random random, int x, int y, int z, Ore ore) {
-        int[][] placed = new int[ore.size][];
+    private static void vein(ChunkGenerator.ChunkData chunkData, Random random, int x, int y, int z, Material ore, Material deepslateOre, int size) {
+        int[][] placed = new int[size][];
         int count = 0;
 
-        for (int i = 0; i < ore.size; i++) {
+        for (int i = 0; i < size; i++) {
             if (count > 0) {
                 int[] from = placed[random.nextInt(count)];
                 int[] direction = DIRECTIONS[random.nextInt(DIRECTIONS.length)];
@@ -153,7 +188,7 @@ public final class OreGenerator {
                 z = from[2] + direction[2];
             }
 
-            if (x >= 0 && x < 16 && z >= 0 && z < 16 && set(chunkData, x, y, z, ore.ore, ore.deepslateOre)) {
+            if (x >= 0 && x < 16 && z >= 0 && z < 16 && set(chunkData, x, y, z, ore, deepslateOre)) {
                 placed[count++] = new int[]{x, y, z};
             } else if (count == 0) {
                 return;

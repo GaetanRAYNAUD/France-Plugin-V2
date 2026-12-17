@@ -1,6 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
+import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.SoilService;
 import mil.nga.geopackage.BoundingBox;
@@ -14,7 +15,7 @@ import java.util.Optional;
 
 /**
  * Geology of each pixel (roadmap 2.1 and 2.4): red = lithology code ({@link LithologyService}, refined by {@link Charm50Service}), green = soil class
- * ({@link SoilService.Soil}), blue = 0. Must match the plugin's {@code GeologyService}: see the encoding contract in
+ * ({@link SoilService.Soil}), blue = ore of a real deposit ({@link DepositService}, roadmap 4.2). Must match the plugin's {@code GeologyService}: see the encoding contract in
  * docs/architecture.md.
  */
 public final class GeologyLayer {
@@ -32,10 +33,11 @@ public final class GeologyLayer {
             Charm50Service.getInstance().paint(boundingBox, graphics);
         });
         int[] soil = draw(width, height, graphics -> SoilService.getInstance().paint(boundingBox, graphics));
+        int[] ores = DepositService.getInstance().ores(boundingBox, width, height);
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         for (int i = 0; i < rock.length; i++) {
-            image.setRGB(i % width, i / width, (rock[i] & 0xFF) << 16 | (soil[i] & 0xFF) << 8);
+            image.setRGB(i % width, i / width, (rock[i] & 0xFF) << 16 | (soil[i] & 0xFF) << 8 | ores[i]);
         }
 
         ImageIO.write(image, "png", target.toFile());

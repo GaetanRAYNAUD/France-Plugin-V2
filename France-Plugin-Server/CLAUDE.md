@@ -19,7 +19,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `geology.json` (`python -I ../tools/fetch_geology.py <DATA_PATH>`).
   Tous obligatoires : un fichier manquant empêche le démarrage. Facultatifs : `charm50.gpkg`
   (`python -I ../tools/fetch_charm50.py <DATA_PATH>`), roche au 1/50 000, et
-  `detail_hydrographique.gpkg` (BD TOPO), sources et bancs, et `detail_orographique.gpkg`, récifs.
+  `detail_hydrographique.gpkg` (BD TOPO), sources et bancs, `detail_orographique.gpkg`, récifs, et
+  `deposits.csv` (`python -I ../tools/fetch_deposits.py <DATA_PATH>`), gisements réels.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
@@ -30,7 +31,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   leur création, passer par `Main` créait un cycle d'initialisation.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
 - `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat.
-- `generation/GeologyLayer` — roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par
+- `generation/GeologyLayer` — gisements (`geology/DepositService`, BRGM, en bleu), roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par
   `geology/Charm50Service`, 1/50 000) et sol (`geology/SoilService`,
   INRAE, brut dans `cache/soil_raw/v1/`) par pixel.
 - `generation/climate/ClimateService` — température moyenne annuelle interpolée entre les stations Météo-France.

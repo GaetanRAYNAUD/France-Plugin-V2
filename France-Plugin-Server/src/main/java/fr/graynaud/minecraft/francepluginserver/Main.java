@@ -4,6 +4,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
+import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
@@ -67,6 +68,7 @@ public class Main {
         Charm50Service.getInstance();
         SourceGeoPackageService.getInstance();
         SeaService.getInstance();
+        DepositService.getInstance();
 
         CacheLayer.prepareAll();
 

@@ -157,7 +157,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 | `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante), en mètres entiers pour les lacs et rivières ; un ruisseau prend l'altitude de son voisin le plus bas, au décimètre. | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`). Mer : idem avec **G=2** (`SEA_GREEN`), surface à 0 m.                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `isSea` / `waterDepth`.                                                    |
 | `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
-| `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), B = 0. | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface). |
+| `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), **B** = minerai d'un gisement réel (0 aucun, 1 charbon, 2 fer, 3 cuivre, 4 or). | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface), `deposit` (minerai, lu par `OreGenerator`). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -398,6 +398,19 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     métaux ×0,5 dans les argiles, sables et grès tendres. Filons en amas coupés au bord du chunk,
     tirage fixé par la graine du monde et la position du chunk. Mesuré en jeu (blocs par chunk) :
     Limousin or 7 et diamants 3,8, Bresse or 1,9 et diamants 0,4, Alpes émeraudes 1,5.
+  - **Gisements réels** (4.2, `DepositService` côté serveur, bleu de la tuile `geology`) : base
+    « Gisements France » du BRGM (WFS `geoservices.brgm.fr/geologie`, couche `GITES_PT`, ~4 200
+    points avec substance et classe de taille 0 à 3), dans `$DATA_PATH/deposits.csv` écrit par
+    `python -I tools/fetch_deposits.py data` (1 min). Fichier facultatif : sans lui, pas de
+    gisement. Seules les substances qui ont un minerai Minecraft sont gardées (~1 100 points) :
+    charbon, fer, cuivre, or ; plomb, zinc, uranium, fluorine, barytine… sont écartés. Chaque
+    gisement est un disque de 200 m, 500 m, 3 km ou 5 km de rayon selon sa taille (les grands
+    bassins, fer et charbon de Lorraine, ne sont qu'un point : quelques kilomètres les
+    représentent), les petits peints par-dessus les grands. Sous un gisement, `OreGenerator`
+    ajoute par chunk 12 filons de 16 blocs de charbon, 10 de 12 de fer, 8 de 12 de cuivre ou 4 de 8
+    d'or, de 2 à 100 blocs sous la surface (tirés sur tout le chunk, gardés sur les colonnes du
+    gisement). Mesuré en jeu sur 4×4 chunks : Salsigne 428 blocs d'or (20 à 12 km de là),
+    bassin de Briey 1 551 blocs de fer (~200 ailleurs). `/posinfo` nomme le gisement.
   - **Demi-dalles** (8.3, `FranceChunkGenerator.halfBlock`) : le serveur garde l'altitude de la
     terre au décimètre (lacs et rivières restent au mètre). Le plugin l'arrondit au demi-bloc ; quand il reste
     un demi-bloc, il pose la dalle du bloc de surface s'il en a une : pierre, pierre taillée,

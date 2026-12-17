@@ -15,9 +15,11 @@ import java.util.List;
  * by the server's {@code GeologyLayer}. The codes and their order in {@link #ROCKS}, {@link #ROCK_NAMES} and {@link Soil}
  * are part of the encoding contract (docs/architecture.md).
  * <p>
- * {@link #getData} returns {@code rock << 8 | soil}.
+ * Blue = ore of a real deposit (roadmap 4.2): 0 none, 1 coal, 2 iron, 3 copper, 4 gold.
+ * <p>
+ * {@link #getData} returns {@code ore << 16 | rock << 8 | soil}.
  */
-public class GeologyService extends CachedGenerationService<short[][], Integer> {
+public class GeologyService extends CachedGenerationService<int[][], Integer> {
 
     /**
      * Block of each lithology code, the index being the code.
@@ -96,12 +98,23 @@ public class GeologyService extends CachedGenerationService<short[][], Integer> 
     }
 
     public static Material rock(int geology) {
-        int code = geology >> 8;
+        int code = rockCode(geology);
         return code >= 0 && code < ROCKS.size() ? ROCKS.get(code) : Material.STONE;
     }
 
+    public static int rockCode(int geology) {
+        return geology >> 8 & 0xFF;
+    }
+
+    /**
+     * Ore code of the real deposit under the pixel, 0 without one.
+     */
+    public static int deposit(int geology) {
+        return geology >> 16 & 0xFF;
+    }
+
     public static String rockName(int geology) {
-        int code = geology >> 8;
+        int code = rockCode(geology);
         return code >= 0 && code < ROCK_NAMES.size() ? ROCK_NAMES.get(code) : "?";
     }
 
@@ -109,7 +122,7 @@ public class GeologyService extends CachedGenerationService<short[][], Integer> 
         return Soil.of(geology & 0xFF);
     }
 
-    private static Integer getGeology(short[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {
+    private static Integer getGeology(int[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {
         int minX = ChunkPos.minFromRegion(region.getKey(), region.getValue()).getMinBlockX();
         int maxZ = ChunkPos.maxFromRegion(region.getKey() + 1, region.getValue() + 1).getMaxBlockZ();
 
@@ -117,19 +130,19 @@ public class GeologyService extends CachedGenerationService<short[][], Integer> 
             return 0;
         }
 
-        return (int) data[maxZ - pos.getValue()][pos.getKey() - minX];
+        return data[maxZ - pos.getValue()][pos.getKey() - minX];
     }
 
     @Override
-    protected short[][] handleResponse(ClassicHttpResponse response) {
+    protected int[][] handleResponse(ClassicHttpResponse response) {
         try (InputStream inputStream = response.getEntity().getContent()) {
             BufferedImage image = ImageIO.read(inputStream);
-            short[][] data = new short[IMAGE_SIZE][IMAGE_SIZE];
+            int[][] data = new int[IMAGE_SIZE][IMAGE_SIZE];
 
             for (int y = 0; y < IMAGE_SIZE; y++) {
                 for (int x = 0; x < IMAGE_SIZE; x++) {
                     int rgb = image.getRGB(x, y);
-                    data[IMAGE_SIZE - y - 1][x] = (short) ((rgb >> 16 & 0xFF) << 8 | rgb >> 8 & 0xFF);
+                    data[IMAGE_SIZE - y - 1][x] = (rgb & 0xFF) << 16 | (rgb >> 16 & 0xFF) << 8 | rgb >> 8 & 0xFF;
                 }
             }
 
