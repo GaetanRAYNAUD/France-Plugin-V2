@@ -100,6 +100,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
         int[][] tops = new int[16][16];
         int[][] rocks = new int[16][16];
         int[][] deposits = new int[16][16];
+        int[][] floors = new int[16][16];
         Biome[][] biomes = new Biome[16][16];
 
         for (int x = 0; x < 16; x++) {
@@ -112,6 +113,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
                 int geology = GEOLOGY_SERVICE.getData(blockPos);
                 Material rock = GeologyService.rock(geology);
                 tops[x][z] = top;
+                floors[x][z] = top;
                 rocks[x][z] = GeologyService.rockCode(geology);
                 deposits[x][z] = GeologyService.deposit(geology);
                 biomes[x][z] = biome;
@@ -131,6 +133,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     // The elevation is the water surface: the bed is dug below it
                     int depth = GroundService.waterDepth(ground);
                     int bed = top - depth;
+                    floors[x][z] = bed;
 
                     fillRock(chunkData, x, z, bed, seaLevel, rock);
                     chunkData.setBlock(x, bed, z, waterBed(ground, depth));
@@ -184,6 +187,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
         }
 
         OreGenerator.place(chunkData, worldInfo.getSeed(), chunkX, chunkZ, tops, rocks, deposits, biomes);
+        KarstGenerator.carve(chunkData, worldInfo.getSeed(), chunkX, chunkZ, floors, rocks);
     }
 
     /**

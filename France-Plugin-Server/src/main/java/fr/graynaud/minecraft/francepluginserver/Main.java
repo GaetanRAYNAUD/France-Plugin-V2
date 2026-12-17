@@ -5,6 +5,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
+import fr.graynaud.minecraft.francepluginserver.generation.karst.KarstService;
 import fr.graynaud.minecraft.francepluginserver.places.PlaceService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
@@ -72,6 +73,7 @@ public class Main {
         SeaService.getInstance();
         DepositService.getInstance();
         PlaceService.getInstance();
+        KarstService.getInstance();
 
         CacheLayer.prepareAll();
 
@@ -94,6 +96,11 @@ public class Main {
                 PlaceService.Here here = PlaceService.getInstance().at(x, y);
                 ctx.contentType(ContentType.APPLICATION_JSON);
                 ctx.result("{\"place\":" + json(here.place()) + ",\"park\":" + json(here.park()) + ",\"lake\":" + json(here.lake()) + "}");
+            });
+            // Underground rivers (roadmap 3.3), JSON
+            config.routes.get("/karst", ctx -> {
+                ctx.contentType(ContentType.APPLICATION_JSON);
+                ctx.result(KarstService.getInstance().json());
             });
             config.routes.get("/search", ctx -> {
                 String query = ctx.queryParamAsClass("q", String.class).get();

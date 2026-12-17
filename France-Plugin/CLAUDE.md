@@ -23,6 +23,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4).
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
   nombre de filons selon la roche), posés par `generateNoise`.
+- `generation/KarstGenerator` — grottes dans les calcaires et rivières souterraines (pertes → résurgences, lues sur `/karst`).
 - `generation/FranceBlockPopulator` — arbres (essence selon la nature de forêt), buissons,
   canne à sucre selon la couleur de sol.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le

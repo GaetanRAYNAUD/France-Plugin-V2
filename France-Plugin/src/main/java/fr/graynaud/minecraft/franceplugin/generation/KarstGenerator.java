@@ -1,0 +1,307 @@
+package fr.graynaud.minecraft.franceplugin.generation;
+
+import com.google.gson.Gson;
+import com.mojang.logging.LogUtils;
+import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.bukkit.Material;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.util.noise.SimplexNoiseGenerator;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * Caves (roadmap 3.2 and 3.3), dug in the chunk after the rock and the ores.
+ * <ul>
+ *     <li>3.2 Karst: winding tunnels (where two 3D noises are both near zero) and chambers, dense in the limestones and
+ *     the chalk, rare in the hard rocks (only in some areas), none in the clays, sands and soft sediments. From
+ *     {@value #COVER} to {@value #DEPTH} blocks under the ground or the bed of the water: they never open on the real
+ *     relief, nor let a lake or the sea leak in.</li>
+ *     <li>3.3 Underground rivers: each loss of a river (BD TOPO « Perte ») linked by the tile server to a lower
+ *     resurgence (« Résurgence ») becomes a tunnel half full of water, straight from one to the other, opening at both
+ *     ends and going down under the valleys in between, at least {@value #RIVER_COVER} blocks under them.</li>
+ * </ul>
+ * The noises are seeded with the world seed: the tunnels go on from one chunk to the next.
+ */
+public final class KarstGenerator {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private static final String KARST_URL = "http://localhost:7070/karst";
+
+    private static final CloseableHttpClient HTTP_CLIENT = HttpClientBuilder.create().build();
+
+    /**
+     * Blocks of rock kept above the karst caves.
+     */
+    private static final int COVER = 12;
+
+    /**
+     * Deepest karst cave, in blocks under the surface.
+     */
+    private static final int DEPTH = 140;
+
+    /**
+     * Spacing of the noise lattice, interpolated in between (as vanilla does): 16 times fewer noise samples.
+     */
+    private static final int STEP = 4;
+
+    /**
+     * Tunnel thickness (noise units) by lithology code of {@code GeologyService.ROCKS}: limestones and chalk, then
+     * basalts, granites, ophiolites, gneiss, micaschists and schists; 0 for the others.
+     */
+    private static final double[] TUNNELS = {0, 0, 0.09, 0.09, 0, 0, 0, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05};
+
+    private static final double LIMESTONE = 0.09;
+
+    /**
+     * Chambers (limestones only) where a slow noise is above this.
+     */
+    private static final double CHAMBER = 0.72;
+
+    /**
+     * Hard rocks have tunnels only where a very slow 2D noise is above this: a few areas, not everywhere.
+     */
+    private static final double HARD_AREAS = 0.45;
+
+    private static final double RIVER_RADIUS = 2.5;
+
+    private static final double RIVER_HALF_HEIGHT = 2;
+
+    private static final int RIVER_COVER = 6;
+
+    /**
+     * Over this distance from each end, in blocks, the river tunnel rises to the surface.
+     */
+    private static final int RIVER_RAMP = 24;
+
+    private static final long RETRY_MILLIS = 60_000;
+
+    private record Noises(long seed, SimplexNoiseGenerator a, SimplexNoiseGenerator b, SimplexNoiseGenerator chambers, SimplexNoiseGenerator areas) {
+    }
+
+    /**
+     * An underground river, in blocks: from the loss (x, z, elevation in metres) to the resurgence.
+     */
+    private record River(int lossX, int lossZ, double lossElevation, int resurgenceX, int resurgenceZ, double resurgenceElevation) {
+    }
+
+    private record Rivers(double[][] rivers) {
+    }
+
+    private static volatile Noises noises;
+
+    private static volatile List<River> rivers;
+
+    private static volatile long lastAttempt;
+
+    private KarstGenerator() {
+    }
+
+    /**
+     * @param floors Y of the ground, or of the bed under water, of each column, {@code [x][z]}
+     * @param rocks  lithology code of each column, {@code [x][z]}
+     */
+    public static void carve(ChunkGenerator.ChunkData chunkData, long seed, int chunkX, int chunkZ, int[][] floors, int[][] rocks) {
+        caves(chunkData, noises(seed), chunkX, chunkZ, floors, rocks);
+        undergroundRivers(chunkData, chunkX, chunkZ, floors);
+    }
+
+    private static Noises noises(long seed) {
+        Noises current = noises;
+        if (current == null || current.seed() != seed) {
+            current = new Noises(seed, new SimplexNoiseGenerator(seed ^ 0x4B41525354L), new SimplexNoiseGenerator(seed ^ 0x4B41525355L),
+                                 new SimplexNoiseGenerator(seed ^ 0x4B41525356L), new SimplexNoiseGenerator(seed ^ 0x4B41525357L));
+            noises = current;
+        }
+        return current;
+    }
+
+    private static void caves(ChunkGenerator.ChunkData chunkData, Noises noises, int chunkX, int chunkZ, int[][] floors, int[][] rocks) {
+        double[][] thickness = new double[16][16];
+        int minFloor = Integer.MAX_VALUE;
+        int maxFloor = Integer.MIN_VALUE;
+        boolean any = false;
+
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int code = rocks[x][z];
+                double t = code >= 0 && code < TUNNELS.length ? TUNNELS[code] : 0;
+                if (t > 0 && t < LIMESTONE && noises.areas().noise((chunkX * 16 + x) / 600.0, (chunkZ * 16 + z) / 600.0) < HARD_AREAS) {
+                    t = 0;
+                }
+                thickness[x][z] = t;
+                if (t > 0) {
+                    any = true;
+                    minFloor = Math.min(minFloor, floors[x][z]);
+                    maxFloor = Math.max(maxFloor, floors[x][z]);
+                }
+            }
+        }
+
+        if (!any) {
+            return;
+        }
+
+        int yMin = Math.max(chunkData.getMinHeight() + 5, minFloor - DEPTH);
+        int yMax = maxFloor - COVER;
+        if (yMax < yMin) {
+            return;
+        }
+
+        // Noise lattice: every STEP blocks, from yMin
+        int lattice = 16 / STEP + 1;
+        int layers = (yMax - yMin) / STEP + 2;
+        double[][][] a = new double[lattice][layers][lattice];
+        double[][][] b = new double[lattice][layers][lattice];
+        double[][][] c = new double[lattice][layers][lattice];
+        for (int i = 0; i < lattice; i++) {
+            for (int j = 0; j < layers; j++) {
+                for (int k = 0; k < lattice; k++) {
+                    double wx = chunkX * 16 + i * STEP;
+                    double wy = yMin + j * STEP;
+                    double wz = chunkZ * 16 + k * STEP;
+                    a[i][j][k] = noises.a().noise(wx / 48, wy / 24, wz / 48);
+                    b[i][j][k] = noises.b().noise(wx / 48, wy / 24, wz / 48);
+                    c[i][j][k] = noises.chambers().noise(wx / 90, wy / 40, wz / 90);
+                }
+            }
+        }
+
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                double t = thickness[x][z];
+                if (t == 0) {
+                    continue;
+                }
+
+                boolean limestone = t >= LIMESTONE;
+                int from = Math.max(yMin, floors[x][z] - DEPTH);
+                int to = floors[x][z] - COVER;
+                for (int y = from; y <= to; y++) {
+                    double na = lerp(a, x, y - yMin, z);
+                    double nb = lerp(b, x, y - yMin, z);
+                    boolean tunnel = na * na + nb * nb < t * t;
+                    if ((tunnel || (limestone && lerp(c, x, y - yMin, z) > CHAMBER)) && isRock(chunkData.getType(x, y, z))) {
+                        chunkData.setBlock(x, y, z, Material.CAVE_AIR);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Trilinear interpolation of the lattice at block {@code (x, dy, z)} of the chunk, dy counted from the lowest layer.
+     */
+    private static double lerp(double[][][] values, int x, int dy, int z) {
+        int i = x / STEP;
+        int j = dy / STEP;
+        int k = z / STEP;
+        double fx = (x % STEP) / (double) STEP;
+        double fy = (dy % STEP) / (double) STEP;
+        double fz = (z % STEP) / (double) STEP;
+
+        double c00 = values[i][j][k] * (1 - fx) + values[i + 1][j][k] * fx;
+        double c01 = values[i][j][k + 1] * (1 - fx) + values[i + 1][j][k + 1] * fx;
+        double c10 = values[i][j + 1][k] * (1 - fx) + values[i + 1][j + 1][k] * fx;
+        double c11 = values[i][j + 1][k + 1] * (1 - fx) + values[i + 1][j + 1][k + 1] * fx;
+        double c0 = c00 * (1 - fz) + c01 * fz;
+        double c1 = c10 * (1 - fz) + c11 * fz;
+        return c0 * (1 - fy) + c1 * fy;
+    }
+
+    private static boolean isRock(Material material) {
+        return material != Material.AIR && material != Material.CAVE_AIR && material != Material.WATER && material != Material.BEDROCK && material != Material.PACKED_ICE
+               && material.isSolid();
+    }
+
+    private static void undergroundRivers(ChunkGenerator.ChunkData chunkData, int chunkX, int chunkZ, int[][] floors) {
+        int minX = chunkX * 16;
+        int minZ = chunkZ * 16;
+        int margin = (int) Math.ceil(RIVER_RADIUS);
+        int seaLevel = chunkData.getMinHeight() + 64;
+
+        for (River river : rivers()) {
+            if (Math.max(river.lossX(), river.resurgenceX()) + margin < minX || Math.min(river.lossX(), river.resurgenceX()) - margin > minX + 15
+                || Math.max(river.lossZ(), river.resurgenceZ()) + margin < minZ || Math.min(river.lossZ(), river.resurgenceZ()) - margin > minZ + 15) {
+                continue;
+            }
+
+            double dx = river.resurgenceX() - river.lossX();
+            double dz = river.resurgenceZ() - river.lossZ();
+            double length2 = dx * dx + dz * dz;
+            double length = Math.sqrt(length2);
+
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    double px = minX + x - river.lossX();
+                    double pz = minZ + z - river.lossZ();
+                    double t = length2 == 0 ? 0 : Math.clamp((px * dx + pz * dz) / length2, 0, 1);
+                    double d = Math.hypot(px - t * dx, pz - t * dz);
+                    if (d > RIVER_RADIUS) {
+                        continue;
+                    }
+
+                    // Down from the loss to the resurgence, under the valleys in between, up to the surface at both ends
+                    double fromEnd = Math.min(t, 1 - t) * length;
+                    double cover = Math.min(RIVER_COVER, fromEnd * RIVER_COVER / RIVER_RAMP);
+                    double line = seaLevel + river.lossElevation() + t * (river.resurgenceElevation() - river.lossElevation()) - 1;
+                    double centre = Math.max(chunkData.getMinHeight() + 4, Math.min(line, floors[x][z] - 2 - cover));
+                    double width = 1 - (d / RIVER_RADIUS) * (d / RIVER_RADIUS);
+
+                    for (int y = (int) Math.floor(centre - RIVER_HALF_HEIGHT); y <= Math.min(floors[x][z], (int) Math.ceil(centre + RIVER_HALF_HEIGHT)); y++) {
+                        double dy = (y - centre) / RIVER_HALF_HEIGHT;
+                        if (dy * dy <= width && chunkData.getType(x, y, z) != Material.BEDROCK) {
+                            chunkData.setBlock(x, y, z, y < centre ? Material.WATER : Material.CAVE_AIR);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The underground rivers of the tile server, asked once (again a minute later if it fails).
+     */
+    private static List<River> rivers() {
+        List<River> current = rivers;
+        if (current != null) {
+            return current;
+        }
+
+        synchronized (KarstGenerator.class) {
+            if (rivers != null) {
+                return rivers;
+            }
+            if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
+                return List.of();
+            }
+            lastAttempt = System.currentTimeMillis();
+
+            try {
+                Rivers response = HTTP_CLIENT.execute(new HttpGet(KARST_URL), r -> {
+                    if (r.getCode() != 200) {
+                        throw new IOException("Tile server returned HTTP " + r.getCode() + " for karst");
+                    }
+                    return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Rivers.class);
+                });
+                rivers = response == null || response.rivers() == null ? List.of() : java.util.Arrays.stream(response.rivers())
+                        .filter(values -> values.length == 6)
+                        .map(values -> new River(Lambert93Utils.lambertToBlockX((int) values[0]), Lambert93Utils.lambertToBlockZ((int) values[1]), values[2],
+                                                 Lambert93Utils.lambertToBlockX((int) values[3]), Lambert93Utils.lambertToBlockZ((int) values[4]), values[5]))
+                        .toList();
+                LOGGER.info("{} underground rivers", rivers.size());
+                return rivers;
+            } catch (Exception e) {
+                LOGGER.warn("Underground rivers unavailable: {}", e.getMessage());
+                return List.of();
+            }
+        }
+    }
+}

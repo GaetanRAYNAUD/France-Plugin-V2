@@ -398,6 +398,23 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     métaux ×0,5 dans les argiles, sables et grès tendres. Filons en amas coupés au bord du chunk,
     tirage fixé par la graine du monde et la position du chunk. Mesuré en jeu (blocs par chunk) :
     Limousin or 7 et diamants 3,8, Bresse or 1,9 et diamants 0,4, Alpes émeraudes 1,5.
+  - **Grottes karstiques** (3.2, `KarstGenerator`, après les minerais) : tunnels sinueux (là où
+    deux bruits 3D simplex sont tous deux proches de zéro, épaisseur 0,09) et salles (un bruit lent
+    au-dessus de 0,72) dans les calcaires et la craie ; tunnels plus fins (0,05) dans les roches
+    dures, seulement dans certaines zones (bruit 2D très lent) ; rien dans les argiles, sables et
+    sédiments tendres. De 12 à 140 blocs sous le sol ou sous le lit de l'eau : jamais d'ouverture
+    sur le vrai relief, aucune fuite des lacs ni de la mer. Bruits tirés tous les 4 blocs et
+    interpolés (comme vanilla), graine du monde : les tunnels se suivent d'un chunk à l'autre.
+    Mesuré sur 3×3 chunks : causse Méjean 7 703 blocs d'air de grotte, 0 en Bresse (argiles).
+  - **Rivières souterraines** (3.3) : `python -I tools/fetch_karst.py data` lit les pertes et
+    résurgences de `detail_hydrographique`, demande leur altitude au service d'altimétrie IGN
+    (`data.geopf.fr/altimetrie`) et relie chaque perte à la résurgence la plus proche au moins 5 m
+    plus bas et à 25 km au plus (181 rivières sur 294 pertes ; la BD TOPO ne dit pas quelle
+    résurgence une perte alimente, c'est l'hypothèse la plus plausible sans les traçages).
+    Écrit `$DATA_PATH/karst.csv` (facultatif), servi par `GET /karst` (`KarstService`). Le plugin
+    le lit une fois et creuse un tunnel droit (rayon 2,5, demi-hauteur 2, moitié basse en eau)
+    de la perte à la résurgence, en pente régulière entre leurs altitudes mais au moins 6 blocs
+    sous les vallées traversées, et remontant à la surface sur les 24 derniers blocs de chaque bout.
   - **Gisements réels** (4.2, `DepositService` côté serveur, bleu de la tuile `geology`) : base
     « Gisements France » du BRGM (WFS `geoservices.brgm.fr/geologie`, couche `GITES_PT`, ~4 200
     points avec substance et classe de taille 0 à 3), dans `$DATA_PATH/deposits.csv` écrit par
