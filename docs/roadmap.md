@@ -65,7 +65,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 3.5, 6.4 Cascades et marches des rivières | `abafc0e` |
 | 17/12/2026 | 4.2 Gisements réels | `20d1773` |
 | 17/12/2026 | 9.1, 9.2, 9.3 Noms des lieux, parcs, `/tplieu` et spawn | `12eb68a` |
-| 17/12/2026 | 3.2, 3.3 Grottes karstiques et rivières souterraines | « Dig the karst » |
+| 17/12/2026 | 3.2, 3.3 Grottes karstiques et rivières souterraines | `bd13633` |
+| 17/12/2026 | 3.1 Entrées de grottes et gouffres | « Open the caves » |
 
 ---
 
@@ -104,8 +105,8 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **3.1 Grottes réelles comme points d'ancrage** | `detail_orographique` `Grotte` (8 319) et `Gouffre` (1 760) ; **BRGM BD Cavités** (inventaire national des cavités souterraines, via Géorisques) pour les seules cavités naturelles | Une entrée de grotte à chaque point, puis un réseau généré (carver procédural seedé sur la position) qui s'enfonce sous le relief. Les gouffres deviennent des puits verticaux | L |
-| 3.2 Grottes dans les calcaires seulement | Géologie (2.1) | Réseaux karstiques denses là où la roche est calcaire (Causses, Vercors, Jura), presque rien dans le granite **Fait** le 17/12/2026 : tunnels et salles de 12 à 140 blocs sous le sol, denses dans les calcaires et la craie, rares dans les roches dures, absents des sédiments tendres ; sans entrée (voir 3.1). | M (après 2.1) |
+| **3.1 Grottes réelles comme points d'ancrage** | `detail_orographique` `Grotte` (8 319) et `Gouffre` (1 760) ; **BRGM BD Cavités** (inventaire national des cavités souterraines, via Géorisques) pour les seules cavités naturelles | Une entrée de grotte à chaque point, puis un réseau généré (carver procédural seedé sur la position) qui s'enfonce sous le relief. Les gouffres deviennent des puits verticaux **Fait** le 17/12/2026 avec les points de la BD TOPO seuls (pas la BD Cavités) : tunnel qui entre dans la colline jusqu'à une salle, ou puits de 20 à 60 blocs pour les gouffres, reliés aux grottes karstiques (3.2) ; caves troglodytiques écartées. | L |
+| 3.2 Grottes dans les calcaires seulement | Géologie (2.1) | Réseaux karstiques denses là où la roche est calcaire (Causses, Vercors, Jura), presque rien dans le granite **Fait** le 17/12/2026 : tunnels et salles de 12 à 140 blocs sous le sol, denses dans les calcaires et la craie, rares dans les roches dures, absents des sédiments tendres ; on y entre par les vraies grottes et gouffres (3.1). | M (après 2.1) |
 | 3.3 Pertes → résurgences | `detail_hydrographique` `Perte` / `Résurgence` | Relier chaque perte à la résurgence la plus plausible (même bassin, plus bas, la plus proche) par une rivière souterraine creusée dans la roche. Exemple réel : le Doubs et la Loue **Fait** le 17/12/2026 : 181 rivières souterraines, chaque perte reliée à la résurgence la plus proche au moins 5 m plus bas (25 km au plus), tunnel droit à moitié en eau, ouvert aux deux bouts. | L |
 | 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes **Fait** le 17/12/2026 : un pixel cyan dans `ground`, un bloc d'eau source qui s'écoule (couche `detail_hydrographique` facultative). | S |
 | 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc **Fait** le 17/12/2026 : pas de traitement à part, la chute vient du relief ; le plugin fait couler l'eau à chaque marche dès la génération (mise à jour de l'eau programmée), les hautes marches deviennent des chutes. | M |

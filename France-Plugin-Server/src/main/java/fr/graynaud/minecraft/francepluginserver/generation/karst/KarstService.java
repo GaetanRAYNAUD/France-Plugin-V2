@@ -9,10 +9,16 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Underground rivers (roadmap 3.3): each loss of a river (BD TOPO « Perte ») linked to the resurgence it most plausibly
+ * Underground rivers (roadmap 3.3) and cave entrances (3.1): each loss of a river (BD TOPO « Perte ») linked to the resurgence it most plausibly
  * feeds, in {@code $DATA_PATH/karst.csv} (written by {@code tools/fetch_karst.py}). Served as is, in JSON, to the
  * plugin, which digs them. Optional file: without it, no underground river.
  */
@@ -35,11 +41,20 @@ public final class KarstService {
     }
 
     private KarstService() {
+        String rivers = rivers();
+        String entrances = entrances();
+        this.json = "{\"rivers\":[" + rivers + "],\"entrances\":[" + entrances + "]}";
+    }
+
+    /**
+     * The rivers of {@code karst.csv}, one JSON array each: {@code [lossX, lossY, lossZ, resurgenceX, resurgenceY,
+     * resurgenceZ]}.
+     */
+    private static String rivers() {
         Path file = DataPaths.getDataPath().resolve("karst.csv");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no underground river (run tools/fetch_karst.py <data folder>)", file);
-            this.json = "{\"rivers\":[]}";
-            return;
+            return "";
         }
 
         List<String> lines;
@@ -49,17 +64,47 @@ public final class KarstService {
             throw new UncheckedIOException(e);
         }
 
-        // loss_x,loss_y,loss_z,resurgence_x,resurgence_y,resurgence_z: numbers only, one array per river
+        // loss_x,loss_y,loss_z,resurgence_x,resurgence_y,resurgence_z: numbers only
         List<String> rivers = lines.subList(Math.min(1, lines.size()), lines.size()).stream()
                                    .filter(line -> !line.isBlank())
                                    .map(line -> "[" + line.trim() + "]")
                                    .toList();
-        this.json = "{\"rivers\":[" + String.join(",", rivers) + "]}";
         LOGGER.info("{} underground rivers read from {}", rivers.size(), file);
+        return String.join(",", rivers);
     }
 
     /**
-     * {@code {"rivers":[[lossX, lossY, lossZ, resurgenceX, resurgenceY, resurgenceZ], ...]}}, Lambert 93 and metres.
+     * Natural cave entrances (roadmap 3.1) of {@code detail_orographique}, one JSON array each: {@code [x, y, kind]},
+     * kind 0 for a cave (« Grotte »), 1 for a pothole (« Gouffre », « Aven »). The cellars and mushroom farms
+     * (« Cave ») are man-made, the natural arches (« Fenêtre ») are no entrance: both left out.
+     */
+    private static String entrances() {
+        Path file = DataPaths.getDataPath().resolve("detail_orographique.gpkg");
+        if (!Files.exists(file)) {
+            LOGGER.warn("No {}: no cave entrance (BD TOPO layer detail_orographique, optional)", file);
+            return "";
+        }
+
+        List<String> entrances = new ArrayList<>();
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
+             Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT t.nature, (r.minx + r.maxx) / 2, (r.miny + r.maxy) / 2 FROM detail_orographique t "
+                                                     + "JOIN rtree_detail_orographique_geometrie r ON r.id = t.fid WHERE t.nature IN ('Grotte', 'Gouffre') "
+                                                     + "AND (t.nature_detaillee IS NULL OR t.nature_detaillee NOT IN ('Cave', 'Fenêtre'))")) {
+            while (rows.next()) {
+                entrances.add("[" + Math.round(rows.getDouble(2)) + "," + Math.round(rows.getDouble(3)) + "," + ("Gouffre".equals(rows.getString(1)) ? 1 : 0) + "]");
+            }
+        } catch (SQLException e) {
+            // A file slimmed before nature_detaillee was kept: rerun tools/slim_geopackages.py
+            throw new IllegalStateException("Cannot read the cave entrances of " + file + ": " + e.getMessage(), e);
+        }
+        LOGGER.info("{} cave entrances read from {}", entrances.size(), file);
+        return String.join(",", entrances);
+    }
+
+    /**
+     * {@code {"rivers":[[lossX, lossY, lossZ, resurgenceX, resurgenceY, resurgenceZ], ...], "entrances":[[x, y, kind], ...]}},
+     * Lambert 93 and metres.
      */
     public String json() {
         return this.json;

@@ -26,7 +26,7 @@ KEEP = {
     'zone_d_estran': ['nature'],  # BeachGeoPackageService
     'detail_hydrographique': ['nature'],  # SourceGeoPackageService (springs), SeaService (sand banks); optional
     'limite_terre_mer': ['niveau', 'type_de_limite'],  # SeaService (coastline)
-    'detail_orographique': ['nature', 'toponyme', 'importance'],  # SeaService (reefs), PlaceService (names); optional
+    'detail_orographique': ['nature', 'nature_detaillee', 'toponyme', 'importance'],  # SeaService (reefs), PlaceService (names), KarstService (cave entrances); optional
     'lieu_dit_non_habite': ['nature', 'toponyme', 'importance'],  # PlaceService (names); optional
     'parc_ou_reserve': ['nature', 'toponyme'],  # PlaceService (parks); optional
     'plan_d_eau': ['nature', 'toponyme'],  # PlaceService (lake names); optional

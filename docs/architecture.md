@@ -415,6 +415,17 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     le lit une fois et creuse un tunnel droit (rayon 2,5, demi-hauteur 2, moitié basse en eau)
     de la perte à la résurgence, en pente régulière entre leurs altitudes mais au moins 6 blocs
     sous les vallées traversées, et remontant à la surface sur les 24 derniers blocs de chaque bout.
+  - **Entrées de grottes** (3.1, `CaveEntrances`) : les grottes (`Grotte`) et gouffres (`Gouffre`,
+    `Aven`) de `detail_orographique`, servis avec les rivières par `GET /karst` (~8 700 ; les
+    `Cave`, caves troglodytiques et champignonnières, sont artificielles et les `Fenêtre`, arches,
+    ne sont pas des entrées : écartées ; il faut `nature_detaillee` dans le fichier allégé). Une
+    grotte est un tunnel de 5 tronçons de 8 blocs (rayon 2,5, un peu aplati) qui entre dans la
+    colline (vers le point le plus haut à 16 blocs) en descendant de 2 à 5 blocs par tronçon,
+    jusqu'à une salle de 6 blocs de rayon, où il croise le plus souvent les grottes karstiques. Un
+    gouffre est un puits de 20 à 60 blocs (rayon 1,5 à 3) fini par une salle. Forme tirée de la
+    graine du monde et de la position, la même pour chaque chunk traversé. Pas d'entrée dans l'eau,
+    sauf un gouffre dans un ruisseau d'un bloc (Padirac), qui l'avale. Mesuré : l'aven Armand,
+    puits de 66 blocs (75 m en vrai).
   - **Gisements réels** (4.2, `DepositService` côté serveur, bleu de la tuile `geology`) : base
     « Gisements France » du BRGM (WFS `geoservices.brgm.fr/geologie`, couche `GITES_PT`, ~4 200
     points avec substance et classe de taille 0 à 3), dans `$DATA_PATH/deposits.csv` écrit par

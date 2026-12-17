@@ -14,7 +14,9 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Caves (roadmap 3.2 and 3.3), dug in the chunk after the rock and the ores.
@@ -27,7 +29,7 @@ import java.util.List;
  *     resurgence (« Résurgence ») becomes a tunnel half full of water, straight from one to the other, opening at both
  *     ends and going down under the valleys in between, at least {@value #RIVER_COVER} blocks under them.</li>
  * </ul>
- * The noises are seeded with the world seed: the tunnels go on from one chunk to the next.
+ * The real cave entrances (3.1) are dug by {@link CaveEntrances}. The noises are seeded with the world seed: the tunnels go on from one chunk to the next.
  */
 public final class KarstGenerator {
 
@@ -92,12 +94,17 @@ public final class KarstGenerator {
     private record River(int lossX, int lossZ, double lossElevation, int resurgenceX, int resurgenceZ, double resurgenceElevation) {
     }
 
-    private record Rivers(double[][] rivers) {
+    private record Response(double[][] rivers, double[][] entrances) {
+    }
+
+    private record Karst(List<River> rivers, Map<Long, List<CaveEntrances.Entrance>> entrances) {
+
+        private static final Karst EMPTY = new Karst(List.of(), Map.of());
     }
 
     private static volatile Noises noises;
 
-    private static volatile List<River> rivers;
+    private static volatile Karst karst;
 
     private static volatile long lastAttempt;
 
@@ -110,7 +117,9 @@ public final class KarstGenerator {
      */
     public static void carve(ChunkGenerator.ChunkData chunkData, long seed, int chunkX, int chunkZ, int[][] floors, int[][] rocks) {
         caves(chunkData, noises(seed), chunkX, chunkZ, floors, rocks);
-        undergroundRivers(chunkData, chunkX, chunkZ, floors);
+        Karst karst = karst();
+        undergroundRivers(chunkData, karst.rivers(), chunkX, chunkZ, floors);
+        CaveEntrances.carve(chunkData, seed, karst.entrances(), chunkX, chunkZ, floors);
     }
 
     private static Noises noises(long seed) {
@@ -221,13 +230,13 @@ public final class KarstGenerator {
                && material.isSolid();
     }
 
-    private static void undergroundRivers(ChunkGenerator.ChunkData chunkData, int chunkX, int chunkZ, int[][] floors) {
+    private static void undergroundRivers(ChunkGenerator.ChunkData chunkData, List<River> rivers, int chunkX, int chunkZ, int[][] floors) {
         int minX = chunkX * 16;
         int minZ = chunkZ * 16;
         int margin = (int) Math.ceil(RIVER_RADIUS);
         int seaLevel = chunkData.getMinHeight() + 64;
 
-        for (River river : rivers()) {
+        for (River river : rivers) {
             if (Math.max(river.lossX(), river.resurgenceX()) + margin < minX || Math.min(river.lossX(), river.resurgenceX()) - margin > minX + 15
                 || Math.max(river.lossZ(), river.resurgenceZ()) + margin < minZ || Math.min(river.lossZ(), river.resurgenceZ()) - margin > minZ + 15) {
                 continue;
@@ -267,40 +276,47 @@ public final class KarstGenerator {
     }
 
     /**
-     * The underground rivers of the tile server, asked once (again a minute later if it fails).
+     * The underground rivers and cave entrances of the tile server, asked once (again a minute later if it fails).
      */
-    private static List<River> rivers() {
-        List<River> current = rivers;
+    private static Karst karst() {
+        Karst current = karst;
         if (current != null) {
             return current;
         }
 
         synchronized (KarstGenerator.class) {
-            if (rivers != null) {
-                return rivers;
+            if (karst != null) {
+                return karst;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return List.of();
+                return Karst.EMPTY;
             }
             lastAttempt = System.currentTimeMillis();
 
             try {
-                Rivers response = HTTP_CLIENT.execute(new HttpGet(KARST_URL), r -> {
+                Response response = HTTP_CLIENT.execute(new HttpGet(KARST_URL), r -> {
                     if (r.getCode() != 200) {
                         throw new IOException("Tile server returned HTTP " + r.getCode() + " for karst");
                     }
-                    return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Rivers.class);
+                    return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
                 });
-                rivers = response == null || response.rivers() == null ? List.of() : java.util.Arrays.stream(response.rivers())
+
+                List<River> rivers = response == null || response.rivers() == null ? List.of() : Arrays.stream(response.rivers())
                         .filter(values -> values.length == 6)
                         .map(values -> new River(Lambert93Utils.lambertToBlockX((int) values[0]), Lambert93Utils.lambertToBlockZ((int) values[1]), values[2],
                                                  Lambert93Utils.lambertToBlockX((int) values[3]), Lambert93Utils.lambertToBlockZ((int) values[4]), values[5]))
                         .toList();
-                LOGGER.info("{} underground rivers", rivers.size());
-                return rivers;
+                List<CaveEntrances.Entrance> entrances = response == null || response.entrances() == null ? List.of() : Arrays.stream(response.entrances())
+                        .filter(values -> values.length == 3)
+                        .map(values -> new CaveEntrances.Entrance(Lambert93Utils.lambertToBlockX((int) values[0]), Lambert93Utils.lambertToBlockZ((int) values[1]),
+                                                                  values[2] == 1))
+                        .toList();
+                karst = new Karst(rivers, CaveEntrances.index(entrances));
+                LOGGER.info("{} underground rivers, {} cave entrances", rivers.size(), entrances.size());
+                return karst;
             } catch (Exception e) {
-                LOGGER.warn("Underground rivers unavailable: {}", e.getMessage());
-                return List.of();
+                LOGGER.warn("Underground rivers and cave entrances unavailable: {}", e.getMessage());
+                return Karst.EMPTY;
             }
         }
     }
