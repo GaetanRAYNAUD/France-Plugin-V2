@@ -50,7 +50,10 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.
-   - pas de plugin shade/exec dans le `pom.xml` : on le lance depuis l'IDE.
+   - depuis l'IDE, ou en jar exécutable : `./mvnw package` puis
+     `java -jar target/france-plugin-server.jar` (`DATA_PATH` défini). Image Docker :
+     `docker build -t france-plugin-server France-Plugin-Server` puis
+     `docker run -p 7070:7070 -v <dossier data>:/data france-plugin-server`.
    - l'enforcer refuse un JDK < 25 ou un Maven < 3.9.
 2. Plugin (`France-Plugin`) — Gradle 9.9.4, paperweight userdev 2, Paper **26.3** :
    - JVM du démon Gradle figée à 25 (`gradle/gradle-daemon-jvm.properties`, plugin foojay

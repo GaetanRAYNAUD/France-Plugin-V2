@@ -9,8 +9,10 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 ## Lancer
 
 - `./mvnw compile` pour vérifier (wrapper figé sur Maven 3.9.16 ; le `mvn` système est refusé
-  par l'enforcer s'il est plus ancien que 3.9). Pas de jar exécutable : lancer
-  `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE.
+  par l'enforcer s'il est plus ancien que 3.9). Lancer
+  `fr.graynaud.minecraft.francepluginserver.Main` depuis l'IDE, ou `./mvnw package` puis
+  `java -jar target/france-plugin-server.jar` (jar exécutable, plugin shade). `Dockerfile` : image
+  construite par Maven, `DATA_PATH=/data` à monter en volume, port 7070.
 - Variable d'environnement `DATA_PATH` obligatoire : dossier des GeoPackage BD TOPO
   (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
   chacun en `.gpkg`), `climate_stations.csv` (`python -I ../tools/fetch_climate.py <DATA_PATH>`) et
