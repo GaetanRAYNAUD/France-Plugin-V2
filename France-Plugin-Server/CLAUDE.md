@@ -23,7 +23,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `deposits.csv` (`python -I ../tools/fetch_deposits.py <DATA_PATH>`), gisements réels, et
   `lieu_dit_non_habite.gpkg`, `parc_ou_reserve.gpkg`, `plan_d_eau.gpkg` (BD TOPO), noms de lieux, et
   `karst.csv` (`python -I ../tools/fetch_karst.py <DATA_PATH>`), rivières souterraines servies par `GET /karst`, et
-  `lake_beds/` (`python -I ../tools/fetch_lake_beds.py <DATA_PATH>`), fond mesuré du Léman.
+  `lake_beds/` (`python -I ../tools/fetch_lake_beds.py <DATA_PATH>`), fond mesuré du Léman, et
+  `coastal_dems/` (`python -I ../tools/fetch_coastal_dems.py <DATA_PATH>`), fonds côtiers du SHOM au 20 m.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat), et en JSON `GET /place?x=&y=` (lieu, parc, lac en
   un point), `GET /search?q=` (lieux nommés, pour `/tplieu`), `GET /karst` et `GET /trees` (arbres remarquables).
@@ -53,6 +54,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `elevation` donne la surface de l'eau, le plugin creuse le lit dessous).
 - `generation/sea/SeaService` — mer : remplie depuis le large jusqu'au trait de côte, profondeur de
   `BathymetryService` (EMODnet, brut dans `cache/bathymetry_raw/`), récifs et bancs.
+- `generation/sea/CoastalDemService` — MNT côtiers du SHOM (`coastal_dems/`), posés sur EMODnet là où ils existent.
 - `generation/geopackage/*GeoPackageService` — une classe par couche BD TOPO. Toute colonne lue
   (`getValue`, filtre `WHERE`) doit figurer dans `KEEP` de `../tools/slim_geopackages.py`, sinon
   elle manque dans les fichiers allégés.

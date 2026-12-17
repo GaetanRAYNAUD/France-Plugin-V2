@@ -71,7 +71,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 6.2 Fond du Léman, 7.2 Hauteur des arbres | `79617c6` |
 | 17/12/2026 | 2.7, 3.7, 6.6, 6.7, 7.7 à 7.11 Monde plus vivant | `14c1907` |
 | 17/12/2026 | 1.8 Couleurs régionales, 7.1 Essences réelles, 9.9 Faune sauvage | `5522152` |
-| 17/12/2026 | 6.3 Neige selon l'exposition, 8.4 Éboulis | « Shade the north faces, gather the scree » |
+| 17/12/2026 | 6.3 Neige selon l'exposition, 8.4 Éboulis | `9da6198` |
+| 17/12/2026 | 5.2 Fonds côtiers du SHOM au 20 m | « Sound the coasts » |
 
 ---
 
@@ -136,7 +137,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
 | **5.1 Mer** | `limite_terre_mer` (BD TOPO, mise de côté) ; **SHOM** MNT bathymétriques de façade (Manche, Atlantique, Méditerranée) ; **EMODnet** Bathymetry (UE) | Remplir la mer jusqu'au niveau 0 NGF avec un fond tiré de la bathymétrie. Biomes `ocean`/`deep_ocean` (Manche, Atlantique), `lukewarm_ocean`/`deep_lukewarm_ocean` (Méditerranée, décidé) **Fait** le 17/12/2026 : bathymétrie EMODnet (UE), mer remplie depuis le large jusqu'à la ligne des plus hautes eaux, profondeur réelle jusqu'à 20 m puis tassée jusqu'à 60 blocs (le monde n'a que 64 blocs sous la mer). | L |
-| 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte **En attente** (17/12/2026) : le SHOM ne sert Litto3D qu'en images colorées (WMS) ou en dalles de 1 km² à télécharger, des centaines de Go pour les côtes entières, au-delà des 10 Go acceptés. Possible à la place : les MNT topo-bathymétriques côtiers du SHOM à 20 m (HOMONIM, TANDEM, PAPI : Pertuis charentais, Arcachon, Gironde, Morbihan, golfe normand-breton, Pas-de-Calais, Saint-Jean-de-Luz), environ 100 Mo par zone, en téléchargement direct. | M |
+| 5.2 Littoral précis | **Litto3D** (IGN-SHOM : topo-bathymétrie continue terre-mer au mètre, sur une partie des côtes) | Jonction propre plage / avant-côte. Litto3D écarté (17/12/2026) : le SHOM ne le sert qu'en images colorées (WMS) ou en dalles de 1 km² à télécharger, des centaines de Go pour les côtes entières, au-delà des 10 Go acceptés. **Décidé** : les MNT topo-bathymétriques côtiers du SHOM à 20 m à la place. **Fait** le 17/12/2026 : 11 zones (Pas-de-Calais, Boulogne, golfe normand-breton, Saint-Malo, Morbihan, Pertuis charentais, Île de Ré, Gironde aval et amont, Arcachon, Saint-Jean-de-Luz), `tools/fetch_coastal_dems.py` (59 Mo une fois convertis), `CoastalDemService` ; ailleurs EMODnet. Les bancs du RGE ALTI que le SHOM trouve sous l'eau deviennent mer (passes d'Arcachon). | M |
 | 5.3 Îles | `detail_orographique` `Ile` (1 639) ; vérifier l'emprise (`FULL_BOUNDING_BOX`) | Îles bretonnes, îles d'Hyères, Corse (emprise et données à vérifier) **Fait** le 17/12/2026 : les îles viennent du RGE ALTI avec la mer, Corse comprise ; emprise du serveur corrigée (arguments dans le désordre). | S |
 | 5.4 Récifs et bancs | `Récif` (1 327), `Banc` (412) | Rochers affleurants, bancs de sable **Fait** le 17/12/2026 : rochers à fleur d'eau (rayon 2), hauts-fonds de sable d'un bloc (rayon 6). | S |
 | 5.5 Marée | `zone_d_estran` (déjà en plage) | Le jeu n'a pas de marées : garder l'estran en sable, ou le mettre en eau peu profonde ? **Décidé** : l'estran reste en sable. | S |

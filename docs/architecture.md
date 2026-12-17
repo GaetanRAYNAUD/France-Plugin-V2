@@ -375,6 +375,22 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     réelle jusqu'à 20 m, puis tassée de plus en plus jusqu'à 60 blocs (100 m → 37 blocs,
     200 m → 48). Python refuse le certificat d'EMODnet (magasin de certificats périmé), Java et
     curl l'acceptent.
+  - **Côtes au 20 m** (roadmap 5.2, `sea/CoastalDemService`, facultatif) : les MNT
+    topo-bathymétriques côtiers du SHOM (projets HOMONIM, TANDEM, PAPI ; Licence Ouverte), continus
+    terre-mer, remplacent EMODnet là où ils existent : Pas-de-Calais (et Boulogne à 10 m), golfe
+    normand-breton (et Saint-Malo à 5 m), Morbihan, Pertuis charentais (et Île de Ré à 5 m),
+    estuaire de la Gironde, bassin d'Arcachon, baie de Saint-Jean-de-Luz. Version « NM » (hauteurs
+    au-dessus du niveau moyen, comme le RGE ALTI), pas « PBMA » (zéro des cartes). Écrits par
+    `python -I tools/fetch_coastal_dems.py data` dans `data/coastal_dems/` (un PNG 16 bits par zone
+    sur la grille WGS84 de la source, décimètres + 20 000, 0 sans donnée, et un JSON d'emprise) ;
+    environ 1 Go d'archives 7z téléchargées puis effacées, 7-Zip requis, 59 Mo gardés. Les 11 grilles
+    (119 millions de mailles) sont chargées à la première tuile de mer : environ 360 Mo de mémoire. Sur les 10 dernières
+    mailles avant le bord de ses données, une grille se fond dans EMODnet (ou dans la grille plus
+    grossière qu'elle recouvre). Là où une grille (hors fondu) trouve au moins 1 m d'eau sous un banc
+    du RGE ALTI d'au plus 5 m, le banc a bougé depuis le levé du RGE ALTI (passes d'Arcachon : banc
+    à +2,4 m dans le RGE ALTI, chenal à -9,3 m au SHOM et sur l'orthophoto) : le pixel peut être
+    mer. Litto3D (1 m) n'est pas utilisé : le SHOM ne le sert qu'en images
+    colorées (WMS) ou en dalles de 1 km², des centaines de Go pour toutes les côtes.
   - **Rendu** : surface à 0 m dans `elevation` (la terre qui touche la mer est relevée à 0 m au
     moins) ; `ground` (0, 2, profondeur + 1), peinte après l'eau douce (un estuaire dessiné en mer
     devient mer, les ruisseaux sont effacés en mer) et avant l'estran (qui reste en sable, décidé).

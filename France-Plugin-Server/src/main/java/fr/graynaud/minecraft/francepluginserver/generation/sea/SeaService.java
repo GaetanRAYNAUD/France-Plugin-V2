@@ -66,6 +66,18 @@ public final class SeaService {
     static final double LOW = 0.5;
 
     /**
+     * Elevation (m) of the SHOM coastal model from which a pixel is surely under water (roadmap 5.2): a metre below mean
+     * sea level, beyond the small offset between its reference and the RGE ALTI's.
+     */
+    static final double SURVEYED_SEA = -1;
+
+    /**
+     * Highest RGE ALTI elevation (m) that the coastal model may put under water: the top of a tidal sand bank, never a
+     * dune.
+     */
+    static final double MOVED_BANK = 5;
+
+    /**
      * Depth (m) kept as it is.
      */
     static final double REAL_DEPTH = 20;
@@ -179,9 +191,11 @@ public final class SeaService {
         }
 
         float[] bathymetry = BathymetryService.getInstance().elevations(boundingBox);
+        boolean[] measured = CoastalDemService.getInstance().overlay(boundingBox, bathymetry);
         boolean[] coastline = coastline(area, width, height);
 
         boolean[] low = new boolean[width * height];
+        boolean[] moved = new boolean[width * height];
         boolean[] sea = new boolean[width * height];
         int[] queue = new int[width * height];
         int head = 0;
@@ -192,7 +206,9 @@ public final class SeaService {
                 int i = y * width + x;
                 float rge = elevation[y][x];
                 boolean noData = !(rge > IgnElevationService.NO_DATA);
-                low[i] = !coastline[i] && (noData || rge <= LOW);
+                // A bank of the RGE ALTI that the SHOM coastal model finds under water has moved since (Arcachon passes)
+                moved[i] = measured != null && measured[i] && bathymetry[i] <= SURVEYED_SEA && rge <= MOVED_BANK;
+                low[i] = !coastline[i] && (noData || rge <= LOW || moved[i]);
                 if (low[i] && (noData || bathymetry[i] <= OPEN_SEA)) {
                     sea[i] = true;
                     queue[tail++] = i;
@@ -218,7 +234,7 @@ public final class SeaService {
             int x = i % width;
             int y = i / width;
             float rge = elevation[y][x];
-            if (coastline[i] && (!(rge > IgnElevationService.NO_DATA) || rge <= LOW)) {
+            if (coastline[i] && (!(rge > IgnElevationService.NO_DATA) || rge <= LOW || moved[i])) {
                 for (int n : new int[]{x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1}) {
                     if (n >= 0 && sea[n]) {
                         line[i] = true;
