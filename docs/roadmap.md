@@ -52,7 +52,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 16/12/2026 | 2.1 à 2.6 Géologie : roche BRGM, sols INRAE, roche à nu sur les pentes, dunes | « Add the geology layer » |
 | 16/12/2026 | 6.1 Glaciers, 6.3 en partie (neige des pics), 7.4 en partie (pierre au-dessus de la limite des arbres), mer à 0 m | `0e269b3` |
 | 17/12/2026 | 10.1 Versions des caches | `f318723` |
-| 17/12/2026 | 4.1 et 4.3 Minerais | « Add ores » |
+| 17/12/2026 | 4.1 et 4.3 Minerais | `2fa399a` |
+| 17/12/2026 | 8.3 Demi-dalles | « Lay slabs » |
 
 ---
 
@@ -146,7 +147,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 |---|---|---|---|
 | 8.1 Écrêtage du Mont Blanc | — | **Clos** : écrêtage accepté (marginal) | — |
 | 8.2 LiDAR HD pour le relief | **IGN LiDAR HD** (MNT à 50 cm) | Plus fin que le RGE ALTI au mètre (falaises, berges, gorges). Gros volumes : à évaluer **Écarté** : inutile, les blocs font 1 m comme le RGE ALTI. | L |
-| 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces **Décidé** : oui, seulement quand la demi-dalle du bloc existe. | M |
+| 8.3 Précision décimétrique perdue | — | L'altitude est arrondie au mètre avant l'encodage en décimètres : on pourrait garder la demi-dalle (`slab`) pour adoucir les pentes douces **Décidé** : oui, seulement quand la demi-dalle du bloc existe. **Fait** le 17/12/2026 : dalles de pierre, grès, granite, diorite, andésite, tuf, pierre taillée et neige à 4 couches ; l'herbe et la terre n'ont pas de dalle. | M |
 | 8.4 Talus naturels | `ligne_orographique` `Talus` (528 852) | Mélange de naturels et d'artificiels (routes) : à n'utiliser qu'avec prudence **Décidé** : seulement si le caractère naturel du talus est sûr. | S |
 
 ## 9. Monde et jeu

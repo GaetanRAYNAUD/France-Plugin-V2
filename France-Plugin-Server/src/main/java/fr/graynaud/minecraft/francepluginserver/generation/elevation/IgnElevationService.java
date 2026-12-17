@@ -184,7 +184,8 @@ public class IgnElevationService {
                         smoothed[y][x] = mean * k + data[y][x] * (1 - k);
                     }
 
-                    smoothed[y][x] = Math.round(smoothed[y][x]);
+                    // Kept to the decimetre: the plugin lays a slab where the ground is half a block higher (roadmap 8.3)
+                    smoothed[y][x] = Math.round(smoothed[y][x] * 10) / 10.0;
                 }
             });
 
@@ -197,7 +198,7 @@ public class IgnElevationService {
                 for (int x = FILTER_SIZE; x < width - FILTER_SIZE; x++) {
                     double i = smoothed[y][x];
 
-                    i = (int) (i * 10);
+                    i = Math.round(i * 10);
 
                     if (i >= 0) {
                         image.setRGB(x - FILTER_SIZE, y - FILTER_SIZE, (int) i);
@@ -261,7 +262,7 @@ public class IgnElevationService {
                     for (int a = Math.max(min, y - RIVER_WINDOW); a <= Math.min(maxY - 1, y + RIVER_WINDOW); a++) {
                         m = Math.min(m, rowMin[a][x]);
                     }
-                    surfaces[y][x] = m;
+                    surfaces[y][x] = Math.round(m); // Water surfaces stay on whole metres
                 }
             }
         }

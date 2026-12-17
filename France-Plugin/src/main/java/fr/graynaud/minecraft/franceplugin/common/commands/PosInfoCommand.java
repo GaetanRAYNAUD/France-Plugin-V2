@@ -3,6 +3,7 @@ package fr.graynaud.minecraft.franceplugin.common.commands;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
@@ -23,8 +24,6 @@ import java.awt.Color;
 import java.util.Locale;
 
 public class PosInfoCommand {
-
-    private static final int NEGATIVE_MARGIN = 64;
 
     public static void register(Commands dispatcher) {
         dispatcher.register(Commands.literal("posinfo")
@@ -50,7 +49,7 @@ public class PosInfoCommand {
     private static int sendInfo(CommandContext<CommandSourceStack> context, int x, int y, int z, int minHeight) {
         BlockPos blockPos = new BlockPos(x, 0, z);
         float elevation = ElevationService.getInstance().getData(blockPos);
-        int generatedY = (int) (elevation + minHeight + NEGATIVE_MARGIN);
+        int generatedY = FranceChunkGenerator.surfaceY(blockPos, minHeight);
         Color ground = GroundService.getInstance().getData(blockPos);
 
         int lambertX = Lambert93Utils.blockToLambertX(x);
@@ -67,7 +66,7 @@ public class PosInfoCommand {
                                      .appendNewline()
                                      .append(copyableLine("GPS", gpsText, "Copier la latitude, longitude"))
                                      .appendNewline()
-                                     .append(line("Élévation", String.format("%.1f m (Y=%d)", elevation, generatedY)))
+                                     .append(line("Élévation", String.format("%.1f m (Y=%d%s)", elevation, generatedY, FranceChunkGenerator.isHalf(blockPos) ? ", demi-bloc au-dessus" : "")))
                                      .appendNewline()
                                      .append(line("Terrain", describeGround(ground) + " " + formatRgb(ground)))
                                      .appendNewline()

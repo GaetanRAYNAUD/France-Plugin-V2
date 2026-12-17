@@ -136,7 +136,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 
 | Couche      | Encodage du pixel (RGB 24 bits sauf mention)                                                                                                                                                          | Décodage plugin                                                                                                     |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| `elevation` | Entier = altitude en **décimètres** (`round(alt) * 10`). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante).                                          | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives.                                                       |
+| `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** en mètres entiers (niveau plat pour une eau dormante). | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`).                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `waterDepth`.                                                    |
 | `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills. Ne jamais réutiliser ni renuméroter un identifiant. | `BiomeService.BIOMES` (indice = identifiant), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4. |
 | `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), B = 0. | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface). |
@@ -348,6 +348,13 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     métaux ×0,5 dans les argiles, sables et grès tendres. Filons en amas coupés au bord du chunk,
     tirage fixé par la graine du monde et la position du chunk. Mesuré en jeu (blocs par chunk) :
     Limousin or 7 et diamants 3,8, Bresse or 1,9 et diamants 0,4, Alpes émeraudes 1,5.
+  - **Demi-dalles** (8.3, `FranceChunkGenerator.halfBlock`) : le serveur garde l'altitude de la
+    terre au décimètre (l'eau reste au mètre). Le plugin l'arrondit au demi-bloc ; quand il reste
+    un demi-bloc, il pose la dalle du bloc de surface s'il en a une : pierre, pierre taillée,
+    grès, granite, diorite, andésite, tuf, et une neige à 4 couches sur la neige. L'herbe, la
+    terre, le sable, la calcite, le basalte et la terre cuite n'ont pas de dalle : ils restent
+    au bloc entier. `/posinfo` signale le demi-bloc. Mesuré : 515 dalles de pierre sur 4 chunks
+    au Pic du Midi de Bigorre.
   - **Roche à nu** (2.3) : sur `stony_peaks` et `windswept_hills`, et dès qu'une colonne voisine
     est 3 blocs plus haute ou plus basse (pente de plus de ~70°) : falaises d'Étretat en craie,
     gorges, puys en basalte.
@@ -463,8 +470,6 @@ Pour vérifier un changement sans lancer le jeu :
 
 ## Points faibles connus (revu le 16 décembre 2026)
 
-- Altitude encodée en décimètres mais arrondie au mètre avant (`Math.round` puis `*10`) : la
-  précision décimétrique est perdue (roadmap 8.3 : demi-dalles).
 - Les services d'accès aux données (GeoPackage, cache Guava du plugin) n'ont pas été audités pour
   l'accès concurrent ; seuls les singletons sont sûrs (holder).
 - Aucune gestion des DOM-TOM (projection et emprise propres à la métropole), malgré la couleur

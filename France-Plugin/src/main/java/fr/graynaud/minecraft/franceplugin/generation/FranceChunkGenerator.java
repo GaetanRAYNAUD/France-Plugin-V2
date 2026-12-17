@@ -9,6 +9,8 @@ import net.minecraft.world.level.ChunkPos;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Snow;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.BiomeProvider;
@@ -17,6 +19,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.awt.Color;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class FranceChunkGenerator extends ChunkGenerator {
@@ -52,6 +55,19 @@ public class FranceChunkGenerator extends ChunkGenerator {
 
     private static final float NEGATIVE_MARGIN = 64f;
 
+    /**
+     * Slab laid on a surface block where the ground is half a block higher (roadmap 8.3), for the blocks that have one.
+     * Grass, dirt, sand and most rocks of the map have none: they stay on whole blocks.
+     */
+    private static final Map<Material, BlockData> HALF_BLOCKS = Map.of(Material.STONE, Material.STONE_SLAB.createBlockData(),
+                                                                       Material.COBBLESTONE, Material.COBBLESTONE_SLAB.createBlockData(),
+                                                                       Material.SANDSTONE, Material.SANDSTONE_SLAB.createBlockData(),
+                                                                       Material.GRANITE, Material.GRANITE_SLAB.createBlockData(),
+                                                                       Material.DIORITE, Material.DIORITE_SLAB.createBlockData(),
+                                                                       Material.ANDESITE, Material.ANDESITE_SLAB.createBlockData(),
+                                                                       Material.TUFF, Material.TUFF_SLAB.createBlockData(),
+                                                                       Material.SNOW_BLOCK, Material.SNOW.createBlockData(data -> ((Snow) data).setLayers(4)));
+
     @Override
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
@@ -80,6 +96,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
             for (int z = 0; z < 16; z++) {
                 BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
                 int top = surfaceY(blockPos, chunkData);
+                boolean half = isHalf(blockPos);
                 Color ground = GROUND_SERVICE.getData(blockPos);
                 Biome biome = BIOME_SERVICE.getData(blockPos);
                 int geology = GEOLOGY_SERVICE.getData(blockPos);
@@ -93,6 +110,9 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     fillRock(chunkData, x, z, top - GLACIER_ICE, seaLevel, rock);
                     chunkData.setRegion(x, top - GLACIER_ICE, z, x + 1, top, z + 1, Material.PACKED_ICE);
                     chunkData.setBlock(x, top, z, Material.SNOW_BLOCK);
+                    if (half) {
+                        halfBlock(chunkData, x, top, z);
+                    }
                     continue;
                 }
 
@@ -135,6 +155,10 @@ public class FranceChunkGenerator extends ChunkGenerator {
                 } else {
                     chunkData.setBlock(x, top, z, rock);
                 }
+
+                if (half) {
+                    halfBlock(chunkData, x, top, z);
+                }
             }
         }
 
@@ -142,10 +166,41 @@ public class FranceChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Y of the surface block of a column: the ground, or the water surface.
+     * Y of the surface block of a column: the ground, or the water surface. The elevation (decimetres) is rounded to the
+     * half block: from x.25 to x.75 the column gets a slab on top ({@link #isHalf}), from x.75 one more whole block.
      */
     private static int surfaceY(BlockPos blockPos, ChunkGenerator.ChunkData chunkData) {
-        return (int) (ELEVATION_SERVICE.getData(blockPos) + chunkData.getMinHeight() + NEGATIVE_MARGIN);
+        return surfaceY(blockPos, chunkData.getMinHeight());
+    }
+
+    /**
+     * Same as {@link #surfaceY(BlockPos, ChunkGenerator.ChunkData)}, for a world whose lowest Y is {@code minHeight}.
+     */
+    public static int surfaceY(BlockPos blockPos, int minHeight) {
+        return (int) Math.floor(halfRounded(blockPos)) + minHeight + (int) NEGATIVE_MARGIN;
+    }
+
+    /**
+     * Whether the ground of the column is half a block above its surface block (roadmap 8.3). Never for water: the
+     * server keeps water surfaces on whole metres.
+     */
+    public static boolean isHalf(BlockPos blockPos) {
+        double height = halfRounded(blockPos);
+        return height != Math.floor(height);
+    }
+
+    private static double halfRounded(BlockPos blockPos) {
+        return Math.round(ELEVATION_SERVICE.getData(blockPos) * 2) / 2.0;
+    }
+
+    /**
+     * Lays the slab of the surface block on top of it, when that block has one ({@link #HALF_BLOCKS}).
+     */
+    private static void halfBlock(ChunkGenerator.ChunkData chunkData, int x, int top, int z) {
+        BlockData slab = HALF_BLOCKS.get(chunkData.getType(x, top, z));
+        if (slab != null) {
+            chunkData.setBlock(x, top + 1, z, slab);
+        }
     }
 
     /**
