@@ -9,6 +9,7 @@ import fr.graynaud.minecraft.franceplugin.common.commands.TpGpsCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLieuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
+import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import io.papermc.paper.datapack.Datapack;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -41,7 +42,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
 
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
-        return new FranceChunkGenerator();
+        return new FranceChunkGenerator(getConfig().getBoolean("wildlife", true));
     }
 
     @Override
@@ -86,6 +87,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             // would otherwise keep an incompatible pack format and dimension type.
             boolean datapackChanged = syncResource("datapack/pack.mcmeta", metaPath);
             datapackChanged |= syncResource("datapack/overworld.json", dimensionPath);
+            datapackChanged |= BiomeVariants.write(datapackPath, getConfig().getBoolean("wildlife", true));
 
             boolean generatorDeclared = declareGenerator(serverProperties.levelName);
 

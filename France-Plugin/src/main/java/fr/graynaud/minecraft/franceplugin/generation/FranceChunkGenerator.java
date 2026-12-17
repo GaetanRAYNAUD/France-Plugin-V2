@@ -77,10 +77,28 @@ public class FranceChunkGenerator extends ChunkGenerator {
                                                                        Material.TUFF, Material.TUFF_SLAB.createBlockData(),
                                                                        Material.SNOW_BLOCK, Material.SNOW.createBlockData(data -> ((Snow) data).setLayers(4)));
 
+    /**
+     * Wild animals (roadmap 9.9): spawned with the chunks, and bee nests on some trees.
+     */
+    private final boolean wildlife;
+
+    public FranceChunkGenerator(boolean wildlife) {
+        this.wildlife = wildlife;
+    }
+
     @Override
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
-        return List.of(new FranceBlockPopulator());
+        return List.of(new FranceBlockPopulator(this.wildlife));
+    }
+
+    /**
+     * The animals of the biomes ({@link BiomeVariants}) are spawned with the chunk, as in vanilla: they are not spawned
+     * again afterwards, apart from a few.
+     */
+    @Override
+    public boolean shouldGenerateMobs() {
+        return this.wildlife;
     }
 
     @Override

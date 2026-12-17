@@ -20,21 +20,24 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/FranceChunkGenerator` — pose par colonne la roche de la carte géologique, les couches du sol, la
   surface (selon sol, biome et pente) et l'eau.
 - `generation/terrain/GeologyService` — roche et sol par bloc (couche `geology`).
-- `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4).
+- `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4),
+  remplacés par leur variante régionale de `generation/BiomeVariants` (couleurs de l'herbe et des feuilles par climat,
+  faune sauvage) : variantes écrites au démarrage dans le datapack (`france:<biome>[_rainy|_dry|_mountain]`), copiées des
+  biomes vanilla du jar du serveur.
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
   nombre de filons selon la roche), posés par `generateNoise`.
 - `generation/KarstGenerator` — grottes dans les calcaires, concrétions, et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
   `generation/CaveEntrances` — entrées des vraies grottes et gouffres ;
   `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).
-- `generation/FranceBlockPopulator` — arbres (essence selon la nature de forêt, taille selon la hauteur LiDAR de
-  `terrain/VegetationService`), sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,
+- `generation/FranceBlockPopulator` — arbres (essence de la BD Forêt V2, sinon selon la nature de forêt, taille selon la hauteur LiDAR de
+  `terrain/VegetationService`), nids d'abeilles, sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,
   lacs gelés, dunes, buissons,
   canne à sucre selon la couleur de sol, herbes, fleurs et fougères selon le biome.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.
 - `common/Lambert93Utils` — conversion bloc ⇄ Lambert 93.
 - `common/places/PlaceNotifier` — noms de lieux et entrées de parcs à l'écran ; `config.yml` active
-  ou coupe chaque fonction de la section 9 (noms, parcs, `/tplieu`, spawn).
+  ou coupe chaque fonction de la section 9 (noms, parcs, `/tplieu`, spawn, faune sauvage `wildlife`).
 - `FrancePlugin.onEnable` — modifie `server.properties`, `config/paper-global.yml`, installe le datapack
   (monde de -2000 à 2000) et arrête le serveur au premier lancement (à relancer une fois).
 - Les constantes de couleur de `GroundService` doivent rester identiques aux

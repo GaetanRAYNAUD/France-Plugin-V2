@@ -69,7 +69,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 3.1 Entrées de grottes et gouffres | `e711379` |
 | 17/12/2026 | 7.3 Arbres remarquables, 7.6 Fleurs et fougères | `df1a907` |
 | 17/12/2026 | 6.2 Fond du Léman, 7.2 Hauteur des arbres | `79617c6` |
-| 17/12/2026 | 2.7, 3.7, 6.6, 6.7, 7.7 à 7.11 Monde plus vivant | « Bring the woods, banks and caves to life » |
+| 17/12/2026 | 2.7, 3.7, 6.6, 6.7, 7.7 à 7.11 Monde plus vivant | `14c1907` |
+| 17/12/2026 | 1.8 Couleurs régionales, 7.1 Essences réelles, 9.9 Faune sauvage | « Tint the regions, plant the real species, let the wild animals in » |
 
 ---
 
@@ -86,7 +87,7 @@ Le gain visuel le plus fort pour un effort moyen.
 | 1.5 Occupation du sol hors BD TOPO | **Corine Land Cover** (Copernicus, UE) ou **OCS GE** (IGN) | La BD TOPO ne décrit ni prairies ni landes herbacées ni pelouses alpines. Corine distingue prairies, pelouses naturelles, landes, végétation clairsemée, roches nues, glaciers, dunes, marais. Les cultures restent de l'herbe (artificielles) **Fait** le 16/12/2026 : CORINE 2018 via le WMS vectoriel de la Géoplateforme (glaciers, marais, tourbières, dunes, roches nues, éboulis, pelouses, landes). | M |
 | 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde Biome `swamp` **fait** le 16/12/2026 ; nénuphars et chênes des marais **faits** le 16/12/2026. | S |
 | 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) **Décidé** : retirer la couleur mangrove. **Fait** le 16/12/2026. | S |
-| 1.8 Couleurs de l'herbe et des feuilles | Climat (1.4), datapack | Biomes du datapack teintés par région (`grass_color`, `foliage_color`) : vert franc en Bretagne, jaunâtre en Provence, foncé en montagne **Décidé** le 17/12/2026 : oui. | M |
+| 1.8 Couleurs de l'herbe et des feuilles | Climat (1.4), datapack | Biomes du datapack teintés par région (`grass_color`, `foliage_color`) : vert franc en Bretagne, jaunâtre en Provence, foncé en montagne **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : 4 variantes de chaque biome terrestre écrites par le plugin dans son datapack (tempéré, pluvieux dès 1 000 mm, sec l'été, montagne dès 1 000 m). | M |
 
 Section terminée. Méditerranée décidée : `plains` à terre, océans tièdes en mer (5.1).
 
@@ -155,7 +156,7 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. | M |
+| **7.1 Essences réelles** | **IGN BD Forêt V2** (essence dominante par peuplement : chênes, hêtre, châtaignier, pin maritime, pin sylvestre, sapin, épicéa, mélèze, douglas…) | Essence → arbre : hêtre/chêne → chêne et chêne noir, châtaignier → chêne noir, bouleau → bouleau, pin maritime → arbres « parapluie » (acacia ?), sapin/épicéa → sapin, mélèze → sapin à feuillage clair ? Aujourd'hui on ne distingue que feuillus / conifères / mixte **Décidé** : pin maritime → acacia, mélèze → sapin à feuillage clair. **Fait** le 17/12/2026 : BD Forêt V2 lue sur le WMS vectoriel (pas de téléchargement), 8 essences dans la tuile `biome` ; hêtre → chêne et chêne noir, châtaignier → chêne noir, pins maritime et d'Alep → acacia, mélèze → épicéa aux feuilles de bouleau. | M |
 | 7.2 Hauteur réelle des arbres | **IGN LiDAR HD** (modèle numérique de hauteur de canopée, en cours de diffusion sur toute la France) | La hauteur des arbres posés suit la canopée mesurée : vieilles futaies hautes, taillis bas **Fait** le 17/12/2026 : MNH du LiDAR HD lu sur le WMS-R de la Géoplateforme (pas de téléchargement en masse), clairières sans arbre, taillis en petits arbres, futaies hautes en grands chênes et épicéas. | L |
 | 7.3 Arbres remarquables | `lieu_dit_non_habite` `Arbre` (1 223) | Un arbre géant à l'emplacement exact **Fait** le 17/12/2026 : arbre géant à chaque point (`/trees` du serveur), essence lue dans le nom : cône d'épicéa pour les conifères (sapin, cèdre, séquoia, if…), couronne de chêne noir pour les châtaigniers, de chêne sinon ; tronc de 18 à 36 blocs. Les arbres sont aussi nommés dans la barre d'action. | S |
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle. **Fait** le 17/12/2026 : pins rabougris pour la moitié des conifères du biome `grove` (étage subalpin). | S |
@@ -190,7 +191,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire **Décidé** : oui. | S à M |
 | 9.7 Prégénération | **Chunky** (installé) | Prégénérer des régions entières avant d'ouvrir à des joueurs | S |
 | 9.8 Saisons / météo réelle | Météo-France (API publique) | Pluie et neige selon la météo du jour à l'endroit du joueur ? Gadget **Tout à la fin** (comme 9.4) : non pour l'instant, idée gardée. | M |
-| 9.9 Faune sauvage | **INPN** / **OFB** (répartition des espèces) | Animaux selon le milieu : renards et lapins en forêt et lande, chèvres en haute montagne (bouquetins, chamois), loups là où l'OFB les recense (Alpes, Jura, Vosges), grenouilles dans les marais, saumons dans les rivières, dauphins en Méditerranée, abeilles et nids près des prairies fleuries. Sauvages seulement, pas d'élevage (philosophie) **Décidé** le 17/12/2026 : oui. | M |
+| 9.9 Faune sauvage | **INPN** / **OFB** (répartition des espèces) | Animaux selon le milieu : renards et lapins en forêt et lande, chèvres en haute montagne (bouquetins, chamois), loups là où l'OFB les recense (Alpes, Jura, Vosges), grenouilles dans les marais, saumons dans les rivières, dauphins en Méditerranée, abeilles et nids près des prairies fleuries. Sauvages seulement, pas d'élevage (philosophie) **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : animaux des biomes du datapack (plus d'animaux de ferme), loups dans les bois au-dessus de 1 000 m plutôt que d'après les données OFB, nids d'abeilles ; désactivable (`wildlife`). | M |
 
 ## 10. Technique et outillage
 

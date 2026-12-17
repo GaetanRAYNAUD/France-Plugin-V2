@@ -16,3 +16,8 @@ spawn:
   enabled: true
   latitude: 45.77236
   longitude: 2.96439
+
+# 9.9 Wild animals: foxes, rabbits, wolves in the mountain woods, goats on the high slopes, frogs, salmon, bees,
+#     spawned with the chunks; no farm animals (sheep, cows, pigs, chickens, horses). Off: the vanilla animals.
+#     Changing it rewrites the datapack and stops the server once.
+wildlife: true

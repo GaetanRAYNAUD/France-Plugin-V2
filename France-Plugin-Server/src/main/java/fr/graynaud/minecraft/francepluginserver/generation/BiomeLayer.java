@@ -14,8 +14,9 @@ import java.nio.file.Path;
  * Biome of each pixel, from the ground tile (BD TOPO), the elevation tile, the nature of the water surfaces, CORINE Land
  * Cover and the annual mean temperature (roadmap 1.1 to 1.6).
  * <p>
- * Pixel = RGB integer holding a {@link Biome} id. Must match the plugin's {@code BiomeService}: see the encoding contract in
- * docs/architecture.md.
+ * Pixel = RGB integer holding a {@link Biome} id in bits 0 to 4 of the blue channel, the tree species in its bits 5 to 7,
+ * the canopy height in green and the precipitation in red. Must match the plugin's {@code BiomeService} and
+ * {@code VegetationService}: see the encoding contract in docs/architecture.md.
  * <p>
  * Mountain stages follow the temperature, not the altitude: a pixel is as cold as its altitude and its massif, so the
  * tree line and the snow line sit higher in the warm southern Alps and the Pyrenees than in the Jura or the northern Alps.
@@ -23,7 +24,8 @@ import java.nio.file.Path;
 public final class BiomeLayer {
 
     /**
-     * Biome ids written in the tile. Never reuse an id: the plugin maps them to Minecraft biomes.
+     * Biome ids written in the tile. Never reuse an id: the plugin maps them to Minecraft biomes. At most 31: the bits
+     * above hold the tree species.
      */
     public enum Biome {
         PLAINS(0), RIVER(1), SWAMP(2), BEACH(3), STONY_SHORE(4), FOREST(5), TAIGA(6), MEADOW(7), GROVE(8), STONY_PEAKS(9),
@@ -120,9 +122,11 @@ public final class BiomeLayer {
      * @param precipitation annual precipitation of each pixel in mm ({@code ClimateService}): written in the red channel,
      *                      bits 0 to 6 in steps of 20 mm (1 to 127), bit 7 set where the summers are dry
      *                      ({@link #isSummerDry})
+     * @param essences      dominant tree species of each pixel ({@code ForestService}, 0 to 7): written in bits 5 to 7 of
+     *                      the blue channel, above the biome id
      */
     public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature, boolean mediterranean,
-                             float[][] canopy, float[][] precipitation, Path target) throws IOException {
+                             float[][] canopy, float[][] precipitation, byte[][] essences, Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
         int width = ground.getWidth();
@@ -139,7 +143,7 @@ public final class BiomeLayer {
                 int green = Float.isNaN(trees) ? 0 : Math.min(254, Math.round(trees)) + 1;
                 float rain = precipitation[y][x];
                 int red = Math.clamp(Math.round(rain / 20), 1, 127) | (isSummerDry(temperature[y][x], celsius, rain) ? 0x80 : 0);
-                image.setRGB(x, y, red << 16 | green << 8 | biome(rgb, corine[y][x], celsius, mediterranean).id());
+                image.setRGB(x, y, red << 16 | green << 8 | essences[y][x] << 5 | biome(rgb, corine[y][x], celsius, mediterranean).id());
             }
         }
 

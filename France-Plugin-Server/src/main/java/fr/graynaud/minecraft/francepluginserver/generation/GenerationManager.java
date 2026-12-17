@@ -4,6 +4,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateServic
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CanopyService;
+import fr.graynaud.minecraft.francepluginserver.generation.landcover.ForestService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CorineLandCoverService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
@@ -73,7 +74,8 @@ public class GenerationManager {
             BiomeLayer.paint(ground, elevation, CorineLandCoverService.getInstance().codes(boundingBox),
                              ClimateService.getInstance().seaLevelTemperature(boundingBox), mediterranean,
                              CanopyService.getInstance().heights(boundingBox),
-                             ClimateService.getInstance().precipitation(boundingBox), tempFile);
+                             ClimateService.getInstance().precipitation(boundingBox),
+                             ForestService.getInstance().essences(boundingBox), tempFile);
         });
     }
 

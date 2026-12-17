@@ -156,7 +156,7 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante), en mètres entiers pour les lacs et rivières ; un ruisseau prend l'altitude de son voisin le plus bas, au décimètre. | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`). Mer : idem avec **G=2** (`SEA_GREEN`), surface à 0 m.                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `isSea` / `waterDepth`.                                                    |
-| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, 17 frozen_river (eau gelée, 6.7), dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). **Rouge** (version 4) : bits 0 à 6, précipitations annuelles par pas de 20 mm (1 à 127) ; bit 7, été sec (climat méditerranéen). | `BiomeService.BIOMES` (indice = identifiant, bleu), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4 ; `VegetationService` (vert et rouge, -1 sans donnée). |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, 17 frozen_river (eau gelée, 6.7), dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). **Rouge** (version 4) : bits 0 à 6, précipitations annuelles par pas de 20 mm (1 à 127) ; bit 7, été sec (climat méditerranéen). L'identifiant n'occupe que les bits 0 à 4 du bleu (31 au plus) ; **bits 5 à 7 du bleu** (version 5) : essence dominante de la BD Forêt V2 (`ForestService.ESSENCE_*` : 0 aucune ou mélange, 1 chênes et autres feuillus, 2 hêtre, 3 châtaignier, 4 mélèze, 5 pins maritime et d'Alep, 6 autres pins, 7 sapins, épicéas, douglas et autres conifères). | `BiomeService.BIOMES` (indice = identifiant, bleu & 0x1F), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4, remplacé par sa variante régionale (`BiomeVariants`) ; `VegetationService` (pixel entier : vert, rouge et essence, -1 sans donnée). |
 | `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), **B** = minerai d'un gisement réel (0 aucun, 1 charbon, 2 fer, 3 cuivre, 4 or). | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface), `deposit` (minerai, lu par `OreGenerator`). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
@@ -529,7 +529,7 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   obligatoire : le serveur refuse de démarrer sans. Chaque station est ramenée au niveau de la mer
   (6 °C par km), le champ est interpolé (inverse du carré de la distance, 6 stations voisines) sur
   une grille de 64 px, puis remonté à l'altitude de chaque pixel. Les précipitations annuelles sont
-  dans le fichier mais pas encore utilisées.
+  dans le fichier, lues par `ClimateService.precipitation` (7.7).
 - **CORINE Land Cover** (`CorineLandCoverService`, roadmap 1.5) : couche vectorielle
   `CLC_CLC18_BDD_WLD_WM_08-10-2020` du WMS `data.geopf.fr/wms-v`, rendue sans anticrénelage
   (`FORMAT_OPTIONS=antialias:none`) : chaque pixel a exactement la couleur standard de sa classe
@@ -552,6 +552,39 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   donnée, le mélange d'avant. Le MNH compte aussi les bâtiments (84 m dans Paris) : il ne sert que
   dans les forêts. Le LiDAR HD ne couvre pas encore toute la France. Si le WMS échoue, la tuile `biome`
   est écrite sans hauteur (vert à 0) et reste ainsi en cache : la supprimer pour réessayer.
+- **Essences réelles** (`ForestService` serveur, roadmap 7.1) : BD Forêt V2 de l'IGN (32 types de
+  formation végétale, 2006-2019), couche `LANDCOVER.FORESTINVENTORY.V2` du WMS vectoriel
+  `data.geopf.fr/wms-v` rendue sans anticrénelage comme CORINE : chaque pixel a la couleur exacte de
+  sa formation dans le style par défaut (table dans le code, tirée de `GetLegendGraphic` en JSON).
+  PNG brut dans `cache/forest_raw/`, une requête de plus par tuile `biome`. Les formations sont
+  regroupées en 8 essences (bits 5 à 7 du bleu de la tuile `biome`). Côté plugin
+  (`FranceBlockPopulator.bySpecies`), l'essence remplace l'arbre choisi par la nature de forêt de la
+  BD TOPO : chênes et feuillus, chênes et 1 bouleau sur 10 ; hêtre, moitié chênes noirs, moitié
+  chênes ; châtaignier, 7 chênes noirs sur 10 ; pins maritime et d'Alep, acacias (couronne plate sur
+  un tronc nu, décidé) ; autres pins, grands épicéas au tronc nu ; sapins, épicéas, douglas, les
+  épicéas d'avant ; mélèze, épicéas aux feuilles de bouleau, plus claires (décidé). Les forêts
+  mélangées feuillus et conifères, les peupleraies et les landes gardent les arbres d'avant. Un
+  chêne noir a besoin de 2×2 blocs d'herbe : là où il ne tient pas, pas d'arbre.
+- **Couleurs régionales et faune** (`BiomeVariants` plugin, roadmap 1.8 et 9.9) : au démarrage, le
+  plugin écrit dans son datapack (espace de noms `france`) 4 variantes de chaque biome terrestre,
+  copies du biome vanilla lu dans le jar du serveur (le format suit la version de Minecraft) :
+  `<biome>` (tempéré, couleurs vanilla), `<biome>_rainy` (1 000 mm et plus, herbe `#6fbf44`,
+  feuilles `#4fa52c` : Bretagne de l'Ouest, Pays basque), `<biome>_dry` (été sec, herbe `#aeb25e`,
+  feuilles `#8c9b48` : Provence, Languedoc), `<biome>_mountain` (1 000 m et plus, herbe `#6a9a50`,
+  feuilles `#4b7a33`). Le marais garde ses couleurs. `FranceBiomeProvider` choisit la variante
+  d'après l'altitude et la tuile `biome` au centre de chaque cellule 4×4 ; le jeu fond les couleurs
+  entre biomes voisins. Le générateur ne lit que les biomes de base (`BiomeService`). Un changement
+  des variantes réécrit le datapack et arrête le serveur une fois, comme à l'installation. Faune
+  (`wildlife` dans `config.yml`, vrai par défaut) : les animaux de ferme (moutons, vaches, cochons,
+  poules, chevaux, ânes, lamas) ne viennent plus. Lapins et renards dans les plaines, prairies,
+  bois et taïgas ; lapins dans les dunes ; loups dans les bois de montagne et le `grove` (l'OFB
+  recense le loup dans les Alpes, le Jura, les Vosges, les Pyrénées et le Massif central, tous en
+  partie au-dessus de 1 000 m) ; chèvres (bouquetins, chamois) sur les sommets, les prairies et
+  les pentes ventées de montagne ; grenouilles dans les marais et au bord des rivières ; saumons
+  dans les rivières, sans calmars. Les océans restent vanilla (dauphins de la Méditerranée tiède).
+  Les animaux naissent avec le chunk (`shouldGenerateMobs`), comme en vanilla. Abeilles : un nid
+  avec 2 ou 3 abeilles sur le tronc d'un feuillu sur 20 dans les plaines et prairies, 1 sur 60 dans
+  les bois. Sans `wildlife`, les animaux vanilla des biomes, sans nid.
 - **Marais** (roadmap 1.6) : `FranceBlockPopulator` pose un nénuphar sur 1 bloc de marais sur 8 et
   un chêne des marais (`TreeType.SWAMP`, avec lianes) sur 1 sur 120, seulement là où l'eau fait 1
   bloc au-dessus de la boue, comme dans les marais vanilla.

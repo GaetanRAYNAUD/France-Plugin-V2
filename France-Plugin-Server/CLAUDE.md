@@ -42,6 +42,8 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `generation/climate/ClimateService` — température moyenne annuelle et précipitations interpolées entre les stations Météo-France.
 - `generation/landcover/CanopyService` — hauteur de la végétation (MNH LiDAR HD, WMS-R), brut dans `cache/canopy_raw/v1/`,
   écrite dans le vert de la tuile `biome`.
+- `generation/landcover/ForestService` — essence dominante des forêts (BD Forêt V2, WMS vectoriel), brut dans
+  `cache/forest_raw/v1/`, écrite dans les bits 5 à 7 du bleu de la tuile `biome`.
 - `generation/lake/LakeBedService` — fond mesuré des lacs (`lake_beds/`), profondeur réelle des eaux dormantes.
 - `generation/landcover/CorineLandCoverService` — classes CORINE Land Cover 2018 lues sur le WMS vectoriel (brut dans
   `cache/corine_raw/v1/`).

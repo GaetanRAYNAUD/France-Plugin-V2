@@ -74,7 +74,7 @@ public class BiomeService extends CachedGenerationService<byte[][], Biome> {
 
             for (int y = 0; y < IMAGE_SIZE; y++) {
                 for (int x = 0; x < IMAGE_SIZE; x++) {
-                    data[IMAGE_SIZE - y - 1][x] = (byte) (image.getRGB(x, y) & 0xFF);
+                    data[IMAGE_SIZE - y - 1][x] = (byte) (image.getRGB(x, y) & 0x1F);
                 }
             }
 

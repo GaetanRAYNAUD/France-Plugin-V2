@@ -10,14 +10,18 @@ import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.TreeType;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Bisected.Half;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Orientable;
 import org.bukkit.block.data.type.Leaves;
+import org.bukkit.entity.Bee;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
@@ -27,6 +31,27 @@ import java.awt.Color;
 import java.util.Random;
 
 public class FranceBlockPopulator extends BlockPopulator {
+
+    /**
+     * One broadleaf tree in this many gets a bee nest, in the flowery plains and meadows (roadmap 9.9).
+     */
+    private static final int BEE_NEST_RARITY = 20;
+
+    /**
+     * Same in the woods, where flowers are fewer.
+     */
+    private static final int FOREST_BEE_NEST_RARITY = 60;
+
+    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
+
+    /**
+     * Wild animals (roadmap 9.9, {@code wildlife} in the configuration).
+     */
+    private final boolean wildlife;
+
+    public FranceBlockPopulator(boolean wildlife) {
+        this.wildlife = wildlife;
+    }
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
@@ -200,13 +225,16 @@ public class FranceBlockPopulator extends BlockPopulator {
                         continue;
                     }
 
-                    int canopy = VegetationService.canopy(VEGETATION_SERVICE.getData(blockPos));
+                    int vegetation = VEGETATION_SERVICE.getData(blockPos);
+                    int canopy = VegetationService.canopy(vegetation);
+                    int essence = VegetationService.essence(vegetation);
                     TreeType treeType = canopy >= 0 && canopy < MIN_CANOPY ? null : getTreeType(ground, random, canopy);
                     if (treeType == null) {
                         continue;
                     }
+                    treeType = bySpecies(essence, treeType, random, canopy);
                     boolean riverside = nearFreshWater(blockPos);
-                    if (riverside && !isConifer(treeType) && treeType != TreeType.MEGA_REDWOOD) {
+                    if (riverside && (essence == VegetationService.ESSENCE_NONE || essence == VegetationService.ESSENCE_OAK) && isBroadleaf(treeType)) {
                         int rand = random.nextInt(10);
                         treeType = rand < 4 ? TreeType.BIRCH : rand < 6 ? TreeType.DARK_OAK : treeType;
                     }
@@ -238,8 +266,17 @@ public class FranceBlockPopulator extends BlockPopulator {
                                 stuntedPine(random, limitedRegion, blockPos.getX(), y, blockPos.getZ());
                                 continue;
                             }
-                            limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random, treeType,
-                                                       blockState -> GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0);
+                            boolean larch = essence == VegetationService.ESSENCE_LARCH;
+                            boolean grown = limitedRegion.generateTree(new Location(limitedRegion.getWorld(), blockPos.getX(), y, blockPos.getZ()), random, treeType,
+                                                                       blockState -> {
+                                                                           if (larch && blockState.getType() == Material.SPRUCE_LEAVES) {
+                                                                               blockState.setBlockData(larchLeaves((Leaves) blockState.getBlockData()));
+                                                                           }
+                                                                           return GROUND_SERVICE.getData(blockState.getLocation()).getGreen() > 0;
+                                                                       });
+                            if (grown && this.wildlife && isBroadleaf(treeType)) {
+                                beeNest(random, limitedRegion, blockPos, y);
+                            }
                         }
                     }
                 }
@@ -262,6 +299,47 @@ public class FranceBlockPopulator extends BlockPopulator {
         }
 
         RemarkableTrees.grow(worldInfo, limitedRegion, chunkX, chunkZ);
+    }
+
+    /**
+     * Bee nest on the trunk of a broadleaf tree that has just grown (roadmap 9.9), with two or three bees living in it,
+     * in the plains and meadows where flowers grow and, more rarely, in the woods. Not in the mountains above the
+     * meadows.
+     */
+    private static void beeNest(Random random, LimitedRegion region, BlockPos blockPos, int y) {
+        Biome biome = BIOME_SERVICE.getData(blockPos);
+        int rarity = Biome.PLAINS.equals(biome) || Biome.MEADOW.equals(biome) ? BEE_NEST_RARITY : Biome.FOREST.equals(biome) ? FOREST_BEE_NEST_RARITY : 0;
+        if (rarity == 0 || random.nextInt(rarity) != 0) {
+            return;
+        }
+
+        int x = blockPos.getX();
+        int z = blockPos.getZ();
+        int nestY = y + 2 + random.nextInt(2);
+        if (!Tag.LOGS.isTagged(region.getType(x, nestY, z))) {
+            return;
+        }
+
+        BlockFace side = SIDES[random.nextInt(SIDES.length)];
+        int nx = x + side.getModX();
+        int nz = z + side.getModZ();
+        if (!region.isInRegion(nx, nestY, nz) || !region.getType(nx, nestY, nz).isAir()) {
+            return;
+        }
+
+        Directional nest = (Directional) Material.BEE_NEST.createBlockData();
+        nest.setFacing(side);
+        region.setBlockData(nx, nestY, nz, nest);
+
+        Location hive = new Location(region.getWorld(), nx, nestY, nz);
+        Location outside = new Location(region.getWorld(), nx + side.getModX() + 0.5, nestY, nz + side.getModZ() + 0.5);
+        if (!region.isInRegion(outside)) {
+            return;
+        }
+        int bees = 2 + random.nextInt(2);
+        for (int i = 0; i < bees; i++) {
+            region.spawn(outside, Bee.class, bee -> bee.setHive(hive));
+        }
     }
 
     /**
@@ -610,6 +688,45 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static boolean isConifer(TreeType treeType) {
         return TreeType.REDWOOD.equals(treeType) || TreeType.TALL_REDWOOD.equals(treeType);
+    }
+
+    private static boolean isBroadleaf(TreeType treeType) {
+        return TreeType.TREE.equals(treeType) || TreeType.BIG_TREE.equals(treeType) || TreeType.BIRCH.equals(treeType)
+               || TreeType.TALL_BIRCH.equals(treeType) || TreeType.DARK_OAK.equals(treeType);
+    }
+
+    /**
+     * Larch (roadmap 7.1, decided 16/12/2026): a spruce with light foliage, the leaves of the birch.
+     */
+    private static Leaves larchLeaves(Leaves spruce) {
+        Leaves leaves = (Leaves) Material.BIRCH_LEAVES.createBlockData();
+        leaves.setDistance(spruce.getDistance());
+        leaves.setPersistent(spruce.isPersistent());
+        return leaves;
+    }
+
+    /**
+     * Tree of the dominant species of the wood (roadmap 7.1, BD Forêt V2), in place of the tree chosen by forest nature;
+     * unchanged where the species is unknown or mixed. Oaks and other broadleaves: oaks, a few birches; beech: oaks and
+     * dark oaks; chestnut: dark oaks; maritime and Aleppo pines: acacias, whose flat crown on a bare trunk looks like
+     * them; other pines: tall spruces with a bare trunk; firs, spruces, larches: the spruces of
+     * {@link #getConiferTree}.
+     */
+    private static TreeType bySpecies(int essence, TreeType chosen, Random random, int canopy) {
+        boolean high = canopy >= HIGH_CANOPY;
+        boolean low = canopy >= 0 && canopy < LOW_CANOPY;
+        return switch (essence) {
+            case VegetationService.ESSENCE_OAK -> {
+                int rand = random.nextInt(10);
+                yield rand == 0 ? (high ? TreeType.TALL_BIRCH : TreeType.BIRCH) : high || rand < 3 && !low ? TreeType.BIG_TREE : TreeType.TREE;
+            }
+            case VegetationService.ESSENCE_BEECH -> random.nextBoolean() ? TreeType.DARK_OAK : high ? TreeType.BIG_TREE : TreeType.TREE;
+            case VegetationService.ESSENCE_CHESTNUT -> random.nextInt(10) < 7 ? TreeType.DARK_OAK : TreeType.TREE;
+            case VegetationService.ESSENCE_UMBRELLA_PINE -> TreeType.ACACIA;
+            case VegetationService.ESSENCE_PINE -> low ? TreeType.REDWOOD : random.nextInt(5) == 0 ? TreeType.REDWOOD : TreeType.TALL_REDWOOD;
+            case VegetationService.ESSENCE_LARCH, VegetationService.ESSENCE_FIR -> getConiferTree(random, canopy);
+            default -> chosen;
+        };
     }
 
     /**

@@ -4,6 +4,8 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.VegetationService;
 import net.minecraft.core.BlockPos;
 import org.bukkit.block.Biome;
 import org.bukkit.generator.BiomeProvider;
@@ -17,11 +19,16 @@ import java.util.Map;
 /**
  * Biomes from the server's biome layer. Minecraft stores one biome per 4×4×4 cell and asks for it at the cell's lowest
  * corner: the cell takes the most frequent biome of its 16 columns, so that a narrow stream or a single pixel does not
- * decide for the whole cell.
+ * decide for the whole cell. The land biomes are replaced by their regional variant ({@link BiomeVariants}), chosen
+ * from the climate at the centre of the cell.
  */
 public class FranceBiomeProvider extends BiomeProvider {
 
     private static final BiomeService BIOME_SERVICE = BiomeService.getInstance();
+
+    private static final ElevationService ELEVATION_SERVICE = ElevationService.getInstance();
+
+    private static final VegetationService VEGETATION_SERVICE = VegetationService.getInstance();
 
     /**
      * Biome of each 4×4 column of cells: Minecraft asks again for every cell of the column (about 1000 of them over the
@@ -55,11 +62,12 @@ public class FranceBiomeProvider extends BiomeProvider {
             }
         }
 
-        return best;
+        BlockPos centre = new BlockPos(x + 2, 0, z + 2);
+        return BiomeVariants.variant(best, BiomeVariants.Climate.of(ELEVATION_SERVICE.getData(centre), VEGETATION_SERVICE.getData(centre)));
     }
 
     @Override
     public @NotNull List<Biome> getBiomes(@NotNull WorldInfo worldInfo) {
-        return BiomeService.BIOMES;
+        return BiomeVariants.all();
     }
 }

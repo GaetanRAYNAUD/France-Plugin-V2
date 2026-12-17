@@ -1,0 +1,324 @@
+package fr.graynaud.minecraft.franceplugin.generation;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.VegetationService;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import net.minecraft.server.MinecraftServer;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.block.Biome;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Regional variants of the land biomes, written into the plugin's datapack (namespace {@value #NAMESPACE}).
+ * <ul>
+ * <li>Roadmap 1.8: the grass and the leaves take the colour of the climate. Bright green where it rains a lot
+ * (Brittany, Basque Country), yellowish where the summer is dry (Provence, Languedoc), dark in the mountains. The
+ * temperate variant keeps the colours of the vanilla biome.</li>
+ * <li>Roadmap 9.9: wild animals only. Foxes and rabbits in the woods, fields and dunes, wolves in the mountain woods,
+ * goats (ibexes, chamois) on the high slopes, frogs in the marshes and salmon in the rivers. Sheep, cows, pigs,
+ * chickens, horses, donkeys and llamas are farm animals and do not spawn. The sea keeps the vanilla oceans (dolphins
+ * in the warm Mediterranean).</li>
+ * </ul>
+ * Each variant is the vanilla biome of the running server, read from its jar, with only these values changed: the
+ * file follows the format of the Minecraft version.
+ */
+public final class BiomeVariants {
+
+    public static final String NAMESPACE = "france";
+
+    /**
+     * Altitude in metres from which the mountain variant applies.
+     */
+    private static final float MOUNTAIN = 1000;
+
+    /**
+     * Annual precipitation in mm from which the rainy variant applies.
+     */
+    private static final int RAINY = 1000;
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    private static final String SPAWNS = "minecraft:gameplay/natural_mob_spawns";
+
+    /**
+     * Land biomes of {@link BiomeService#BIOMES} that get variants. The oceans keep the vanilla ones.
+     */
+    private static final List<Biome> BASES = List.of(Biome.PLAINS, Biome.RIVER, Biome.SWAMP, Biome.BEACH, Biome.STONY_SHORE, Biome.FOREST,
+                                                     Biome.TAIGA, Biome.MEADOW, Biome.GROVE, Biome.STONY_PEAKS, Biome.JAGGED_PEAKS,
+                                                     Biome.FROZEN_PEAKS, Biome.WINDSWEPT_HILLS, Biome.FROZEN_RIVER);
+
+    /**
+     * Climate of a variant, with its grass and leaf colours ({@code null}: the vanilla colours).
+     */
+    public enum Climate {
+        TEMPERATE("", null, null),
+        RAINY("_rainy", "#6fbf44", "#4fa52c"),
+        DRY("_dry", "#aeb25e", "#8c9b48"),
+        MOUNTAIN("_mountain", "#6a9a50", "#4b7a33");
+
+        private final String suffix;
+
+        private final String grass;
+
+        private final String foliage;
+
+        Climate(String suffix, String grass, String foliage) {
+            this.suffix = suffix;
+            this.grass = grass;
+            this.foliage = foliage;
+        }
+
+        /**
+         * Climate of a column, from its altitude in metres and the packed value of {@link VegetationService}.
+         */
+        public static Climate of(float altitude, int vegetation) {
+            if (altitude >= BiomeVariants.MOUNTAIN) {
+                return MOUNTAIN;
+            }
+            if (VegetationService.summerDry(vegetation)) {
+                return DRY;
+            }
+            return VegetationService.rain(vegetation) >= BiomeVariants.RAINY ? RAINY : TEMPERATE;
+        }
+    }
+
+    /**
+     * One spawn entry of a biome: entity, weight, and group size.
+     */
+    private record Spawn(String type, int weight, int min, int max) {
+
+        JsonObject json() {
+            JsonObject object = new JsonObject();
+            object.addProperty("type", "minecraft:" + this.type);
+            if (this.min == this.max) {
+                object.addProperty("count", this.min);
+            } else {
+                JsonObject count = new JsonObject();
+                count.addProperty("type", "minecraft:uniform");
+                count.addProperty("min_inclusive", this.min);
+                count.addProperty("max_inclusive", this.max);
+                object.add("count", count);
+            }
+            object.addProperty("weight", this.weight);
+            return object;
+        }
+    }
+
+    private static final Spawn RABBIT = new Spawn("rabbit", 10, 2, 3);
+
+    private static final Spawn FOX = new Spawn("fox", 6, 1, 2);
+
+    private static final Spawn WOLF = new Spawn("wolf", 6, 2, 4);
+
+    private static final Spawn GOAT = new Spawn("goat", 5, 1, 3);
+
+    private static final Spawn FROG = new Spawn("frog", 10, 2, 5);
+
+    /**
+     * Wild animals (category {@code creature}) of each base biome, in every climate.
+     */
+    private static final Map<Biome, List<Spawn>> ANIMALS = Map.ofEntries(Map.entry(Biome.PLAINS, List.of(RABBIT, FOX)),
+                                                                         Map.entry(Biome.RIVER, List.of(new Spawn("frog", 2, 1, 3))),
+                                                                         Map.entry(Biome.FROZEN_RIVER, List.of()),
+                                                                         Map.entry(Biome.SWAMP, List.of(FROG)),
+                                                                         Map.entry(Biome.BEACH, List.of(new Spawn("rabbit", 3, 1, 2))),
+                                                                         Map.entry(Biome.STONY_SHORE, List.of()),
+                                                                         Map.entry(Biome.FOREST, List.of(FOX, new Spawn("rabbit", 4, 1, 2))),
+                                                                         Map.entry(Biome.TAIGA, List.of(FOX, new Spawn("rabbit", 4, 1, 2))),
+                                                                         Map.entry(Biome.MEADOW, List.of(RABBIT, FOX)),
+                                                                         Map.entry(Biome.GROVE, List.of(WOLF, FOX, new Spawn("rabbit", 4, 1, 2))),
+                                                                         Map.entry(Biome.STONY_PEAKS, List.of(GOAT)),
+                                                                         Map.entry(Biome.JAGGED_PEAKS, List.of(GOAT)),
+                                                                         Map.entry(Biome.FROZEN_PEAKS, List.of(GOAT)),
+                                                                         Map.entry(Biome.WINDSWEPT_HILLS, List.of(new Spawn("rabbit", 6, 1, 2), FOX)));
+
+    /**
+     * Animals added in the mountain variant: wolves in the woods (the OFB finds the wolf in the Alps, the Jura, the
+     * Vosges, the Pyrenees and the Massif Central, all of them above the mountain altitude in part), goats (chamois)
+     * on the meadows and the windswept slopes.
+     */
+    private static final Map<Biome, List<Spawn>> MOUNTAIN_ANIMALS = Map.of(Biome.FOREST, List.of(WOLF),
+                                                                           Biome.TAIGA, List.of(WOLF),
+                                                                           Biome.MEADOW, List.of(GOAT),
+                                                                           Biome.WINDSWEPT_HILLS, List.of(GOAT));
+
+    /**
+     * Resolved variants, by base biome and climate. Filled on first use, once the datapack is loaded: a missing
+     * variant (first start, before the datapack) falls back to the vanilla biome.
+     */
+    private static volatile Map<Biome, Map<Climate, Biome>> variants;
+
+    private BiomeVariants() {
+    }
+
+    /**
+     * Writes the variants into the datapack folder.
+     *
+     * @param wildlife whether the spawns are replaced by the wild animals (roadmap 9.9, {@code wildlife} in the
+     *                 configuration); otherwise the vanilla spawns are kept
+     * @return true if a file was written or removed
+     */
+    public static boolean write(Path datapack, boolean wildlife) throws IOException {
+        Path folder = datapack.resolve("data").resolve(NAMESPACE).resolve("worldgen").resolve("biome");
+        Files.createDirectories(folder);
+        List<String> written = new ArrayList<>();
+        boolean changed = false;
+
+        for (Biome base : BASES) {
+            JsonObject vanilla = readVanilla(base);
+
+            for (Climate climate : Climate.values()) {
+                JsonObject variant = vanilla.deepCopy();
+                if (climate.grass != null && !Biome.SWAMP.equals(base)) {
+                    JsonObject effects = variant.getAsJsonObject("effects");
+                    effects.addProperty("grass_color", climate.grass);
+                    effects.addProperty("foliage_color", climate.foliage);
+                }
+                if (wildlife) {
+                    setAnimals(variant, base, climate);
+                }
+
+                String name = name(base, climate) + ".json";
+                written.add(name);
+                byte[] content = GSON.toJson(variant).getBytes(StandardCharsets.UTF_8);
+                Path file = folder.resolve(name);
+                if (!Files.exists(file) || !Arrays.equals(content, Files.readAllBytes(file))) {
+                    Files.write(file, content);
+                    changed = true;
+                }
+            }
+        }
+
+        try (var files = Files.list(folder)) {
+            for (Path file : files.toList()) {
+                if (!written.contains(file.getFileName().toString())) {
+                    Files.delete(file);
+                    changed = true;
+                }
+            }
+        }
+
+        return changed;
+    }
+
+    /**
+     * Biome of a column: the variant of the base biome for the climate, or the base biome itself when it has no
+     * variant (oceans) or the variant is not loaded.
+     */
+    public static Biome variant(Biome base, Climate climate) {
+        Map<Biome, Map<Climate, Biome>> resolved = variants;
+        if (resolved == null) {
+            resolved = resolve();
+            variants = resolved;
+        }
+
+        Map<Climate, Biome> climates = resolved.get(base);
+        return climates == null ? base : climates.getOrDefault(climate, base);
+    }
+
+    /**
+     * Every biome the provider can return: the vanilla ones and the loaded variants.
+     */
+    public static List<Biome> all() {
+        List<Biome> biomes = new ArrayList<>(BiomeService.BIOMES);
+        for (Biome base : BASES) {
+            for (Climate climate : Climate.values()) {
+                Biome variant = variant(base, climate);
+                if (!biomes.contains(variant)) {
+                    biomes.add(variant);
+                }
+            }
+        }
+        return biomes;
+    }
+
+    private static Map<Biome, Map<Climate, Biome>> resolve() {
+        Registry<Biome> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME);
+        Map<Biome, Map<Climate, Biome>> resolved = new HashMap<>();
+
+        for (Biome base : BASES) {
+            Map<Climate, Biome> climates = new EnumMap<>(Climate.class);
+            for (Climate climate : Climate.values()) {
+                Biome variant = registry.get(new NamespacedKey(NAMESPACE, name(base, climate)));
+                if (variant != null) {
+                    climates.put(climate, variant);
+                }
+            }
+            resolved.put(base, climates);
+        }
+
+        return resolved;
+    }
+
+    private static String name(Biome base, Climate climate) {
+        return base.getKey().getKey() + climate.suffix;
+    }
+
+    private static JsonObject readVanilla(Biome base) throws IOException {
+        String resource = "data/minecraft/worldgen/biome/" + base.getKey().getKey() + ".json";
+        try (InputStream in = MinecraftServer.class.getClassLoader().getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IOException("Vanilla biome not found in the server jar: " + resource);
+            }
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    /**
+     * Replaces the land animals of the biome by the wild ones, and takes the squid out of the rivers (the salmon stay).
+     */
+    private static void setAnimals(JsonObject biome, Biome base, Climate climate) {
+        JsonObject attributes = biome.has("attributes") ? biome.getAsJsonObject("attributes") : new JsonObject();
+        biome.add("attributes", attributes);
+
+        if (!attributes.has(SPAWNS)) {
+            JsonObject argument = new JsonObject();
+            argument.add("spawn_costs", new JsonObject());
+            argument.add("spawns_by_category", new JsonObject());
+            JsonObject spawns = new JsonObject();
+            spawns.add("argument", argument);
+            spawns.addProperty("modifier", "overlay");
+            attributes.add(SPAWNS, spawns);
+        }
+
+        JsonObject categories = attributes.getAsJsonObject(SPAWNS).getAsJsonObject("argument").getAsJsonObject("spawns_by_category");
+        JsonArray creatures = new JsonArray();
+        List<Spawn> animals = new ArrayList<>(Objects.requireNonNull(ANIMALS.get(base)));
+        if (climate == Climate.MOUNTAIN) {
+            animals.addAll(MOUNTAIN_ANIMALS.getOrDefault(base, List.of()));
+        }
+        animals.forEach(spawn -> creatures.add(spawn.json()));
+        categories.add("creature", creatures);
+
+        if (categories.has("water_creature")) {
+            JsonArray water = new JsonArray();
+            for (JsonElement entry : categories.getAsJsonArray("water_creature")) {
+                if (!"minecraft:squid".equals(entry.getAsJsonObject().get("type").getAsString())) {
+                    water.add(entry);
+                }
+            }
+            categories.add("water_creature", water);
+        }
+    }
+}
