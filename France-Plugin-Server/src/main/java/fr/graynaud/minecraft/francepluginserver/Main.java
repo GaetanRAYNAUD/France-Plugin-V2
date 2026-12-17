@@ -5,6 +5,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
+import fr.graynaud.minecraft.francepluginserver.places.PlaceService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
@@ -24,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -69,6 +71,7 @@ public class Main {
         SourceGeoPackageService.getInstance();
         SeaService.getInstance();
         DepositService.getInstance();
+        PlaceService.getInstance();
 
         CacheLayer.prepareAll();
 
@@ -84,6 +87,21 @@ public class Main {
             registerLayer(config.routes, "biome", GENERATION_MANAGER::biome);
             registerLayer(config.routes, "geology", GENERATION_MANAGER::geology);
 
+            // Place names (roadmap 9.1 to 9.3), JSON
+            config.routes.get("/place", ctx -> {
+                double x = ctx.queryParamAsClass("x", double.class).get();
+                double y = ctx.queryParamAsClass("y", double.class).get();
+                PlaceService.Here here = PlaceService.getInstance().at(x, y);
+                ctx.contentType(ContentType.APPLICATION_JSON);
+                ctx.result("{\"place\":" + json(here.place()) + ",\"park\":" + json(here.park()) + ",\"lake\":" + json(here.lake()) + "}");
+            });
+            config.routes.get("/search", ctx -> {
+                String query = ctx.queryParamAsClass("q", String.class).get();
+                List<String> places = PlaceService.getInstance().search(query, 10).stream().map(Main::json).toList();
+                ctx.contentType(ContentType.APPLICATION_JSON);
+                ctx.result("{\"results\":[" + String.join(",", places) + "]}");
+            });
+
             config.routes.exception(Exception.class, (exception, ctx) -> {
                 ctx.status(500);
                 LOGGER.error(exception.getMessage(), exception);
@@ -93,6 +111,31 @@ public class Main {
         Runtime.getRuntime().addShutdownHook(new Thread(app::stop));
 
         app.start(7070);
+    }
+
+    private static String json(PlaceService.Place place) {
+        if (place == null) {
+            return "null";
+        }
+        return "{\"name\":" + quote(place.name()) + ",\"nature\":" + quote(place.nature()) + ",\"x\":" + place.x() + ",\"y\":" + place.y() + "}";
+    }
+
+    private static String quote(String text) {
+        StringBuilder builder = new StringBuilder("\"");
+        for (char c : text.toCharArray()) {
+            switch (c) {
+                case '"' -> builder.append("\\\"");
+                case '\\' -> builder.append("\\\\");
+                default -> {
+                    if (c < 0x20) {
+                        builder.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        builder.append(c);
+                    }
+                }
+            }
+        }
+        return builder.append('"').toString();
     }
 
     private static void registerLayer(RoutesConfig routes, String path, Function<BoundingBox, Path> consumer) {

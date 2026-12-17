@@ -47,7 +47,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      `python -I tools/fetch_geology.py data`). Facultatif : `charm50.gpkg` (cartes géologiques au
      1/50 000, `python -I tools/fetch_charm50.py data`, 2,7 Go et plusieurs heures) et
      `detail_hydrographique.gpkg` et `detail_orographique.gpkg` (BD TOPO : sources, bancs, récifs) et
-     `deposits.csv` (gisements BRGM, `python -I tools/fetch_deposits.py data`).
+     `deposits.csv` (gisements BRGM, `python -I tools/fetch_deposits.py data`) et `lieu_dit_non_habite.gpkg`,
+     `parc_ou_reserve.gpkg`, `plan_d_eau.gpkg` (BD TOPO : noms de lieux, parcs, lacs).
      La bathymétrie EMODnet est lue sur son WCS. Le cache est écrit dans `$DATA_PATH/cache/`.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.

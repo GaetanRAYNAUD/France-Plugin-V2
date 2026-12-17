@@ -1,0 +1,18 @@
+# FrancePlugin: features of the world and game (roadmap section 9). Each one can be turned off.
+
+# 9.1 Name of the place on screen (action bar) when walking near a summit, a pass, a wood, a lieu-dit, a lake...
+#     and the /ou command. Needs the BD TOPO layers lieu_dit_non_habite, detail_orographique and plan_d_eau
+#     on the tile server.
+place-names: true
+
+# 9.2 Title when entering a national or regional park, a nature reserve or a marine park (layer parc_ou_reserve).
+park-messages: true
+
+# 9.3 /tplieu <name>: teleports to a named place (summits, passes, lakes, parks, lieux-dits).
+tplieu: true
+
+# 9.3 World spawn, set at each start. Default: the summit of the Puy de Dôme.
+spawn:
+  enabled: true
+  latitude: 45.77236
+  longitude: 2.96439

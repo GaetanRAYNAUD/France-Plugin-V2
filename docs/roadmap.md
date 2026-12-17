@@ -63,7 +63,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 17/12/2026 | 10.3 Téléchargement automatique de la BD TOPO | `4879e6a` |
 | 17/12/2026 | 5.1, 5.3, 5.4 Mer, îles, récifs et bancs | `6ca2763` |
 | 17/12/2026 | 3.5, 6.4 Cascades et marches des rivières | `abafc0e` |
-| 17/12/2026 | 4.2 Gisements réels | « Add the real mineral deposits » |
+| 17/12/2026 | 4.2 Gisements réels | `20d1773` |
+| 17/12/2026 | 9.1, 9.2, 9.3 Noms des lieux, parcs, `/tplieu` et spawn | « Name the places » |
 
 ---
 
@@ -166,9 +167,9 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 
 | Idée | Source | Comment | Effort |
 |---|---|---|---|
-| 9.1 Noms des lieux | `lieu_dit_non_habite` (387 328 lieux-dits), `detail_orographique` (sommets, cols, vallées, gorges, cirques…), `toponyme` des lacs et rivières | Titre à l'écran en entrant dans une forêt, sur un col, au bord d'un lac (« Lac d'Annecy », « Col du Galibier »). Commande `/ou` **Décidé** : oui. Étudier aussi l'affichage dans les cartes : JourneyMap (balises ou zones, si la mod le permet depuis un serveur Paper, à vérifier) et marqueurs BlueMap. | M |
-| 9.2 Parcs et réserves | `parc_ou_reserve` (20 parcs nationaux, 58 PNR, 549 réserves naturelles…) | Message d'entrée, et éventuellement des règles (pas de construction dans les cœurs de parc ?) **Décidé** : message d'entrée seulement. | S |
-| 9.3 Point d'apparition et téléportations | — | Spawn choisi (Paris ? Puy de Dôme ?), `/tpgps` déjà là, liste de lieux célèbres `/tplieu <nom>` à partir des toponymes **Décidé** : `/tplieu` oui. | S |
+| 9.1 Noms des lieux | `lieu_dit_non_habite` (387 328 lieux-dits), `detail_orographique` (sommets, cols, vallées, gorges, cirques…), `toponyme` des lacs et rivières | Titre à l'écran en entrant dans une forêt, sur un col, au bord d'un lac (« Lac d'Annecy », « Col du Galibier »). Commande `/ou` **Décidé** : oui. Étudier aussi l'affichage dans les cartes : JourneyMap (balises ou zones, si la mod le permet depuis un serveur Paper, à vérifier) et marqueurs BlueMap. **Fait** le 17/12/2026 : barre d'action en approchant d'un lieu nommé ou d'un lac, `/ou` ; JourneyMap et BlueMap pas encore. | M |
+| 9.2 Parcs et réserves | `parc_ou_reserve` (20 parcs nationaux, 58 PNR, 549 réserves naturelles…) | Message d'entrée, et éventuellement des règles (pas de construction dans les cœurs de parc ?) **Décidé** : message d'entrée seulement. **Fait** le 17/12/2026 : titre à l'entrée des parcs nationaux et régionaux, réserves naturelles, parcs marins. | S |
+| 9.3 Point d'apparition et téléportations | — | Spawn choisi (Paris ? Puy de Dôme ?), `/tpgps` déjà là, liste de lieux célèbres `/tplieu <nom>` à partir des toponymes **Décidé** : `/tplieu` oui. **Fait** le 17/12/2026 : `/tplieu`, spawn au sommet du Puy de Dôme (configurable). | S |
 | 9.4 DOM-TOM | IGN (projections et données propres à chaque territoire) | Mondes séparés (Réunion, Martinique…) : projections différentes, gros chantier **Tout à la fin** : bonne idée, pas prioritaire. | L |
 | 9.5 Carte web | Plugins **BlueMap** ou **squaremap** | Carte du monde généré dans le navigateur **Décidé** : BlueMap. | S |
 | 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire **Décidé** : oui. | S à M |

@@ -1,10 +1,14 @@
 package fr.graynaud.minecraft.franceplugin;
 
+import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.common.commands.OuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.PosInfoCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.RenderMapCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpAddrCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpGpsCommand;
+import fr.graynaud.minecraft.franceplugin.common.commands.TpLieuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
+import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import io.papermc.paper.datapack.Datapack;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -13,8 +17,11 @@ import joptsimple.OptionParser;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import org.apache.commons.io.FileUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -39,6 +46,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         Bukkit.getPluginManager().registerEvents(this, this);
 
         try {
@@ -109,7 +117,44 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             TpGpsCommand.register(event.registrar());
             PosInfoCommand.register(event.registrar());
             RenderMapCommand.register(event.registrar(), this);
+
+            if (getConfig().getBoolean("place-names", true)) {
+                OuCommand.register(event.registrar());
+            }
+            if (getConfig().getBoolean("tplieu", true)) {
+                TpLieuCommand.register(event.registrar());
+            }
         });
+
+        boolean names = getConfig().getBoolean("place-names", true);
+        boolean parks = getConfig().getBoolean("park-messages", true);
+        if (names || parks) {
+            new PlaceNotifier(this, names, parks).start();
+        }
+    }
+
+    /**
+     * Sets the world spawn from the configuration (roadmap 9.3), once the worlds are loaded.
+     */
+    @EventHandler
+    public void onServerLoad(ServerLoadEvent event) {
+        if (!getConfig().getBoolean("spawn.enabled", true)) {
+            return;
+        }
+
+        World world = Bukkit.getWorlds().getFirst();
+        if (!(world.getGenerator() instanceof FranceChunkGenerator)) {
+            return;
+        }
+
+        double[] lambert = Lambert93Utils.wgs84ToLambert(getConfig().getDouble("spawn.latitude"), getConfig().getDouble("spawn.longitude"));
+        int x = Lambert93Utils.lambertToBlockX((int) Math.round(lambert[0]));
+        int z = Lambert93Utils.lambertToBlockZ((int) Math.round(lambert[1]));
+        int y = world.getHighestBlockYAt(x, z) + 1;
+        if (world.getSpawnLocation().getBlockX() != x || world.getSpawnLocation().getBlockZ() != z || world.getSpawnLocation().getBlockY() != y) {
+            world.setSpawnLocation(x, y, z);
+            getLogger().info("World spawn set to " + x + " " + y + " " + z);
+        }
     }
 
     /**

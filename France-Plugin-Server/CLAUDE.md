@@ -20,15 +20,18 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   Tous obligatoires : un fichier manquant empêche le démarrage. Facultatifs : `charm50.gpkg`
   (`python -I ../tools/fetch_charm50.py <DATA_PATH>`), roche au 1/50 000, et
   `detail_hydrographique.gpkg` (BD TOPO), sources et bancs, `detail_orographique.gpkg`, récifs, et
-  `deposits.csv` (`python -I ../tools/fetch_deposits.py <DATA_PATH>`), gisements réels.
+  `deposits.csv` (`python -I ../tools/fetch_deposits.py <DATA_PATH>`), gisements réels, et
+  `lieu_dit_non_habite.gpkg`, `parc_ou_reserve.gpkg`, `plan_d_eau.gpkg` (BD TOPO), noms de lieux.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
-  (entiers, Lambert 93 X pour lon, Y pour lat).
+  (entiers, Lambert 93 X pour lon, Y pour lat), et en JSON `GET /place?x=&y=` (lieu, parc, lac en
+  un point) et `GET /search?q=` (lieux nommés, pour `/tplieu`).
 
 ## Repères
 
 - `Main` — routes et emprise autorisée (`FULL_BOUNDING_BOX`).
 - `DataPaths` — dossiers de données et de cache (`DATA_PATH`), sans dépendance : les services les lisent pendant
   leur création, passer par `Main` créait un cycle d'initialisation.
+- `places/PlaceService` — noms de lieux, parcs et lacs (roadmap 9.1 à 9.3), en mémoire.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
 - `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat.
 - `generation/GeologyLayer` — gisements (`geology/DepositService`, BRGM, en bleu), roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par

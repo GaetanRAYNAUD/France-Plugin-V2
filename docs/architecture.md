@@ -135,9 +135,9 @@ Copiées sans allègement dans `data/explore/` (ignoré par git, environ 1,8 Go)
 | `plan_d_eau` (HYDROGRAPHIE), surfaces             | Un objet par lac nommé (toponyme, nature dont Glacier/névé 313, Lagune 254). `hauteur_d_eau_maximale` et `altitude_moyenne` ne sont pas renseignées (une seule valeur en France) : pas de vraie profondeur de lac. |
 | `cours_d_eau` (HYDROGRAPHIE), lignes              | Un objet par rivière nommée, avec `importance` et `influence_de_la_maree` : largeur ou biome de rivière selon l'importance. |
 | `limite_terre_mer` (HYDROGRAPHIE), lignes         | Trait de côte : biomes de plage ou d'océan par distance à la côte. |
-| `parc_ou_reserve` (ZONES_REGLEMENTEES), surfaces  | Parcs nationaux 20, réserves naturelles 549, sites Natura 2000 1 761, Ramsar 42 (zones humides). Le périmètre seul, sans type de milieu. |
+| `parc_ou_reserve` (ZONES_REGLEMENTEES), surfaces  | Parcs nationaux 20, réserves naturelles 549, sites Natura 2000 1 761, Ramsar 42 (zones humides). Le périmètre seul, sans type de milieu. Lue depuis décembre 2026 (9.2). |
 | `foret_publique` (ZONES_REGLEMENTEES), surfaces   | Forêts domaniales 1 285 et autres forêts publiques : nom et périmètre, redondant avec `zone_de_vegetation`. |
-| `lieu_dit_non_habite` (LIEUX_NOMMES), points      | Noms de lieux, dont Bois 94 806 et Arbre 1 223 (arbres remarquables). |
+| `lieu_dit_non_habite` (LIEUX_NOMMES), points      | Noms de lieux, dont Bois 94 806 et Arbre 1 223 (arbres remarquables). Lue depuis décembre 2026 (9.1). |
 
 Les `Glacier, névé` de `surface_hydrographique` (1 532 surfaces) sont rendus en glace depuis
 décembre 2026 (voir « Glaciers »). Rien dans la BD TOPO ne décrit le sous-sol
@@ -496,6 +496,33 @@ Commandes (permission `minecraft.command.teleport`) :
   `execute as <entité> run tpgps ...`.
 - `/posinfo [<x> <y> <z>]` : coordonnées Minecraft (`x y z`, prêtes pour `/tp`), Lambert 93 et GPS,
   chacune copiable d'un clic, altitude et type de sol décodés.
+- `/tplieu <nom>` (9.3) : TP au sol au lieu nommé le plus proche du nom, accents et casse ignorés ;
+  les 9 suivants sont listés, chacun à un clic (`/tpgps`). Un parc ou un lac est atteint au
+  centre de son emprise.
+- `/ou` (9.1, sans permission) : lieu nommé, lac et parc là où l'on est.
+
+**Monde et jeu** (section 9 de la roadmap), chaque fonction désactivable dans
+`plugins/FrancePlugin/config.yml` (écrit au premier lancement) :
+- `place-names` (9.1) : toutes les 2 s, pour chaque joueur qui a bougé d'au moins 8 blocs, le
+  plugin demande au serveur de tuiles (`GET /place?x=&y=`, hors du thread principal) ce qu'il y a
+  là, et affiche le nom d'un nouveau lieu dans la barre d'action : point nommé le plus proche
+  rapporté à son rayon (lieu-dit 120 m, bois 250 m, sommet, pic et col 80 m, vallée et gorge
+  300 m, plaine et montagne 400 m…), et le lac où l'on est ou au bord duquel on est (15 m).
+  Active aussi `/ou`.
+- `park-messages` (9.2) : titre à l'entrée d'un parc national, parc naturel régional, réserve
+  naturelle ou parc naturel marin (entrée seulement, pas de règle). Le cœur d'un parc passe
+  avant son aire d'adhésion.
+- `tplieu` (9.3) : la commande `/tplieu`.
+- `spawn` (9.3) : point d'apparition du monde posé à chaque démarrage, par défaut le sommet du
+  Puy de Dôme (`latitude`, `longitude` en WGS84).
+
+Côté serveur, `PlaceService` lit au démarrage (7 s, ~80 Mo) les noms et le centre de l'emprise de
+`lieu_dit_non_habite` (lieux-dits et bois), `detail_orographique` (reliefs), `parc_ou_reserve` et
+`plan_d_eau` (~620 000 points, ~19 000 surfaces), tous facultatifs. Les contours des parcs et
+lacs sont lus dans les GeoPackage à chaque requête. Écartés (philosophie) : arbres isolés,
+pare-feu, terrils, réservoirs, canaux et bassins portuaires. `GET /search?q=` sert `/tplieu`
+(même nom, puis début du nom, puis début d'un mot ; parcs et lacs, puis reliefs, puis lieux-dits ;
+puis `importance`).
 
 Le serveur de dev est en mode créatif pour tous (`gamemode=creative`, `force-gamemode=true`, posés par
 `configureDevServer` dans `build.gradle.kts` avec RCON).

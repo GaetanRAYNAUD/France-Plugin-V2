@@ -26,14 +26,17 @@ KEEP = {
     'zone_d_estran': ['nature'],  # BeachGeoPackageService
     'detail_hydrographique': ['nature'],  # SourceGeoPackageService (springs), SeaService (sand banks); optional
     'limite_terre_mer': ['niveau', 'type_de_limite'],  # SeaService (coastline)
-    'detail_orographique': ['nature'],  # SeaService (reefs); optional
+    'detail_orographique': ['nature', 'toponyme', 'importance'],  # SeaService (reefs), PlaceService (names); optional
+    'lieu_dit_non_habite': ['nature', 'toponyme', 'importance'],  # PlaceService (names); optional
+    'parc_ou_reserve': ['nature', 'toponyme'],  # PlaceService (parks); optional
+    'plan_d_eau': ['nature', 'toponyme'],  # PlaceService (lake names); optional
     # Roads and railways were removed in December 2026 (nature only, nothing man-made). To bring them back:
     # 'troncon_de_route': ['nature', 'largeur_de_chaussee', 'position_par_rapport_au_sol'],  # RoadGeoPackageService
     # 'troncon_de_voie_ferree': [],  # TrainGeoPackageService (geometry Z only)
 }
 
 # Layers the server can do without: skipped when their file is missing.
-OPTIONAL = {'detail_hydrographique', 'detail_orographique'}
+OPTIONAL = {'detail_hydrographique', 'detail_orographique', 'lieu_dit_non_habite', 'parc_ou_reserve', 'plan_d_eau'}
 
 GEOMETRY = 'geometrie'
 
