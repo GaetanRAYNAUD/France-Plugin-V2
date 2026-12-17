@@ -3,7 +3,9 @@
 Usage: python -I tools/slim_geopackages.py <data folder> [layer ...]
 
 Each <layer>.gpkg is rebuilt into <layer>.slim.gpkg next to it, then checked (same row count,
-same geometries) and only then swapped in place of the original. Rows, fids, geometries (with Z)
+same geometries) and only then swapped in place of the original. slim() can also take the layer
+from a GeoPackage holding several (the department archives of the BD TOPO have one file for all
+layers): only that layer and its metadata rows are kept. Rows, fids, geometries (with Z)
 and the RTREE spatial index are kept as they are: only the attribute columns are dropped.
 
 Needs nothing but Python 3 and its sqlite3 module (SQLite >= 3.35). Keep KEEP in sync with the
@@ -38,8 +40,10 @@ def quote(name):
     return '"' + name.replace('"', '""') + '"'
 
 
-def slim(data, table):
-    source = os.path.join(data, table + '.gpkg')
+def slim(data, table, source=None):
+    """Write <data>/<table>.gpkg with the columns of KEEP only, from source (default: that same file)."""
+    output = os.path.join(data, table + '.gpkg')
+    source = source or output
     target = os.path.join(data, table + '.slim.gpkg')
     if os.path.exists(target):
         os.remove(target)
@@ -57,17 +61,27 @@ def slim(data, table):
 
     rtree = f'rtree_{table}_{GEOMETRY}'
     objects = db.execute("SELECT type, name, tbl_name, sql FROM src.sqlite_master WHERE sql IS NOT NULL").fetchall()
+    layers = {row[0] for row in db.execute('SELECT table_name FROM src.gpkg_contents')}
+    if table not in layers:
+        raise SystemExit(f'{table}: not in {source}')
 
     db.execute('BEGIN')
 
-    # Every metadata table (gpkg_*), as is.
+    # Every metadata table (gpkg_*), as is, without the other layers and their spatial indexes.
+    copied = set()
     for type_, name, tbl_name, sql in objects:
-        if type_ == 'table' and name != table and not name.startswith(rtree) and not name.startswith('sqlite_'):
+        if (type_ == 'table' and name != table and name not in layers and not name.startswith('rtree_')
+                and not name.startswith('sqlite_')):
             db.execute(sql)
             db.execute(f'INSERT INTO main.{quote(name)} SELECT * FROM src.{quote(name)}')
+            copied.add(name)
     for type_, name, tbl_name, sql in objects:
-        if type_ == 'index' and tbl_name != table and not tbl_name.startswith(rtree):
+        if type_ == 'index' and tbl_name in copied:
             db.execute(sql)
+    # Metadata rows of the other layers
+    for name in copied:
+        if any(row[1] == 'table_name' for row in db.execute(f'PRAGMA main.table_info({quote(name)})')):
+            db.execute(f'DELETE FROM main.{quote(name)} WHERE table_name IS NOT NULL AND table_name != ?', (table,))
 
     # Feature table with the kept columns only, same types and constraints.
     info = db.execute(f'PRAGMA src.table_info({quote(table)})').fetchall()
@@ -116,7 +130,7 @@ def slim(data, table):
     db.close()
 
     old_size, new_size = os.path.getsize(source), os.path.getsize(target)
-    os.replace(target, source)
+    os.replace(target, output)
     print(f'{table}: {old_size / 1e9:.2f} Go -> {new_size / 1e9:.2f} Go ({time.time() - start:.0f} s)', flush=True)
 
 

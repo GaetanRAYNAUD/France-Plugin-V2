@@ -41,8 +41,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
 
 1. Serveur de génération (`France-Plugin-Server`) — Maven 3.9.16 via `./mvnw`, Javalin 7 :
    - variable d'environnement `DATA_PATH` obligatoire : dossier contenant les GeoPackage BD TOPO
-     (liste, lien de téléchargement IGN, choix de l'archive et allègement par
-     `tools/slim_geopackages.py` dans docs/architecture.md) et `climate_stations.csv` (normales
+     (téléchargés et allégés par `python -I tools/fetch_bdtopo.py data`, ~23,5 Gio à télécharger
+     et ~70 Go libres pendant l'opération ; détails dans docs/architecture.md) et `climate_stations.csv` (normales
      Météo-France, écrit par `python -I tools/fetch_climate.py data`) et `geology.json` (lithologie BRGM,
      `python -I tools/fetch_geology.py data`). Facultatif : `charm50.gpkg` (cartes géologiques au
      1/50 000, `python -I tools/fetch_charm50.py data`, 2,7 Go et plusieurs heures) et

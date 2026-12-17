@@ -68,6 +68,19 @@ Au premier accès, chaque service construit un index RTREE dans le GeoPackage s'
 
 ### Où télécharger la BD TOPO
 
+**Automatiquement** (10.3) : `python -I tools/fetch_bdtopo.py data` cherche la dernière édition
+`TOUSTHEMES_GPKG_LAMB93_FXX` dans les flux Atom du service de téléchargement de la Géoplateforme
+(`https://data.geopf.fr/telechargement/resource/BDTOPO`), télécharge ses parties dans
+`data/bdtopo_download/` (reprise d'une partie coupée en relançant), en extrait avec 7-Zip les seules
+couches de `KEEP`, les écrit allégées dans `data/`, puis supprime le téléchargement (sauf `--keep`).
+Options : `--edition AAAA-MM-JJ` pour une autre édition, `--zone D090` pour un département (essai :
+une archive départementale range toutes les couches dans un seul GeoPackage, le script les en sort ;
+un département sans littoral n'a pas de `zone_d_estran`, que le serveur exige). Il faut environ
+70 Go libres pendant l'opération. Le service refuse l'agent utilisateur Python par défaut (HTTP
+403) : le script en envoie un à lui. Après une nouvelle édition, monter `GROUND` dans `CacheLayer`.
+
+**À la main** :
+
 Page produit : https://geoservices.ign.fr/bdtopo (gratuit, licence ouverte Etalab 2.0).
 Choisir l'archive dont le nom contient :
 
