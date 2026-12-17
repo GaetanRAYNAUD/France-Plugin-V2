@@ -85,6 +85,7 @@ Le gain visuel le plus fort pour un effort moyen.
 | 1.5 Occupation du sol hors BD TOPO | **Corine Land Cover** (Copernicus, UE) ou **OCS GE** (IGN) | La BD TOPO ne décrit ni prairies ni landes herbacées ni pelouses alpines. Corine distingue prairies, pelouses naturelles, landes, végétation clairsemée, roches nues, glaciers, dunes, marais. Les cultures restent de l'herbe (artificielles) **Fait** le 16/12/2026 : CORINE 2018 via le WMS vectoriel de la Géoplateforme (glaciers, marais, tourbières, dunes, roches nues, éboulis, pelouses, landes). | M |
 | 1.6 Biome marais complet | `surface_hydrographique` nature `Marais` (déjà G=1) | `swamp` + nénuphars, chênes à lianes, fond de boue (déjà posé), eau peu profonde Biome `swamp` **fait** le 16/12/2026 ; nénuphars et chênes des marais **faits** le 16/12/2026. | S |
 | 1.7 Mangrove ? | — | Pas en métropole : retirer la couleur mangrove ou la garder pour les DOM-TOM (voir 9.4) **Décidé** : retirer la couleur mangrove. **Fait** le 16/12/2026. | S |
+| 1.8 Couleurs de l'herbe et des feuilles | Climat (1.4), datapack | Biomes du datapack teintés par région (`grass_color`, `foliage_color`) : vert franc en Bretagne, jaunâtre en Provence, foncé en montagne **Décidé** le 17/12/2026 : oui. | M |
 
 Section terminée. Méditerranée décidée : `plains` à terre, océans tièdes en mer (5.1).
 
@@ -98,6 +99,7 @@ Section terminée. Méditerranée décidée : `plains` à terre, océans tièdes
 | 2.4 Sols | **INRAE** GIS Sol (Base de données géographique des sols de France, 1/1 000 000) | Type de sol → bloc de surface : podzol (Landes, Vosges), terre grossière, argile, boue (tourbières) **Fait** le 16/12/2026 : carte des sols dominants INRAE (WFS Géoplateforme), 34 types regroupés en 10 classes de couches. | M |
 | 2.5 Dunes | `detail_orographique` `Dune` (249), Corine « plages, dunes, sable » | Sable sur l'emprise des dunes (Pilat, Landes) au lieu de l'herbe **Fait** le 16/12/2026 avec CORINE (biome `beach` hors estran) ; points `Dune` **écartés** (sans contour). | S |
 | 2.6 Volcans | `detail_orographique` `Volcan` (87), BRGM | Basalte, tuf et `magma_block` ? au sommet des puys **Décidé** : oui, sans `magma_block` (aucun volcan actif en France). **Fait** en partie le 16/12/2026 : basalte de la carte à nu sur les pentes des puys ; points `Volcan` **écartés** (sans contour). Considéré comme fait. | S |
+| 2.7 Chaos de rochers | Géologie (2.1), forêts | Blocs de pierre moussue sous les forêts sur granite et grès (Huelgoat, Fontainebleau) **Décidé** le 17/12/2026 : oui. | S |
 
 ## 3. Grottes, karst et eau souterraine
 
@@ -113,6 +115,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes **Fait** le 17/12/2026 : un pixel cyan dans `ground`, un bloc d'eau source qui s'écoule (couche `detail_hydrographique` facultative). | S |
 | 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc **Fait** le 17/12/2026 : pas de traitement à part, la chute vient du relief ; le plugin fait couler l'eau à chaque marche dès la génération (mise à jour de l'eau programmée), les hautes marches deviennent des chutes. | M |
 | 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel **Plus tard** : non pour l'instant, à reprendre si les grottes manquent. | S |
+| 3.7 Concrétions | Grottes karstiques (3.2) | Stalactites et stalagmites (`pointed_dripstone`) dans les grottes des calcaires, lichen lumineux, racines pendantes sous les forêts **Décidé** le 17/12/2026 : oui. | S |
 
 ## 4. Minerais
 
@@ -144,6 +147,8 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 6.3 Neige au sol en altitude | RGE ALTI + climat (1.4) | Couche de neige au-dessus d'une altitude qui dépend de l'exposition En partie : neige au sol sur `jagged_peaks` ; le reste vient des chutes de neige du jeu dans les biomes froids. | S |
 | 6.4 Marches des rivières | — | Les marches d'un bloc le long du cours coulent un peu : les fondre en cascades (3.5) ou poser des blocs d'eau courante orientés **Fait** le 17/12/2026 : chaque marche (eau d'au moins 2 blocs) coule dès la génération et donne un bloc d'eau courante au-dessus du palier bas (l'eau ne s'étale pas sur l'eau) ; les rives près des marches sont relevées d'un bloc pour qu'il n'en sorte pas. Mesuré sur l'Arve à Chamonix : aucune eau hors du lit. | M |
 | 6.5 Plafonds de profondeur | — | Réviser les plafonds par nature d'eau après des parties de test | S |
+| 6.6 Bords de l'eau vivants | `surface_hydrographique`, ruisseaux | Roseaux (canne à sucre) au bord de tous les étangs et rivières calmes, nénuphars sur les eaux dormantes, herbiers au fond des rivières **Décidé** le 17/12/2026 : oui. | S |
+| 6.7 Lacs d'altitude gelés | Climat (1.4), altitude | Glace sur les lacs de montagne selon la température **Décidé** le 17/12/2026 : oui. | S |
 
 ## 7. Végétation
 
@@ -155,6 +160,11 @@ Décidé : les deux, 4.2 par-dessus un fond 4.1 moins dense que vanilla.
 | 7.4 Limite des arbres | Altitude | Plus d'arbres au-dessus de ~2 200 m, pins rabougris juste en dessous En partie le 16/12/2026 : pierre (pas d'arbre) sous 1 °C de moyenne annuelle. **Fait** le 17/12/2026 : pins rabougris pour la moitié des conifères du biome `grove` (étage subalpin). | S |
 | 7.5 Forêts urbaines | — | **Clos** : on garde les petits « Bois » urbains (ex. square René-Viviani, polygone de 75×100 m dans Paris), ce sont de vrais espaces plantés | — |
 | 7.6 Fleurs, herbes hautes, fougères | Corine (1.5), altitude | Densité selon le milieu : prairies fleuries, pelouses alpines **Fait** le 17/12/2026 : selon le biome, prairies (`meadow`) fleuries (6 % de fleurs, 6 espèces), plaines herbeuses avec quelques fleurs, fougères sous les conifères (`taiga`, `grove`), herbe et muguet en forêt. | S |
+| 7.7 Sous-bois selon la pluie | Précipitations Météo-France (déjà récupérées, 1.4) | Forêts humides (Pays basque, Morvan, Vosges) : tapis de mousse, champignons, plus de fougères ; régions sèches (Provence, Languedoc) : herbe sèche, buissons morts **Décidé** le 17/12/2026 : oui. | S |
+| 7.8 Bois mort et litière | LiDAR HD (7.2) | Troncs couchés, feuilles mortes (`leaf_litter`) et buissons dans les vieilles futaies (canopée de plus de 20 m) **Décidé** le 17/12/2026 : oui. | S |
+| 7.9 Arbres le long des rivières | Eau, CORINE, BD TOPO | Bouleaux et chênes noirs plus serrés le long des cours d'eau là où il y a une forêt **Décidé** le 17/12/2026 : oui. | S |
+| 7.10 Étage subalpin | Altitude, CORINE (landes) | Buissons d'azalée (rhododendrons) et baies sucrées (myrtilles) dans les landes de montagne **Décidé** le 17/12/2026 : oui. | S |
+| 7.11 Dunes vivantes | CORINE (dunes, 2.5) | Herbe des dunes et buissons morts sur le sable du Pilat et des Landes **Décidé** le 17/12/2026 : oui. | S |
 
 ## 8. Relief
 
@@ -179,6 +189,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire **Décidé** : oui. | S à M |
 | 9.7 Prégénération | **Chunky** (installé) | Prégénérer des régions entières avant d'ouvrir à des joueurs | S |
 | 9.8 Saisons / météo réelle | Météo-France (API publique) | Pluie et neige selon la météo du jour à l'endroit du joueur ? Gadget **Tout à la fin** (comme 9.4) : non pour l'instant, idée gardée. | M |
+| 9.9 Faune sauvage | **INPN** / **OFB** (répartition des espèces) | Animaux selon le milieu : renards et lapins en forêt et lande, chèvres en haute montagne (bouquetins, chamois), loups là où l'OFB les recense (Alpes, Jura, Vosges), grenouilles dans les marais, saumons dans les rivières, dauphins en Méditerranée, abeilles et nids près des prairies fleuries. Sauvages seulement, pas d'élevage (philosophie) **Décidé** le 17/12/2026 : oui. | M |
 
 ## 10. Technique et outillage
 
