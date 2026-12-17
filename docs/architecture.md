@@ -55,9 +55,11 @@ Dans `$DATA_PATH` (BD TOPO IGN, une couche par GeoPackage, nom de table = nom de
 | `surface_hydrographique.gpkg`   | `WaterGeoPackageService`      | Lacs, rivières, mer, marais (profondeur calculée) ; sans fontaines ni bassins à sec |
 | `troncon_hydrographique.gpkg`   | `StreamGeoPackageService`     | Ruisseaux et canaux permanents, 1 bloc de profondeur |
 | `zone_d_estran.gpkg`            | `BeachGeoPackageService`      | Sable, galets, rochers                    |
+| `detail_hydrographique.gpkg`    | `SourceGeoPackageService`     | **Facultatif** : sources (points `Source`, 48 048 ; `Source captée` exclue) |
 
 Tous les services sont des singletons ouverts au chargement de `Main` / `GenerationManager` :
-un fichier manquant empêche le serveur de démarrer. Les routes et voies ferrées
+un fichier manquant empêche le serveur de démarrer, sauf `detail_hydrographique.gpkg` (sans lui, pas de
+source). Les routes et voies ferrées
 (`troncon_de_route`, `troncon_de_voie_ferree`) ne sont plus lues : voir
 [Éléments artificiels retirés](#éléments-artificiels-retirés).
 
@@ -85,7 +87,8 @@ L'archive décompressée contient déjà un GeoPackage par couche, rangé par th
 `BDTOPO/1_DONNEES_LIVRAISON_*/BDT_*_GPKG_LAMB93_FXX_ED*/<THEME>/<couche>.gpkg`. Copier dans
 `data/` les fichiers du tableau ci-dessus (environ 42 Go) : `OCCUPATION_DU_SOL/zone_de_vegetation`,
 `OCCUPATION_DU_SOL/zone_d_estran`, `HYDROGRAPHIE/surface_hydrographique`,
-`HYDROGRAPHIE/troncon_hydrographique`. Le thème `TRANSPORT` n'est plus utilisé.
+`HYDROGRAPHIE/troncon_hydrographique`, et si possible `HYDROGRAPHIE/detail_hydrographique`
+(sources, facultatif). Le thème `TRANSPORT` n'est plus utilisé.
 
 Ensuite, alléger les fichiers en retirant les colonnes que le serveur ne lit pas :
 
@@ -157,6 +160,7 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `(0,0,profondeur+1)` | Eau                                   | Lit creusé sous la surface : terre (≤ 2) ou gravier, eau au-dessus |
 | `(0,1,profondeur+1)` | Marais                                | Fond de boue + eau, nénuphars, chênes des marais          |
 | `Color.WHITE`        | Glacier, névé                         | Neige sur 4 blocs de glace compacte, suit le relief       |
+| `(0,255,255)`        | Source (un pixel, 3.4)                | Bloc d'eau source à la surface, qui s'écoule dans la pente (`scheduleFluidUpdate` dans le populator) |
 | noir / transparent   | Pas de donnée (champs, prairies, villes) | Herbe                                                  |
 | autre                | Inconnu                               | Pierre                                                    |
 

@@ -53,7 +53,8 @@ Tout respecte la philosophie « uniquement la nature » ([CLAUDE.md](../CLAUDE.m
 | 16/12/2026 | 6.1 Glaciers, 6.3 en partie (neige des pics), 7.4 en partie (pierre au-dessus de la limite des arbres), mer à 0 m | `0e269b3` |
 | 17/12/2026 | 10.1 Versions des caches | `f318723` |
 | 17/12/2026 | 4.1 et 4.3 Minerais | `2fa399a` |
-| 17/12/2026 | 8.3 Demi-dalles | « Lay slabs » |
+| 17/12/2026 | 8.3 Demi-dalles | `67b609a` |
+| 17/12/2026 | 3.4 Sources | « Add springs » |
 
 ---
 
@@ -95,7 +96,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | **3.1 Grottes réelles comme points d'ancrage** | `detail_orographique` `Grotte` (8 319) et `Gouffre` (1 760) ; **BRGM BD Cavités** (inventaire national des cavités souterraines, via Géorisques) pour les seules cavités naturelles | Une entrée de grotte à chaque point, puis un réseau généré (carver procédural seedé sur la position) qui s'enfonce sous le relief. Les gouffres deviennent des puits verticaux | L |
 | 3.2 Grottes dans les calcaires seulement | Géologie (2.1) | Réseaux karstiques denses là où la roche est calcaire (Causses, Vercors, Jura), presque rien dans le granite | M (après 2.1) |
 | 3.3 Pertes → résurgences | `detail_hydrographique` `Perte` / `Résurgence` | Relier chaque perte à la résurgence la plus plausible (même bassin, plus bas, la plus proche) par une rivière souterraine creusée dans la roche. Exemple réel : le Doubs et la Loue | L |
-| 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes | S |
+| 3.4 Sources | `Source` (48 048 ; `Source captée` exclue car artificielle) | Un bloc de source d'eau qui coule à la surface : petits ruisseaux réalistes **Fait** le 17/12/2026 : un pixel cyan dans `ground`, un bloc d'eau source qui s'écoule (couche `detail_hydrographique` facultative). | S |
 | 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc | M |
 | 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel **Plus tard** : non pour l'instant, à reprendre si les grottes manquent. | S |
 

@@ -33,6 +33,12 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
      */
     public static final Color GLACIER_COLOR = Color.WHITE;
 
+    /**
+     * A spring of the BD TOPO (roadmap 3.4), one pixel: a water source block that flows down the slope. Must match
+     * {@code SourceGeoPackageService.SOURCE_COLOR} on the server.
+     */
+    public static final Color SOURCE_COLOR = new Color(0, 255, 255);
+
     public static final Color BUSH_COLOR = new Color(0, 200, 0);
 
     /**

@@ -52,6 +52,12 @@ public class FranceBlockPopulator extends BlockPopulator {
                 BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
 
                 Color ground = GROUND_SERVICE.getData(blockPos);
+                if (GroundService.SOURCE_COLOR.equals(ground)) {
+                    // The water of the chunk does not flow until something updates it: a spring must run at once
+                    limitedRegion.scheduleFluidUpdate(blockPos.getX(), FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight()), blockPos.getZ());
+                    continue;
+                }
+
                 if (GroundService.isMarsh(ground)) {
                     populateMarsh(random, limitedRegion, blockPos);
                     continue;

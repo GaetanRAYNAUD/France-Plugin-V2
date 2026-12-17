@@ -4,6 +4,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateServic
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CorineLandCoverService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.VegetationGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
@@ -28,6 +29,8 @@ public class GenerationManager {
     private static final StreamGeoPackageService STREAM_SERVICE = StreamGeoPackageService.getInstance();
 
     private static final BeachGeoPackageService BEACH_SERVICE = BeachGeoPackageService.getInstance();
+
+    private static final SourceGeoPackageService SOURCE_SERVICE = SourceGeoPackageService.getInstance();
 
     public static GenerationManager getInstance() {
         return Holder.INSTANCE;
@@ -71,6 +74,7 @@ public class GenerationManager {
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         VEGETATION_SERVICE.paint(boundingBox, graphics);
+        SOURCE_SERVICE.paint(boundingBox, graphics); //Before streams and water: a spring on them is covered
         STREAM_SERVICE.paint(boundingBox, graphics); //Before water: rivers keep their computed depth
         WATER_SERVICE.paint(boundingBox, graphics);
         BEACH_SERVICE.paint(boundingBox, graphics);

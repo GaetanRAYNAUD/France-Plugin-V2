@@ -132,6 +132,13 @@ public class FranceChunkGenerator extends ChunkGenerator {
 
                 fillRock(chunkData, x, z, top, seaLevel, rock);
 
+                if (GroundService.SOURCE_COLOR.equals(ground)) {
+                    // Spring: a water source in place of the surface block, set flowing by FranceBlockPopulator
+                    layers(chunkData, x, z, top, GeologyService.soil(geology).layers());
+                    chunkData.setBlock(x, top, z, Material.WATER);
+                    continue;
+                }
+
                 if (GroundService.GRAVEL_COLOR.equals(ground)) {
                     chunkData.setBlock(x, top, z, Material.GRAVEL);
                 } else if (GroundService.ROCHER_COLOR.equals(ground)) {

@@ -34,7 +34,7 @@ public enum CacheLayer {
     CORINE_RAW("corine_raw", 1),
     SOIL_RAW("soil_raw", 1),
     ELEVATION("elevation", 2, ELEVATION_RAW), // 2: decimetres kept on land (slabs, roadmap 8.3)
-    GROUND("ground", 1),
+    GROUND("ground", 2), // 2: springs (roadmap 3.4)
     BIOME("biome", 1, GROUND, ELEVATION, CORINE_RAW),
     GEOLOGY("geology", 1, SOIL_RAW);
 

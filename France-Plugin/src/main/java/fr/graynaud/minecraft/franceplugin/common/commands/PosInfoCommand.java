@@ -107,6 +107,8 @@ public class PosInfoCommand {
             return "Lande ligneuse (buissons)";
         } else if (GroundService.SUGAR_COLOR.equals(ground)) {
             return "Canne à sucre";
+        } else if (GroundService.SOURCE_COLOR.equals(ground)) {
+            return "Source";
         } else if (GroundService.GLACIER_COLOR.equals(ground)) {
             return "Glacier, névé";
         } else if (GroundService.isMarsh(ground)) {

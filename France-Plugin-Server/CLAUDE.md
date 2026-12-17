@@ -15,8 +15,9 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   (`surface_hydrographique`, `troncon_hydrographique`, `zone_de_vegetation`, `zone_d_estran`,
   chacun en `.gpkg`), `climate_stations.csv` (`python -I ../tools/fetch_climate.py <DATA_PATH>`) et
   `geology.json` (`python -I ../tools/fetch_geology.py <DATA_PATH>`).
-  Tous obligatoires : un fichier manquant empêche le démarrage. Facultatif : `charm50.gpkg`
-  (`python -I ../tools/fetch_charm50.py <DATA_PATH>`), roche au 1/50 000.
+  Tous obligatoires : un fichier manquant empêche le démarrage. Facultatifs : `charm50.gpkg`
+  (`python -I ../tools/fetch_charm50.py <DATA_PATH>`), roche au 1/50 000, et
+  `detail_hydrographique.gpkg` (BD TOPO), sources.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat).
 
