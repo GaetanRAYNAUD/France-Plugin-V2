@@ -18,6 +18,12 @@ spawn:
   longitude: 2.96439
 
 # 9.9 Wild animals: foxes, rabbits, wolves in the mountain woods, goats on the high slopes, frogs, salmon, bees,
-#     spawned with the chunks; no farm animals (sheep, cows, pigs, chickens, horses). Off: the vanilla animals.
+#     spawned with the chunks; the farm animals as their wild counterparts (11.3: wild boars, pheasants, mouflons,
+#     horses and bulls of the Camargue, donkeys, sea turtles). Off: the vanilla animals.
 #     Changing it rewrites the datapack and stops the server once.
 wildlife: true
+
+# 11.5 The wandering trader also sells what France does not grow (cocoa, corals, glow berries, mycelium, resin,
+#      armadillo scutes, cinnabar, axolotls...) and what grows in a single region (tuff, calcite, basalt, sweet
+#      berries, azaleas, cobwebs, turtle scutes, snow). Changing it rewrites the datapack and stops the server once.
+trader-offers: true

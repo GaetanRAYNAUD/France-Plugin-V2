@@ -477,6 +477,21 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     portail de l'End : 12 cadres tournés vers l'intérieur autour d'un creux de 3 × 3, sur un sol de
     pierre de 5 × 5. Comme dans Minecraft, chaque cadre a une chance sur 10 d'avoir déjà son œil.
     Vérifié le 18/12/2026 dans un gouffre des Causses (43.87578, 3.69038), 60 blocs sous la surface.
+  - **Marchand ambulant** (11.5, `TraderOffers`, `trader-offers` dans `config.yml`) : les offres
+    du marchand sont des données depuis Minecraft 26 (`villager_trade`, `trade_set`). Le datapack
+    ajoute 27 offres (`france:wandering_trader/*`) à ses offres courantes par le tag
+    `minecraft:villager_trade/wandering_trader/common` (`replace: false`) : ce que la France
+    métropolitaine n'a pas (fèves de cacao, coraux et éventails, baies lumineuses, mycélium, résine,
+    écailles de tatou, cinabre, arbuste rouge, axolotl) et ce qu'on ne trouve que dans une région
+    (tuf, calcite, basalte, baies sucrées, azalées, toiles d'araignée, écailles de tortue, neige). Il
+    vend déjà en vanilla les pousses des arbres exotiques, les blocs de corail, le cactus. Il achète
+    aussi (vanilla) seaux d'eau, lait, pommes de terre cuites… contre des émeraudes. Avec la faune
+    (`wildlife`), `BiomeVariants` met les variantes `_dry` dans les tags
+    `spawns_warm_variant_farm_animals` et `spawns_warm_variant_frogs` et les `_mountain` dans les
+    `cold` : poules, vaches, cochons et grenouilles chauds en Méditerranée (œufs bruns, perlucioles
+    nacrées), froids en montagne (œufs bleus, perlucioles vertes). Vérifié en Camargue et dans le
+    Queyras ; les offres elles-mêmes ne sont tirées qu'à l'ouverture par un joueur, pas vérifiées
+    sans client.
   - **Lave** (11.1, `LavaGenerator`, après les grottes) : sans lave, pas d'obsidienne, donc pas de
     portail du Nether. Poches à moitié pleines de lave sous une surface plate, un peu d'air au-dessus :
     partout près du fond (une cellule de 48 blocs sur trois environ, de 6 à 25 blocs au-dessus de la

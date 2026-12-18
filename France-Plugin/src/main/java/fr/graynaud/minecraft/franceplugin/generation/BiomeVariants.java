@@ -249,6 +249,38 @@ public final class BiomeVariants {
             }
         }
 
+        changed |= writeFarmVariants(datapack, wildlife);
+        return changed;
+    }
+
+    /**
+     * Roadmap 11.5: the warm variants of the farm animals (brown eggs) and frogs (pearlescent froglight) under the
+     * Mediterranean climate, the cold ones (blue eggs, verdant froglight) in the mountains, through the vanilla biome
+     * tags that choose them.
+     */
+    private static boolean writeFarmVariants(Path datapack, boolean wildlife) throws IOException {
+        Path tags = datapack.resolve("data").resolve("minecraft").resolve("tags").resolve("worldgen").resolve("biome");
+        boolean changed = false;
+        for (String tagName : List.of("spawns_warm_variant_farm_animals", "spawns_cold_variant_farm_animals", "spawns_warm_variant_frogs",
+                                      "spawns_cold_variant_frogs")) {
+            Climate climate = tagName.contains("warm") ? Climate.DRY : Climate.MOUNTAIN;
+            Path file = tags.resolve(tagName + ".json");
+            if (!wildlife) {
+                changed |= Files.deleteIfExists(file);
+                continue;
+            }
+            JsonArray values = new JsonArray();
+            BASES.forEach(base -> values.add(NAMESPACE + ":" + name(base, climate)));
+            JsonObject tag = new JsonObject();
+            tag.addProperty("replace", false);
+            tag.add("values", values);
+            byte[] content = GSON.toJson(tag).getBytes(StandardCharsets.UTF_8);
+            Files.createDirectories(tags);
+            if (!Files.exists(file) || !Arrays.equals(content, Files.readAllBytes(file))) {
+                Files.write(file, content);
+                changed = true;
+            }
+        }
         return changed;
     }
 

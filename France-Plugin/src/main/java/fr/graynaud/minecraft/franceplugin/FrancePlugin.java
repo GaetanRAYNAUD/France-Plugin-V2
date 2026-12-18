@@ -10,6 +10,7 @@ import fr.graynaud.minecraft.franceplugin.common.commands.TpLieuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
 import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
+import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import io.papermc.paper.datapack.Datapack;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -88,6 +89,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             boolean datapackChanged = syncResource("datapack/pack.mcmeta", metaPath);
             datapackChanged |= syncResource("datapack/overworld.json", dimensionPath);
             datapackChanged |= BiomeVariants.write(datapackPath, getConfig().getBoolean("wildlife", true));
+            datapackChanged |= TraderOffers.write(datapackPath, getConfig().getBoolean("trader-offers", true));
 
             boolean generatorDeclared = declareGenerator(serverProperties.levelName);
 

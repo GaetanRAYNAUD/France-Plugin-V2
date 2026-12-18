@@ -33,6 +33,22 @@ Résultat : 1 088 objets obtenables, 446 introuvables. Ce qui manque, par cause 
 Le calcul surestime un peu les manques : il ne suit pas tout (par exemple les disques obtenus quand un
 squelette tue un creeper, ou les fleurs que fait pousser la poudre d'os).
 
+### Après 11.1 à 11.5 (18/12/2026)
+
+Recalculé avec la lave, les portails, les animaux, les plantes et géodes générés, et cette fois les
+offres du marchand ambulant (que le premier calcul oubliait : en vanilla il vend déjà les pousses de
+cerisier, jungle, mangrove, chêne pâle et peuplier, les blocs de corail, le cactus, le sable rouge, la
+mousse, les teintures…) : **1 377 objets obtenables, 160 introuvables** (dont 177 viennent du Nether
+et 29 de l'End). Ce qui reste :
+
+- le butin des structures et l'archéologie (disques, gabarits, tessons, masse, clés, éclats d'écho,
+  sculk, prismarine, éponge, cœur de la mer, totem, cartes, œuf de renifleur) : roadmap 11.6 et 11.7 ;
+- le cube de soufre (monstre des grottes de soufre, absentes) ;
+- des faux manques que le calcul ne suit pas : feuilles des arbres exotiques (pousse plantée puis
+  cisaille), racines de palétuvier, fleur de cactus, têtes (creeper chargé), trident (noyé), œufs
+  bleus et bruns (poules froides et chaudes, voir 11.5), statues du golem de cuivre, têtard, neige
+  poudreuse (chaudron sous la neige), pomme de terre empoisonnée.
+
 
 ## Ce que le générateur pose
 
