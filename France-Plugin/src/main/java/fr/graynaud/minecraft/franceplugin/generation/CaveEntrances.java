@@ -3,6 +3,9 @@ package fr.graynaud.minecraft.franceplugin.generation;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.EndPortalFrame;
 import org.bukkit.generator.ChunkGenerator;
 
 import java.awt.Color;
@@ -23,6 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  * The shape of each entrance is drawn once from the world seed and its position (and the elevation around it), so that
  * every chunk it crosses digs the same one. Entrances in water are left out, except potholes in a stream.
+ * <p>
+ * Roadmap 11.2: one pothole in {@value #PORTAL_RARITY} holds an End portal frame on the floor of its chamber, in place of
+ * the strongholds this world does not have. As in vanilla, each frame block already holds an eye one time in ten.
  */
 public final class CaveEntrances {
 
@@ -99,7 +105,22 @@ public final class CaveEntrances {
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
-    private static final Map<Entrance, List<Capsule>> SHAPES = new ConcurrentHashMap<>();
+    /**
+     * One pothole in this many holds an End portal.
+     */
+    static final int PORTAL_RARITY = 8;
+
+    private static final int PORTAL_EYE_CHANCE = 10;
+
+    /**
+     * The hollow of an entrance, and the centre of the floor of its End portal ({@code null} for none).
+     */
+    private record Shape(List<Capsule> capsules, BlockPos portal) {
+    }
+
+    private static final Shape NONE = new Shape(List.of(), null);
+
+    private static final Map<Entrance, Shape> SHAPES = new ConcurrentHashMap<>();
 
     private CaveEntrances() {
     }
@@ -133,9 +154,12 @@ public final class CaveEntrances {
                         continue;
                     }
 
-                    List<Capsule> shapes = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, chunkData.getMinHeight()));
-                    for (Capsule capsule : shapes) {
+                    Shape shape = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, chunkData.getMinHeight()));
+                    for (Capsule capsule : shape.capsules()) {
                         dig(chunkData, capsule, minX, minZ, floors);
+                    }
+                    if (shape.portal() != null) {
+                        portal(chunkData, seed, shape.portal(), minX, minZ);
                     }
                 }
             }
@@ -170,11 +194,11 @@ public final class CaveEntrances {
         }
     }
 
-    private static List<Capsule> shapes(Entrance entrance, long seed, int minHeight) {
+    private static Shape shapes(Entrance entrance, long seed, int minHeight) {
         Color ground = GROUND_SERVICE.getData(new BlockPos(entrance.x(), 0, entrance.z()));
         if (GroundService.isWater(ground) && (GroundService.isSea(ground) || GroundService.waterDepth(ground) > 1 || !entrance.pothole())) {
             // A pothole in a stream (Padirac) swallows it; in a lake, a river or the sea it would be a lake drain
-            return List.of();
+            return NONE;
         }
 
         Random random = new Random(seed ^ (entrance.x() * 341873128712L + entrance.z() * 132897987541L) ^ 0x47524F54L);
@@ -190,7 +214,11 @@ public final class CaveEntrances {
             double bottomZ = z + random.nextDouble() * 4 - 2;
             shapes.add(new Capsule(x, top + 1, z, bottomX, top - depth, bottomZ, radius, 1));
             shapes.add(new Capsule(bottomX, top - depth, bottomZ, bottomX, top - depth, bottomZ, CHAMBER_RADIUS, CHAMBER_FLATNESS));
-            return shapes;
+            BlockPos portal = random.nextInt(PORTAL_RARITY) == 0
+                              ? new BlockPos((int) Math.floor(bottomX), (int) Math.floor(top - depth - CHAMBER_RADIUS * CHAMBER_FLATNESS) + 1,
+                                             (int) Math.floor(bottomZ))
+                              : null;
+            return new Shape(shapes, portal);
         }
 
         // Into the hill: towards the highest ground at LOOK blocks, at random on flat ground
@@ -217,7 +245,42 @@ public final class CaveEntrances {
             z = nextZ;
         }
         shapes.add(new Capsule(x, y, z, x, y, z, CHAMBER_RADIUS, CHAMBER_FLATNESS));
-        return shapes;
+        return new Shape(shapes, null);
+    }
+
+    /**
+     * An End portal frame of 12 blocks around a 3 × 3 hollow, facing inwards, on a 5 × 5 floor of stone, centred on
+     * {@code centre} (the Y of the frame). Only the blocks inside the chunk are set.
+     */
+    private static void portal(ChunkGenerator.ChunkData chunkData, long seed, BlockPos centre, int minX, int minZ) {
+        Random random = new Random(seed ^ (centre.getX() * 341873128712L + centre.getZ() * 132897987541L) ^ 0x454E4450L);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+                boolean ring = !corner && (Math.abs(dx) == 2 || Math.abs(dz) == 2);
+                // Drawn for every block, inside the chunk or not, so that the eyes do not depend on the chunk
+                boolean eye = ring && random.nextInt(PORTAL_EYE_CHANCE) == 0;
+                int x = centre.getX() + dx - minX;
+                int z = centre.getZ() + dz - minZ;
+                if (x < 0 || x > 15 || z < 0 || z > 15) {
+                    continue;
+                }
+                int y = centre.getY();
+                chunkData.setBlock(x, y - 1, z, Material.STONE);
+                if (ring) {
+                    BlockFace facing = dz == -2 ? BlockFace.SOUTH : dz == 2 ? BlockFace.NORTH : dx == -2 ? BlockFace.EAST : BlockFace.WEST;
+                    BlockData frame = Material.END_PORTAL_FRAME.createBlockData(data -> {
+                        ((EndPortalFrame) data).setFacing(facing);
+                        ((EndPortalFrame) data).setEye(eye);
+                    });
+                    chunkData.setBlock(x, y, z, frame);
+                } else {
+                    chunkData.setBlock(x, y, z, Material.CAVE_AIR);
+                }
+                chunkData.setBlock(x, y + 1, z, Material.CAVE_AIR);
+                chunkData.setBlock(x, y + 2, z, Material.CAVE_AIR);
+            }
+        }
     }
 
     private static double surface(int x, int z, int minHeight) {

@@ -221,8 +221,8 @@ par la nature d'abord, sinon par un moyen discret. Décisions du 18/12/2026 :
 
 | # | Idée | Décision | Taille |
 |---|------|----------|--------|
-| 11.1 Lave | Sans lave ni obsidienne, pas de portail vers le Nether (blaze rods, potions, quartz, netherite) | Poches de lave au fond, près de la bedrock, et plus près de la surface sous les volcans (roches volcaniques) | M |
-| 11.2 Portails de l'End | Sans forteresse (stronghold), l'End est inaccessible (elytra, shulkers, pierre de l'End) | Portails naturels au fond des gouffres et des grandes cavernes profondes | M |
+| 11.1 Lave | Sans lave ni obsidienne, pas de portail vers le Nether (blaze rods, potions, quartz, netherite) | Poches de lave au fond, près de la bedrock, et plus près de la surface sous les volcans (roches volcaniques). **Fait** le 18/12/2026 (`LavaGenerator`). | M |
+| 11.2 Portails de l'End | Sans forteresse (stronghold), l'End est inaccessible (elytra, shulkers, pierre de l'End) | Portails naturels au fond des gouffres et des grandes cavernes profondes. **Fait** le 18/12/2026 pour les gouffres : un sur 8 (~220) porte un cadre de portail au sol de sa salle ; les grandes cavernes restent à faire. | M |
 | 11.3 Animaux d'élevage sauvages | Plumes, œufs, laine de couleur, cuir, lait et viandes manquent | Équivalents sauvages réels : sanglier (cochon), mouflon (mouton), faisan (poule), chevaux et taureaux de Camargue (cheval, vache), ânes, tortues marines en Méditerranée ; désactivables avec la faune (`wildlife`) | M |
 | 11.4 Plantes de France manquantes | Citrouille, melon, betterave, tournesol, lilas, pivoine, tulipes, mousse, toiles d'araignée, champignons géants, géodes d'améthyste | Ajoutées, rares, là où elles sont plausibles | M |
 | 11.5 Marchand ambulant | Bois exotiques (cerisier, jungle, mangrove, chêne pâle, peuplier), corail, cactus, cacao… | Le marchand ambulant de Minecraft les vend en plus, contre des émeraudes | S |

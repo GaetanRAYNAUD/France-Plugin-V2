@@ -226,6 +226,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
 
         OreGenerator.place(chunkData, worldInfo.getSeed(), chunkX, chunkZ, tops, rocks, deposits, biomes);
         KarstGenerator.carve(chunkData, worldInfo.getSeed(), chunkX, chunkZ, floors, rocks);
+        LavaGenerator.carve(chunkData, worldInfo.getSeed(), chunkX, chunkZ, floors);
     }
 
     /**

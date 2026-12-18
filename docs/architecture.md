@@ -472,6 +472,19 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     graine du monde et de la position, la même pour chaque chunk traversé. Pas d'entrée dans l'eau,
     sauf un gouffre dans un ruisseau d'un bloc (Padirac), qui l'avale. Mesuré : l'aven Armand,
     puits de 66 blocs (75 m en vrai).
+  - **Portails de l'End** (11.2, `CaveEntrances`) : ce monde n'a pas de forteresses. Un gouffre
+    sur 8 (tiré de la graine et de la position, soit ~220) porte au sol de sa salle un cadre de
+    portail de l'End : 12 cadres tournés vers l'intérieur autour d'un creux de 3 × 3, sur un sol de
+    pierre de 5 × 5. Comme dans Minecraft, chaque cadre a une chance sur 10 d'avoir déjà son œil.
+    Vérifié le 18/12/2026 dans un gouffre des Causses (43.87578, 3.69038), 60 blocs sous la surface.
+  - **Lave** (11.1, `LavaGenerator`, après les grottes) : sans lave, pas d'obsidienne, donc pas de
+    portail du Nether. Poches à moitié pleines de lave sous une surface plate, un peu d'air au-dessus :
+    partout près du fond (une cellule de 48 blocs sur trois environ, de 6 à 25 blocs au-dessus de la
+    bedrock), et sous les roches volcaniques de la carte géologique (code 7, basaltes et
+    rhyolites : Chaîne des Puys, Cantal, Velay…) de 25 à 50 blocs sous la surface (une cellule de
+    64 blocs sur deux). Jamais à moins de 15 blocs du sol ou du fond de l'eau ; la roche et le sol au
+    centre de chaque poche sont lus dans les tuiles, la même poche d'un chunk à l'autre. Une poche
+    qui croise une grotte s'y déverse. Mesuré à Salers : lave entre 33 et 67 blocs sous la surface.
   - **Arbres remarquables** (7.3, `RemarkableTrees`, à la fin du peuplement) : les 1 223 points
     `Arbre` de `lieu_dit_non_habite`, servis par `GET /trees` (`PlaceService`). Essence lue dans
     le nom (sans accents) : sapin, épicéa, cèdre, séquoia, mélèze, pin, if, cyprès… donnent un
