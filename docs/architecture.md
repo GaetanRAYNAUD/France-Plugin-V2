@@ -485,6 +485,12 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     64 blocs sur deux). Jamais à moins de 15 blocs du sol ou du fond de l'eau ; la roche et le sol au
     centre de chaque poche sont lus dans les tuiles, la même poche d'un chunk à l'autre. Une poche
     qui croise une grotte s'y déverse. Mesuré à Salers : lave entre 33 et 67 blocs sous la surface.
+  - **Géodes d'améthyste** (11.4, `GeodeGenerator`, après la lave) : comme en vanilla, une boule
+    creuse de 4,5 à 6 blocs de rayon (basalte lisse, calcite, améthyste dont un bloc sur 12
+    bourgeonnant, cristaux sur un bloc du fond sur 4), de 25 à 70 blocs sous la surface, dans une
+    cellule de 128 blocs sur 6. Jamais à moins de 10 blocs du sol ; une géode qui croise une
+    grotte s'y ouvre. Toiles d'araignée (11.4, `CaveEntrances`) : un bloc d'air sur 6 sous la roche
+    au plafond de la salle du fond de chaque grotte et gouffre.
   - **Arbres remarquables** (7.3, `RemarkableTrees`, à la fin du peuplement) : les 1 223 points
     `Arbre` de `lieu_dit_non_habite`, servis par `GET /trees` (`PlaceService`). Essence lue dans
     le nom (sans accents) : sapin, épicéa, cèdre, séquoia, mélèze, pin, if, cyprès… donnent un
@@ -627,7 +633,12 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   recense le loup dans les Alpes, le Jura, les Vosges, les Pyrénées et le Massif central, tous en
   partie au-dessus de 1 000 m) ; chèvres (bouquetins, chamois) sur les sommets, les prairies et
   les pentes ventées de montagne ; grenouilles dans les marais et au bord des rivières ; saumons
-  dans les rivières, sans calmars. Les océans restent vanilla (dauphins de la Méditerranée tiède).
+  dans les rivières, sans calmars. Plantes ajoutées pour que tout soit obtenable (roadmap 11.4,
+  `FranceBlockPopulator`) : tournesols, lilas, pivoines et rosiers parmi les fleurs des prairies et
+  des plaines, tulipes sauvages dans les pelouses sèches du Midi, une citrouille, un melon (Midi)
+  ou une betterave sauvage mûre (sur terre labourée, que la plante garde humide) sur une colonne de
+  plaine sur 6 000, blocs de mousse et champignons géants (un sur 8 000 colonnes) dans les bois
+  humides. Les océans restent vanilla (dauphins de la Méditerranée tiède).
   Les animaux naissent avec le chunk (`shouldGenerateMobs`), comme en vanilla. Abeilles : un nid
   avec 2 ou 3 abeilles sur le tronc d'un feuillu sur 20 dans les plaines et prairies, 1 sur 60 dans
   les bois. Sans `wildlife`, les animaux vanilla des biomes, sans nid.

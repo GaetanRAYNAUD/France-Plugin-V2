@@ -116,6 +116,16 @@ public class FranceBlockPopulator extends BlockPopulator {
      */
     private static final int SWAMP_TREE_RARITY = 120;
 
+    /**
+     * One wild pumpkin, melon or beet every {@code n} grassy plains columns.
+     */
+    private static final int WILD_CROP_RARITY = 6000;
+
+    /**
+     * One giant mushroom every {@code n} columns of wet woods.
+     */
+    private static final int GIANT_MUSHROOM_RARITY = 8000;
+
     private static final Ageable BERRY_BUSH;
 
     private static final Material[] MEADOW_FLOWERS = {Material.DANDELION, Material.POPPY, Material.CORNFLOWER, Material.OXEYE_DAISY,
@@ -123,9 +133,28 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     private static final Material[] PLAINS_FLOWERS = {Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.CORNFLOWER};
 
+    /**
+     * Roadmap 11.4: the wild tulips of the dry south among the flowers of its grasslands.
+     */
+    private static final Material[] DRY_FLOWERS = {Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.RED_TULIP,
+                                                   Material.ORANGE_TULIP, Material.PINK_TULIP, Material.WHITE_TULIP};
+
+    /**
+     * Roadmap 11.4: the tall flowers of the meadows, a few of them.
+     */
+    private static final Material[] TALL_FLOWERS = {Material.SUNFLOWER, Material.LILAC, Material.PEONY, Material.ROSE_BUSH};
+
+    /**
+     * Roadmap 11.4: ripe wild beets, on farmland that the crop keeps from drying out.
+     */
+    private static final BlockData RIPE_BEETROOTS;
+
     private static final Bisected TOP_TALL_GRASS;
 
     static {
+        Ageable beetroots = (Ageable) Material.BEETROOTS.createBlockData();
+        beetroots.setAge(beetroots.getMaximumAge());
+        RIPE_BEETROOTS = beetroots;
         for (int i = 0; i < LEAF_LITTER.length; i++) {
             LEAF_LITTER[i] = Bukkit.createBlockData("minecraft:leaf_litter[segment_amount=" + (i + 1) + ",facing=" + new String[]{"north", "east", "south", "west"}[i] + "]");
         }
@@ -385,14 +414,28 @@ public class FranceBlockPopulator extends BlockPopulator {
             roll = random.nextInt(1000);
         }
 
+        if (Biome.PLAINS.equals(biome) && random.nextInt(WILD_CROP_RARITY) == 0) {
+            // Roadmap 11.4: a wild pumpkin, a melon in the south, a wild beet
+            int crop = random.nextInt(3);
+            if (crop == 2) {
+                region.setType(x, surface, z, Material.FARMLAND);
+                region.setBlockData(x, surface + 1, z, RIPE_BEETROOTS);
+            } else {
+                region.setType(x, surface + 1, z, crop == 1 && dry ? Material.MELON : Material.PUMPKIN);
+            }
+            return;
+        }
+
         if (dry && (Biome.MEADOW.equals(biome) || Biome.PLAINS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome))) {
             // Roadmap 7.7: the dry grasslands of the south, yellow grass and dead bushes among the flowers
-            plant = roll < 5 ? PLAINS_FLOWERS[random.nextInt(PLAINS_FLOWERS.length)] : roll < 10 ? Material.DEAD_BUSH : roll < 40 ? Material.TALL_DRY_GRASS
+            plant = roll < 5 ? DRY_FLOWERS[random.nextInt(DRY_FLOWERS.length)] : roll < 10 ? Material.DEAD_BUSH : roll < 40 ? Material.TALL_DRY_GRASS
                     : roll < 160 ? Material.SHORT_DRY_GRASS : roll < 200 ? Material.SHORT_GRASS : null;
         } else if (Biome.MEADOW.equals(biome)) {
-            plant = roll < 60 ? MEADOW_FLOWERS[random.nextInt(MEADOW_FLOWERS.length)] : roll < 90 ? Material.TALL_GRASS : roll < 340 ? Material.SHORT_GRASS : null;
+            plant = roll < 60 ? MEADOW_FLOWERS[random.nextInt(MEADOW_FLOWERS.length)] : roll < 64 ? TALL_FLOWERS[random.nextInt(TALL_FLOWERS.length)]
+                    : roll < 90 ? Material.TALL_GRASS : roll < 340 ? Material.SHORT_GRASS : null;
         } else if (Biome.PLAINS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
-            plant = roll < 8 ? PLAINS_FLOWERS[random.nextInt(PLAINS_FLOWERS.length)] : roll < 23 ? Material.TALL_GRASS : roll < 143 ? Material.SHORT_GRASS : null;
+            plant = roll < 8 ? PLAINS_FLOWERS[random.nextInt(PLAINS_FLOWERS.length)] : roll < 9 ? TALL_FLOWERS[random.nextInt(TALL_FLOWERS.length)]
+                    : roll < 23 ? Material.TALL_GRASS : roll < 143 ? Material.SHORT_GRASS : null;
         } else if (Biome.FOREST.equals(biome)) {
             int ferns = wet ? 60 : 30;
             plant = roll < 3 ? Material.LILY_OF_THE_VALLEY : roll < 3 + ferns ? Material.FERN : roll < 43 + ferns ? Material.SHORT_GRASS : null;
@@ -406,7 +449,8 @@ public class FranceBlockPopulator extends BlockPopulator {
         if (plant == null) {
             return;
         }
-        if (plant == Material.TALL_GRASS || plant == Material.LARGE_FERN) {
+        if (plant == Material.TALL_GRASS || plant == Material.LARGE_FERN || plant == Material.SUNFLOWER || plant == Material.LILAC || plant == Material.PEONY
+            || plant == Material.ROSE_BUSH) {
             if (!region.getType(x, surface + 2, z).isAir()) {
                 return;
             }
@@ -455,12 +499,22 @@ public class FranceBlockPopulator extends BlockPopulator {
         }
         roll -= litter;
         if (rain >= WET) {
+            if (random.nextInt(GIANT_MUSHROOM_RARITY) == 0) {
+                // Roadmap 11.4: a giant mushroom in the wet woods, now and then
+                region.setType(x, surface, z, Material.PODZOL);
+                region.generateTree(new Location(region.getWorld(), x, surface + 1, z), random,
+                                    random.nextBoolean() ? TreeType.BROWN_MUSHROOM : TreeType.RED_MUSHROOM);
+                return;
+            }
             if (roll < 50) {
                 region.setType(x, surface + 1, z, Material.MOSS_CARPET);
             } else if (roll < 58) {
                 // On podzol: a mushroom on grass in daylight drops at the first block update
                 region.setType(x, surface, z, Material.PODZOL);
                 region.setType(x, surface + 1, z, random.nextBoolean() ? Material.BROWN_MUSHROOM : Material.RED_MUSHROOM);
+            } else if (roll < 62) {
+                // Roadmap 11.4: a patch of moss on the ground
+                region.setType(x, surface, z, Material.MOSS_BLOCK);
             }
         } else if (VegetationService.summerDry(vegetation)) {
             if (roll < 8) {

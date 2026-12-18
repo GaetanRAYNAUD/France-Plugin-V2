@@ -31,6 +31,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/KarstGenerator` — grottes dans les calcaires, concrétions, et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
   `generation/CaveEntrances` — entrées des vraies grottes et gouffres, portails de l'End au fond d'un gouffre sur 8 ;
   `generation/LavaGenerator` — poches de lave près de la bedrock et sous les roches volcaniques ;
+  `generation/GeodeGenerator` — géodes d'améthyste ;
   `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).
 - `generation/FranceBlockPopulator` — arbres (essence de la BD Forêt V2, sinon selon la nature de forêt, taille selon la hauteur LiDAR de
   `terrain/VegetationService`), nids d'abeilles, sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,

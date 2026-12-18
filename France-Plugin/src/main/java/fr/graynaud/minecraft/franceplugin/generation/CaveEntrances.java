@@ -112,6 +112,8 @@ public final class CaveEntrances {
 
     private static final int PORTAL_EYE_CHANCE = 10;
 
+    private static final int COBWEB_RARITY = 6;
+
     /**
      * The hollow of an entrance, and the centre of the floor of its End portal ({@code null} for none).
      */
@@ -157,6 +159,9 @@ public final class CaveEntrances {
                     Shape shape = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, chunkData.getMinHeight()));
                     for (Capsule capsule : shape.capsules()) {
                         dig(chunkData, capsule, minX, minZ, floors);
+                    }
+                    if (!shape.capsules().isEmpty()) {
+                        cobwebs(chunkData, seed, shape.capsules().getLast(), minX, minZ);
                     }
                     if (shape.portal() != null) {
                         portal(chunkData, seed, shape.portal(), minX, minZ);
@@ -246,6 +251,34 @@ public final class CaveEntrances {
         }
         shapes.add(new Capsule(x, y, z, x, y, z, CHAMBER_RADIUS, CHAMBER_FLATNESS));
         return new Shape(shapes, null);
+    }
+
+    /**
+     * Roadmap 11.4: cobwebs hanging from the ceiling of the chamber at the end of each cave, one air block under the
+     * rock in {@value #COBWEB_RARITY}. Drawn from the world seed and the position: the same in every chunk.
+     */
+    private static void cobwebs(ChunkGenerator.ChunkData chunkData, long seed, Capsule chamber, int minX, int minZ) {
+        int fromX = Math.max(0, (int) Math.floor(chamber.minX()) - minX);
+        int toX = Math.min(15, (int) Math.ceil(chamber.maxX()) - minX);
+        int fromZ = Math.max(0, (int) Math.floor(chamber.minZ()) - minZ);
+        int toZ = Math.min(15, (int) Math.ceil(chamber.maxZ()) - minZ);
+        double vertical = chamber.radius() * chamber.flatness();
+        int fromY = Math.max(chunkData.getMinHeight() + 2, (int) Math.floor(chamber.ay() - vertical));
+        int toY = (int) Math.ceil(chamber.ay() + vertical);
+        for (int x = fromX; x <= toX; x++) {
+            for (int z = fromZ; z <= toZ; z++) {
+                for (int y = fromY; y <= toY; y++) {
+                    if (chunkData.getType(x, y, z) != Material.CAVE_AIR || !chunkData.getType(x, y + 1, z).isSolid()) {
+                        continue;
+                    }
+                    long h = seed ^ ((minX + x) * 341873128712L + y * 2654435761L + (minZ + z) * 132897987541L) ^ 0x57454253L;
+                    h = (h ^ (h >>> 33)) * 0xFF51AFD7ED558CCDL;
+                    if (((h ^ (h >>> 33)) & 0x7FFFFFFF) % COBWEB_RARITY == 0) {
+                        chunkData.setBlock(x, y, z, Material.COBWEB);
+                    }
+                }
+            }
+        }
     }
 
     /**
