@@ -585,7 +585,7 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     Y 39 (sous la mer vanilla, à 63) et sa structure n'existe que dans le datapack, qui la laisse
     vide. Le plugin choisit les sites et pose lui-même le bâtiment vanilla (`MonumentBuilding`,
     construit par le code du jeu puis descendu, salles comprises, sous la vraie mer) : au plus un
-    monument par cellule de 8 192 blocs, à un endroit tiré au sort avec la graine, gardé si la mer a
+    monument par cellule de 4 096 blocs (8 fois le côté des 512 du vanilla), à un endroit tiré au sort avec la graine, gardé si la mer a
     au moins 26 blocs de fond sous tout le bâtiment et reste de la mer 48 blocs autour. Le toit est
     2 blocs sous la surface, comme en vanilla ; les piliers descendent jusqu'au fond. Deux pièges :
     - le code vanilla remplit d'eau tout ce qui est au-dessus du bâtiment jusqu'à Y 64 (`max(niveau
@@ -598,19 +598,20 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     Sans départ de structure vanilla, les apparitions de gardiens du monument ne jouent pas : toutes
     les 10 s, autour de chaque joueur à moins de 16 blocs d'un monument, une ou deux apparaissent
     dans l'eau, jusqu'à 8. Les 3 anciens gardiens sont posés avec le bâtiment. `/posinfo` donne le
-    monument le plus proche (à moins de 32 km). Vérifié le 18/12/2026 au large de Marseille
+    monument le plus proche (à moins de 32 km). Vérifié le 18/12/2026 au large de Marseille, avec des
+    cellules de 8 192 blocs alors (le monument le plus proche est maintenant à `191666 -1939 379383`)
     (toit `192920 -1939 382406`, mer de 60 blocs) : 14 447 briques de prismarine, 6 801
     prismarine, 295 prismarine sombre, 122 lanternes aquatiques, 29 éponges mouillées, 8 blocs d'or,
     3 anciens gardiens, rien au-dessus de la mer ; un autre au large du Finistère
     (`-590657 -1939 -198073`).
 
     Au fond du **Léman** aussi (seul lac relevé, plus de 250 blocs de fond ; les autres sont à
-    40 blocs partout faute de relevé), avec la même règle qu'en mer (une cellule de 8 192 blocs, eau
+    40 blocs partout faute de relevé), avec la même règle qu'en mer (une cellule de 4 096 blocs, eau
     du lac 48 blocs autour), mais posé sur le fond : sur le point le plus haut du fond sous le
-    bâtiment, ses piliers descendant au reste. Cinq monuments le 18/12/2026, toits à
-    `245619 -1603 19196`, `254902 -1593 7976`, `264075 -1642 7465`, `272037 -1662 4769` et
-    `279998 -1785 2073` (de 29 à 221 blocs sous la surface du lac, Y −1564) ; celui de
-    `254902 7976` vérifié : 3 anciens gardiens, pas de roche dans le bâtiment.
+    bâtiment, ses piliers descendant au reste. 23 monuments le 18/12/2026 (5 avec des cellules de
+    8 192 blocs), de 3 à 231 blocs sous la surface du lac (Y −1564), par exemple toits à
+    `253691 -1585 4619`, `269161 -1795 2308` et `291272 -1774 -134` ; un vérifié avec les cellules
+    de 8 192 blocs : 3 anciens gardiens, pas de roche dans le bâtiment.
 
     Estuaires : les fonds de la Gironde viennent déjà des MNT côtiers du SHOM, et sont tassés
     au-delà de 20 m ; au plus 22 blocs à l'embouchure (Le Verdon), trop peu pour un bâtiment de

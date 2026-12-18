@@ -51,7 +51,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class OceanMonuments {
 
-    private static final int CELL = 8192;
+    private static final int CELL = 4096;
 
     private static final long SALT = 0x4D4F4E55L;
 

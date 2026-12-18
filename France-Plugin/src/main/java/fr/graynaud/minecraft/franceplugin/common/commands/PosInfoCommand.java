@@ -126,7 +126,7 @@ public class PosInfoCommand {
      * The nearest ocean monument (roadmap 11.9), within 32 km.
      */
     private static String monument(long seed, int x, int z, int minHeight) {
-        OceanMonuments.Site site = OceanMonuments.nearest(seed, minHeight, x, z, 4);
+        OceanMonuments.Site site = OceanMonuments.nearest(seed, minHeight, x, z, 8);
         if (site == null) {
             return "aucun à moins de 32 km";
         }
