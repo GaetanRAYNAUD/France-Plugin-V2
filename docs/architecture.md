@@ -615,8 +615,14 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   d'après l'altitude et la tuile `biome` au centre de chaque cellule 4×4 ; le jeu fond les couleurs
   entre biomes voisins. Le générateur ne lit que les biomes de base (`BiomeService`). Un changement
   des variantes réécrit le datapack et arrête le serveur une fois, comme à l'installation. Faune
-  (`wildlife` dans `config.yml`, vrai par défaut) : les animaux de ferme (moutons, vaches, cochons,
-  poules, chevaux, ânes, lamas) ne viennent plus. Lapins et renards dans les plaines, prairies,
+  (`wildlife` dans `config.yml`, vrai par défaut) : les animaux de ferme ne viennent plus comme tels,
+  mais (roadmap 11.3) sous la forme de leurs équivalents sauvages, pour que plumes, œufs, laine,
+  lait et cuir restent obtenables : sangliers (cochons) dans les bois et taïgas, faisans (poules)
+  dans les plaines et prairies, mouflons (moutons) sur les prairies, pentes ventées et sommets
+  rocheux de montagne ; en climat méditerranéen (`_dry`), chevaux et taureaux (vaches) de Camargue
+  dans les marais et les plaines (la Camargue est surtout en plaine dans la tuile), mouflons et ânes
+  dans les plaines (landes, garrigues) et les pentes ventées, tortues marines sur les plages. Pas de
+  lamas. Lapins et renards dans les plaines, prairies,
   bois et taïgas ; lapins dans les dunes ; loups dans les bois de montagne et le `grove` (l'OFB
   recense le loup dans les Alpes, le Jura, les Vosges, les Pyrénées et le Massif central, tous en
   partie au-dessus de 1 000 m) ; chèvres (bouquetins, chamois) sur les sommets, les prairies et

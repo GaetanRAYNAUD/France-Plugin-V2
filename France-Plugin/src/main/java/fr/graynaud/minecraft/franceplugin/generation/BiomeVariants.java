@@ -36,9 +36,11 @@ import java.util.Objects;
  * (Brittany, Basque Country), yellowish where the summer is dry (Provence, Languedoc), dark in the mountains. The
  * temperate variant keeps the colours of the vanilla biome.</li>
  * <li>Roadmap 9.9: wild animals only. Foxes and rabbits in the woods, fields and dunes, wolves in the mountain woods,
- * goats (ibexes, chamois) on the high slopes, frogs in the marshes and salmon in the rivers. Sheep, cows, pigs,
- * chickens, horses, donkeys and llamas are farm animals and do not spawn. The sea keeps the vanilla oceans (dolphins
- * in the warm Mediterranean).</li>
+ * goats (ibexes, chamois) on the high slopes, frogs in the marshes and salmon in the rivers. The sea keeps the
+ * vanilla oceans (dolphins in the warm Mediterranean).</li>
+ * <li>Roadmap 11.3: the farm animals come back as their real wild counterparts, so that feathers, eggs, wool, milk and
+ * leather can be had: wild boars (pigs), pheasants (chickens), mouflons (sheep), the horses and bulls of the Camargue,
+ * donkeys, sea turtles. No llamas.</li>
  * </ul>
  * Each variant is the vanilla biome of the running server, read from its jar, with only these values changed: the
  * file follows the format of the Minecraft version.
@@ -162,6 +164,34 @@ public final class BiomeVariants {
                                                                            Biome.TAIGA, List.of(WOLF),
                                                                            Biome.MEADOW, List.of(GOAT),
                                                                            Biome.WINDSWEPT_HILLS, List.of(GOAT));
+
+    /**
+     * Roadmap 11.3: the farm animals the players need (feathers, eggs, wool, milk, leather), as their real wild
+     * counterparts. Wild boars (pigs) in the woods, pheasants (chickens) in the fields and meadows, everywhere.
+     */
+    private static final Map<Biome, List<Spawn>> WILD_FARM_ANIMALS = Map.of(Biome.FOREST, List.of(new Spawn("pig", 4, 2, 4)),
+                                                                            Biome.TAIGA, List.of(new Spawn("pig", 3, 2, 3)),
+                                                                            Biome.PLAINS, List.of(new Spawn("chicken", 5, 1, 3)),
+                                                                            Biome.MEADOW, List.of(new Spawn("chicken", 3, 1, 2)));
+
+    /**
+     * Mouflons (sheep) on the mountain slopes (Alps, Pyrenees, Massif Central).
+     */
+    private static final Map<Biome, List<Spawn>> MOUNTAIN_FARM_ANIMALS = Map.of(Biome.MEADOW, List.of(new Spawn("sheep", 4, 2, 4)),
+                                                                                Biome.WINDSWEPT_HILLS, List.of(new Spawn("sheep", 4, 2, 4)),
+                                                                                Biome.STONY_PEAKS, List.of(new Spawn("sheep", 2, 1, 3)));
+
+    /**
+     * The Mediterranean climate: horses and bulls (cows) of the Camargue in its marshes and grasslands (mostly plains in
+     * the biome tile), mouflons of Corsica and the Cévennes and donkeys on the heaths and dry hills (plains too), sea
+     * turtles on the beaches.
+     */
+    private static final Map<Biome, List<Spawn>> DRY_ANIMALS = Map.of(Biome.SWAMP, List.of(new Spawn("horse", 6, 2, 5), new Spawn("cow", 6, 2, 5)),
+                                                                      Biome.PLAINS, List.of(new Spawn("horse", 2, 2, 4), new Spawn("cow", 2, 2, 4),
+                                                                                            new Spawn("sheep", 3, 2, 4), new Spawn("donkey", 2, 1, 2)),
+                                                                      Biome.WINDSWEPT_HILLS, List.of(new Spawn("sheep", 4, 2, 4), new Spawn("donkey", 2, 1, 2)),
+                                                                      Biome.MEADOW, List.of(new Spawn("donkey", 2, 1, 2)),
+                                                                      Biome.BEACH, List.of(new Spawn("turtle", 5, 2, 5)));
 
     /**
      * Resolved variants, by base biome and climate. Filled on first use, once the datapack is loaded: a missing
@@ -305,8 +335,13 @@ public final class BiomeVariants {
         JsonObject categories = attributes.getAsJsonObject(SPAWNS).getAsJsonObject("argument").getAsJsonObject("spawns_by_category");
         JsonArray creatures = new JsonArray();
         List<Spawn> animals = new ArrayList<>(Objects.requireNonNull(ANIMALS.get(base)));
+        animals.addAll(WILD_FARM_ANIMALS.getOrDefault(base, List.of()));
         if (climate == Climate.MOUNTAIN) {
             animals.addAll(MOUNTAIN_ANIMALS.getOrDefault(base, List.of()));
+            animals.addAll(MOUNTAIN_FARM_ANIMALS.getOrDefault(base, List.of()));
+        }
+        if (climate == Climate.DRY) {
+            animals.addAll(DRY_ANIMALS.getOrDefault(base, List.of()));
         }
         animals.forEach(spawn -> creatures.add(spawn.json()));
         categories.add("creature", creatures);
