@@ -774,6 +774,30 @@ premier démarrage (il faut donc un second démarrage, ou `bluemap reload`) :
   `bluemap update world`). `bluemap freeze world` / `bluemap purge world` arrêtent et vident la carte.
 - Dans le navigateur, le bouton lune bascule jour et nuit : la nuit, la carte est presque noire.
 
+## Vue lointaine Distant Horizons (roadmap 9.6)
+
+Le serveur de dev télécharge le plugin **Distant Horizons Support** 0.14.0 (équipe Distant Horizons,
+GPL-3.0 ; publié pour Paper jusqu'à 26.2, mais il tourne sur 26.3). Il calcule les LOD et les envoie
+aux joueurs qui ont le mod client Distant Horizons (Fabric ou NeoForge, 3.4.1 pour 26.3 ; la
+compatibilité entre ce client et le plugin n'a pas été vérifiée, faute de client de jeu).
+
+- **Pas de génération de chunks** (décidé le 18/12/2026) : `configureDistantHorizons` met
+  `generate_new_chunks: false` dans `plugins/DHSupport/config.yml` à chaque `runServer`. Les LOD
+  n'existent que là où les chunks existent (zones prégénérées ou visitées). Avec la génération, une
+  vue de 1 024 chunks de rayon (16 km) coûterait environ 33 h et 17 Go autour de chaque joueur dans
+  une zone neuve, au rythme de 35 chunks/s de ce générateur.
+- Mesures du 18/12/2026 sur les 5 km² prégénérés du spawn : environ 230 chunks/s sur des chunks
+  existants, base `data.sqlite` d'environ 2,3 Mo par km² (sections de 64 × 64 blocs, ~9,6 Ko
+  chacune, compressées en XZ).
+- Commandes (console ou RCON) : `dhs status`, `dhs pregen start world <x> <z> <rayon en chunks>`,
+  `dhs pregen status world`, `dhs pregen stop world`, `dhs trim ...`, `dhs reload`. Le rayon est en
+  **chunks** : `dhs pregen start world -2767 80805 64` couvre les 5 km² du spawn.
+- Le plugin a journalisé des `SQLException` (« ResultSet already requested ») pendant l'arrêt d'un
+  `pregen` ; sans effet visible ensuite.
+- Une piste pour aller plus loin : construire les LOD directement depuis les tuiles du serveur
+  (altitude, sol, eau), sans générer de chunks. Cela demande d'écrire le protocole Distant Horizons
+  dans notre plugin.
+
 ## Tester sans client
 
 Pour vérifier un changement sans lancer le jeu :

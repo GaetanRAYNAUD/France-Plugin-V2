@@ -46,19 +46,24 @@ tasks {
 
         // Third-party plugins for the dev server, downloaded from Modrinth into run/plugins:
         // Chunky pregenerates the world, EssentialsX brings /speed, /fly, /back..., BlueMap draws the web map
-        // (roadmap 9.5, http://localhost:8100)
+        // (roadmap 9.5, http://localhost:8100), Distant Horizons Support the far view
         downloadPlugins {
             modrinth("chunky", "IGu4woND") // 1.5.120 for Paper: the version number alone also matches the Sponge build
             modrinth("essentialsx", "2.22.0")
             modrinth("bluemap", "wTJt3v7t") // 5.31-paper
+            // Distant Horizons Support 0.14.0, by the Distant Horizons team: computes the LODs and sends them to clients that
+            // run the Distant Horizons mod (roadmap 9.6). Published for Paper up to 26.2 only.
+            modrinth("distant-horizons-support", "R1UjEyjz")
         }
 
         // Dev server only: RCON lets tools/rcon.py (and Claude) send commands without a game client, creative mode to fly around.
         val properties = runDirectory.file("server.properties").map { it.asFile }
         val blueMap = runDirectory.dir("plugins/BlueMap").map { it.asFile }
+        val distantHorizons = runDirectory.file("plugins/DHSupport/config.yml").map { it.asFile }
         doFirst {
             configureDevServer(properties.get())
             configureBlueMap(blueMap.get())
+            configureDistantHorizons(distantHorizons.get())
         }
     }
 }
@@ -125,5 +130,16 @@ fun configureBlueMap(folder: File) {
                           // The chunks of the plugin's generator are saved without the light data BlueMap waits for: without
                           // this, it skipped them or drew them dark
                           .replace(Regex("(?m)^ignore-missing-light-data:.*$"), "ignore-missing-light-data: true"))
+    }
+}
+
+/**
+ * Distant Horizons Support on the dev server (roadmap 9.6): LODs only where chunks already exist (decided on 18/12/2026).
+ * Generating the missing chunks for a 1,024-chunk view would take about 33 hours and 17 GB around each player in a new
+ * area, at the 35 chunks per second of this generator. The plugin writes its config at its first start, like BlueMap.
+ */
+fun configureDistantHorizons(config: File) {
+    if (config.exists()) {
+        config.writeText(config.readText().replace(Regex("(?m)^#?generate_new_chunks:.*$"), "generate_new_chunks: false"))
     }
 }
