@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Roadmap 11.5: the wandering trader also sells, for emeralds, the natural things of other climates that metropolitan
@@ -15,6 +16,10 @@ import java.util.List;
  * ones, through the datapack: trades are data in Minecraft 26. So are a few natural things found in a single region
  * (tuff of the ophiolites, calcite of the chalk, basalt of the volcanoes, the subalpine berries and azaleas, the
  * turtles of the Mediterranean, snow), rare for a player who lives elsewhere.
+ * <p>
+ * Roadmap 11.7: what only the archaeology gives (pottery sherds, the trims of the trail ruins, the relic disc, the
+ * sniffer egg, whose sniffer digs the torchflower seeds and pitcher pods) is sold too, dearer, among its uncommon offers
+ * (2 drawn from about 40), for the players far from the archaeological sites.
  */
 public final class TraderOffers {
 
@@ -57,6 +62,16 @@ public final class TraderOffers {
                                                       new Offer("cobweb", 2, 3, 4), new Offer("turtle_scute", 1, 4, 4),
                                                       new Offer("snow_block", 4, 1, 8));
 
+    private static final List<String> SHERDS = List.of("angler", "archer", "arms_up", "blade", "brewer", "burn", "danger", "explorer", "friend",
+                                                       "heart", "heartbreak", "howl", "miner", "mourner", "plenty", "prize", "sheaf",
+                                                       "shelter", "skull", "snort");
+
+    private static final List<Offer> ARCHAEOLOGY = Stream.concat(
+            SHERDS.stream().map(sherd -> new Offer(sherd + "_pottery_sherd", 1, 6, 2)),
+            Stream.of(new Offer("host_armor_trim_smithing_template", 1, 16, 1), new Offer("raiser_armor_trim_smithing_template", 1, 16, 1),
+                      new Offer("shaper_armor_trim_smithing_template", 1, 16, 1), new Offer("wayfinder_armor_trim_smithing_template", 1, 16, 1),
+                      new Offer("music_disc_relic", 1, 20, 1), new Offer("sniffer_egg", 1, 24, 1))).toList();
+
     private TraderOffers() {
     }
 
@@ -68,24 +83,20 @@ public final class TraderOffers {
      */
     public static boolean write(Path datapack, boolean enabled) throws IOException {
         Path folder = datapack.resolve("data").resolve("france").resolve("villager_trade").resolve("wandering_trader");
-        Path tag = datapack.resolve("data").resolve("minecraft").resolve("tags").resolve("villager_trade").resolve("wandering_trader")
-                           .resolve("common.json");
+        Path tags = datapack.resolve("data").resolve("minecraft").resolve("tags").resolve("villager_trade").resolve("wandering_trader");
+        Path tag = tags.resolve("common.json");
+        Path uncommon = tags.resolve("uncommon.json");
         boolean changed = false;
         List<String> written = new ArrayList<>();
 
         if (enabled) {
             Files.createDirectories(folder);
-            List<String> values = new ArrayList<>();
-            for (Offer offer : OFFERS) {
-                String name = "emerald_" + offer.item() + ".json";
-                written.add(name);
-                values.add("    \"france:wandering_trader/emerald_" + offer.item() + "\"");
-                changed |= sync(folder.resolve(name), offer.json());
-            }
-            Files.createDirectories(tag.getParent());
-            changed |= sync(tag, "{\n  \"replace\": false,\n  \"values\": [\n" + String.join(",\n", values) + "\n  ]\n}\n");
-        } else if (Files.deleteIfExists(tag)) {
-            changed = true;
+            Files.createDirectories(tags);
+            changed |= pool(folder, tag, OFFERS, written);
+            changed |= pool(folder, uncommon, ARCHAEOLOGY, written);
+        } else {
+            changed |= Files.deleteIfExists(tag);
+            changed |= Files.deleteIfExists(uncommon);
         }
 
         if (Files.isDirectory(folder)) {
@@ -99,6 +110,21 @@ public final class TraderOffers {
             }
         }
         return changed;
+    }
+
+    /**
+     * Writes the offers and the tag that adds them to one pool of the trader.
+     */
+    private static boolean pool(Path folder, Path tag, List<Offer> offers, List<String> written) throws IOException {
+        boolean changed = false;
+        List<String> values = new ArrayList<>();
+        for (Offer offer : offers) {
+            String name = "emerald_" + offer.item() + ".json";
+            written.add(name);
+            values.add("    \"france:wandering_trader/emerald_" + offer.item() + "\"");
+            changed |= sync(folder.resolve(name), offer.json());
+        }
+        return changed | sync(tag, "{\n  \"replace\": false,\n  \"values\": [\n" + String.join(",\n", values) + "\n  ]\n}\n");
     }
 
     private static boolean sync(Path file, String text) throws IOException {

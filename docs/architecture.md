@@ -553,7 +553,10 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     `cold` : poules, vaches, cochons et grenouilles chauds en Méditerranée (œufs bruns, perlucioles
     nacrées), froids en montagne (œufs bleus, perlucioles vertes). Vérifié en Camargue et dans le
     Queyras ; les offres elles-mêmes ne sont tirées qu'à l'ouverture par un joueur, pas vérifiées
-    sans client.
+    sans client. Avec l'archéologie (11.7), il vend aussi, parmi ses offres peu communes (tag
+    `minecraft:villager_trade/wandering_trader/uncommon`, 2 tirées sur environ 40), les 26 objets
+    que seule l'archéologie donne : 20 tessons (6 émeraudes), 4 gabarits (16), le disque « Relic »
+    (20) et l'œuf de renifleur (24).
   - **Archéologie** (11.7, `ArchaeologySites` à la fin du peuplement, `archaeology` dans
     `config.yml`) : `python -I tools/fetch_archaeology.py data` réunit deux sources dans
     `$DATA_PATH/archaeology.csv` (facultatif, ~70 Ko), servi par `GET /archaeology`

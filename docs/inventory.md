@@ -50,6 +50,32 @@ et 29 de l'End). Ce qui reste :
   poudreuse (chaudron sous la neige), pomme de terre empoisonnée.
 
 
+### Après 11.6, 11.7 et 3.8 (18/12/2026)
+
+Recalculé en ajoutant le butin des structures enterrées (coffres, coffres-forts, pots et monstres des
+chambres des épreuves, coffres et warden des cités antiques, trésors enfouis), celui de
+l'archéologie, et ce que creuse le renifleur. Pour ceux qui vivent loin d'un site archéologique, le
+marchand ambulant vend aussi, parmi ses offres peu communes (2 tirées sur environ 40), les 26 objets
+que seule l'archéologie donnait : 20 tessons de poterie, les gabarits hôte, éleveur, sculpteur et
+guide, le disque « Relic » et l'œuf de renifleur.
+
+**1 453 objets obtenables, 84 introuvables** (1 390 et 150 avec le même calcul avant ces
+ajouts). Les tessons flux, rafale et grattoir comptent : ils sont sur les pots des chambres des
+épreuves. Ce qui reste :
+
+- 17 cartes au trésor et la bannière globe : vendues par le cartographe, or ce monde n'a pas de
+  villages (on peut guérir un villageois zombie, que le calcul ne suit pas) ;
+- 15 objets du monument océanique (prismarine, lanterne aquatique, éponge, gabarit marée), absent ;
+- 6 gabarits de structures absentes (côte, dune, œil, sentinelle, vex, sauvage), le totem
+  d'immortalité (évocateur), et la balise et l'étoile du Nether (le Wither, que le calcul ne suit
+  pas) ;
+- des faux manques que le calcul ne suit pas : 11 disques (creeper tué par un squelette), 8 feuilles
+  (cisaille sur les arbres plantés), 8 statues de golem de cuivre, les têtes (creeper chargé), la
+  cotte de mailles (monstres équipés), les œufs bleus et bruns, la fleur de cactus, le têtard, la neige
+  poudreuse, la pomme de terre empoisonnée, la plante-amphore (graine du renifleur), l'étoile de feu
+  d'artifice ; le cube de soufre (grottes de soufre absentes).
+
+
 ## Ce que le générateur pose
 
 Relevé du 18/12/2026 : tout ce que le générateur peut poser (blocs, minerais, plantes, animaux,
