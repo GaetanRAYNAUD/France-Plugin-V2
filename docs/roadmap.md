@@ -209,6 +209,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 10.8 Joints entre tuiles | Marges de calcul plus larges pour l'altitude (marches à la jonction de deux tuiles) **Décidé** : oui. **Clos** le 17/12/2026 après mesure : sur 617 jonctions de tuiles en cache, les écarts d'altitude au joint sont ceux de l'intérieur (61 594 pixels à 1 m ou plus au joint, 62 098 sur la colonne voisine ; 3 000 contre 3 050 à 2 m ou plus). La marge de 2 pixels est égale au rayon du lissage : rien à corriger. | M |
 | 10.9 Inventaire de fin | En fin de roadmap : lister tout ce que le monde doit contenir (minerais, animaux, plantes, blocs de roche et de sol, structures naturelles) et vérifier que chacun apparaît au moins à un endroit, avec une position à visiter. **Demandé** le 17/12/2026. | M |
 | 10.10 Passe sur les performances | Après l'inventaire de fin (10.9) : profiler la génération (spark est installé) et accélérer ce qui domine. Point de départ mesuré le 18/12/2026 : Paper génère environ 35 chunks par seconde, alors qu'une tuile neuve se calcule en 3 à 4 s ; la génération des chunks est le goulot (voir « Prégénération » dans l'architecture). **Demandé** le 18/12/2026. | M |
+| 10.11 LOD depuis les tuiles | Construire les LOD Distant Horizons directement depuis les tuiles du serveur (altitude, sol, eau), sans générer de chunks, pour une vraie vue lointaine à faible coût : demande d'écrire le protocole Distant Horizons dans notre plugin (voir « Vue lointaine Distant Horizons » dans l'architecture). **À regarder** après la passe sur les performances (10.10), décidé le 18/12/2026. | M à L |
 
 ---
 
@@ -221,4 +222,4 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).
 7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.
-8. En dernier : l'inventaire de fin (10.9), puis la passe sur les performances (10.10).
+8. En dernier : l'inventaire de fin (10.9), puis la passe sur les performances (10.10), puis les LOD depuis les tuiles (10.11).

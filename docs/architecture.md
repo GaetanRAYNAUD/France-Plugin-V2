@@ -796,7 +796,7 @@ compatibilité entre ce client et le plugin n'a pas été vérifiée, faute de c
   `pregen` ; sans effet visible ensuite.
 - Une piste pour aller plus loin : construire les LOD directement depuis les tuiles du serveur
   (altitude, sol, eau), sans générer de chunks. Cela demande d'écrire le protocole Distant Horizons
-  dans notre plugin.
+  dans notre plugin. Roadmap 10.11, à regarder après la passe sur les performances (10.10).
 
 ## Tester sans client
 
