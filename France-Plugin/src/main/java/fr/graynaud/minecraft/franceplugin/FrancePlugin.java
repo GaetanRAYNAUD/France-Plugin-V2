@@ -45,7 +45,8 @@ public class FrancePlugin extends JavaPlugin implements Listener {
 
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
-        return new FranceChunkGenerator(getConfig().getBoolean("wildlife", true), getConfig().getBoolean("underground-structures", true));
+        return new FranceChunkGenerator(getConfig().getBoolean("wildlife", true), getConfig().getBoolean("underground-structures", true),
+                                        getConfig().getBoolean("archaeology", true));
     }
 
     @Override

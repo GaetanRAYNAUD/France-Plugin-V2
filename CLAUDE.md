@@ -49,7 +49,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      `detail_hydrographique.gpkg` et `detail_orographique.gpkg` (BD TOPO : sources, bancs, récifs) et
      `deposits.csv` (gisements BRGM, `python -I tools/fetch_deposits.py data`) et `lieu_dit_non_habite.gpkg`,
      `parc_ou_reserve.gpkg`, `plan_d_eau.gpkg` (BD TOPO : noms de lieux, parcs, lacs) et `karst.csv`
-     (rivières souterraines, `python -I tools/fetch_karst.py data`) et `lake_beds/` (fond du Léman,
+     (rivières souterraines, `python -I tools/fetch_karst.py data`) et `archaeology.csv` (sites
+     archéologiques, `python -I tools/fetch_archaeology.py data`) et `lake_beds/` (fond du Léman,
      `python -I tools/fetch_lake_beds.py data`) et `coastal_dems/` (fonds côtiers SHOM au 20 m,
      `python -I tools/fetch_coastal_dems.py data`, 7-Zip requis).
      La bathymétrie EMODnet est lue sur son WCS. Le cache est écrit dans `$DATA_PATH/cache/`.

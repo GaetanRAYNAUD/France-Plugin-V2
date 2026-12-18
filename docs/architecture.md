@@ -528,6 +528,29 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     nacrées), froids en montagne (œufs bleus, perlucioles vertes). Vérifié en Camargue et dans le
     Queyras ; les offres elles-mêmes ne sont tirées qu'à l'ouverture par un joueur, pas vérifiées
     sans client.
+  - **Archéologie** (11.7, `ArchaeologySites` à la fin du peuplement, `archaeology` dans
+    `config.yml`) : `python -I tools/fetch_archaeology.py data` réunit deux sources dans
+    `$DATA_PATH/archaeology.csv` (facultatif, ~70 Ko), servi par `GET /archaeology`
+    (`ArchaeologyService`) :
+    - la base **Mérimée** du ministère de la Culture (immeubles protégés au titre des monuments
+      historiques, licence ouverte, CSV de ~100 Mo téléchargé puis supprimé) : domaine « site
+      archéologique », mégalithes, oppida, grottes ornées, palafittes, villas et temples antiques, et
+      les théâtres, camps ou enceintes datés de la Préhistoire ou de l'Antiquité (2 084 sites) ;
+    - les zones « Vestige archéologique » de la couche BD TOPO `zone_d_activite_ou_d_interet`,
+      demandées au WFS de la Géoplateforme (inutile de retélécharger la BD TOPO), au centre de leur
+      contour : oppida, camps, ponts et théâtres romains, mottes féodales, beaucoup sans détail ;
+      celles à moins de 300 m d'un site Mérimée sont écartées (1 866 de plus, 3 950 en tout).
+
+    Chaque site a une époque : Préhistoire et Protohistoire (mégalithes, oppida), Antiquité
+    (gallo-romain), ou autre et inconnue. Rien n'est construit : 10 à 18 blocs de gravier suspect
+    (sable suspect dans le sable) à 1 à 3 blocs sous le sol, ou sous le fond de l'eau, dans un
+    rayon de 8 blocs. Butin vanilla selon l'époque : ruines de piste (rares à 15 %) pour la
+    Préhistoire, pyramide et puits du désert pour l'Antiquité, mélange des deux pour le reste ; un
+    site au bord de l'eau (palafittes des lacs alpins, rivages) prend celui des ruines océaniques,
+    chaudes au sud de ~45° N. Vérifié le 18/12/2026 : Carnac (47.5947, -3.0849) et Bibracte
+    (46.923, 4.037) 13 et 14 blocs de gravier ; palafitte de Sévrier dans le lac d'Annecy
+    (45.8604, 6.1557) 13 blocs de sable suspect au fond, à 40 m sous l'eau, butin
+    `ocean_ruin_cold`.
   - **Lave** (11.1, `LavaGenerator`, après les grottes) : sans lave, pas d'obsidienne, donc pas de
     portail du Nether. Poches à moitié pleines de lave sous une surface plate, un peu d'air au-dessus :
     partout près du fond (une cellule de 48 blocs sur trois environ, de 6 à 25 blocs au-dessus de la

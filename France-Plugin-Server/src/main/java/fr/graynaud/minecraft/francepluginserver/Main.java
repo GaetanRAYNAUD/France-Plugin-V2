@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.francepluginserver;
 
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
+import fr.graynaud.minecraft.francepluginserver.generation.archaeology.ArchaeologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
@@ -101,6 +102,11 @@ public class Main {
             config.routes.get("/karst", ctx -> {
                 ctx.contentType(ContentType.APPLICATION_JSON);
                 ctx.result(KarstService.getInstance().json());
+            });
+            // Archaeological sites (roadmap 11.7), JSON
+            config.routes.get("/archaeology", ctx -> {
+                ctx.contentType(ContentType.APPLICATION_JSON);
+                ctx.result(ArchaeologyService.getInstance().json());
             });
             // Remarkable trees (roadmap 7.3), JSON
             config.routes.get("/trees", ctx -> {

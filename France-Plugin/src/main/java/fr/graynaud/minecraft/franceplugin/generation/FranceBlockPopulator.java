@@ -49,8 +49,14 @@ public class FranceBlockPopulator extends BlockPopulator {
      */
     private final boolean wildlife;
 
-    public FranceBlockPopulator(boolean wildlife) {
+    /**
+     * Suspicious gravel and sand on the archaeological sites (roadmap 11.7, {@link ArchaeologySites}).
+     */
+    private final boolean archaeology;
+
+    public FranceBlockPopulator(boolean wildlife, boolean archaeology) {
         this.wildlife = wildlife;
+        this.archaeology = archaeology;
     }
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
@@ -330,6 +336,9 @@ public class FranceBlockPopulator extends BlockPopulator {
         }
 
         RemarkableTrees.grow(worldInfo, limitedRegion, chunkX, chunkZ);
+        if (this.archaeology) {
+            ArchaeologySites.bury(worldInfo, limitedRegion, chunkX, chunkZ);
+        }
     }
 
     /**

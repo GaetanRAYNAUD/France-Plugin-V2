@@ -32,3 +32,7 @@ trader-offers: true
 #      the beaches; no other structure. Changing it rewrites the datapack and server.properties and stops the server
 #      once; it only applies to a world created afterwards (generate-structures is stored in the world).
 underground-structures: true
+
+# 11.7 Archaeology: suspicious gravel and sand buried on the real archaeological sites (megaliths, oppida, Gallo-Roman
+#      villas…), with the vanilla archaeology loot of their period. Needs archaeology.csv on the tile server.
+archaeology: true

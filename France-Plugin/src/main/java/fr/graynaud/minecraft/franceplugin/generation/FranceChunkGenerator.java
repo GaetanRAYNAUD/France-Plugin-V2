@@ -102,9 +102,15 @@ public class FranceChunkGenerator extends ChunkGenerator {
      */
     private final boolean structures;
 
-    public FranceChunkGenerator(boolean wildlife, boolean structures) {
+    /**
+     * Suspicious gravel and sand on the archaeological sites (roadmap 11.7, {@link ArchaeologySites}).
+     */
+    private final boolean archaeology;
+
+    public FranceChunkGenerator(boolean wildlife, boolean structures, boolean archaeology) {
         this.wildlife = wildlife;
         this.structures = structures;
+        this.archaeology = archaeology;
     }
 
     @Override
@@ -115,7 +121,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
     @Override
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
-        return List.of(new FranceBlockPopulator(this.wildlife));
+        return List.of(new FranceBlockPopulator(this.wildlife, this.archaeology));
     }
 
     /**
