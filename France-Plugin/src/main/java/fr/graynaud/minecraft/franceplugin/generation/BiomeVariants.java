@@ -337,6 +337,26 @@ public final class BiomeVariants {
         return base.getKey().getKey() + climate.suffix;
     }
 
+    /**
+     * Ids of the variants of the given land biomes, in every climate ({@code france:plains_dry}…).
+     */
+    static List<String> variantIds(List<Biome> bases) {
+        List<String> ids = new ArrayList<>();
+        for (Biome base : bases) {
+            for (Climate climate : Climate.values()) {
+                ids.add(NAMESPACE + ":" + name(base, climate));
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * The land biomes that get variants.
+     */
+    static List<Biome> bases() {
+        return BASES;
+    }
+
     private static JsonObject readVanilla(Biome base) throws IOException {
         String resource = "data/minecraft/worldgen/biome/" + base.getKey().getKey() + ".json";
         try (InputStream in = MinecraftServer.class.getClassLoader().getResourceAsStream(resource)) {

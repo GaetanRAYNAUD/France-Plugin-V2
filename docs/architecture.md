@@ -477,6 +477,27 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     portail de l'End : 12 cadres tournés vers l'intérieur autour d'un creux de 3 × 3, sur un sol de
     pierre de 5 × 5. Comme dans Minecraft, chaque cadre a une chance sur 10 d'avoir déjà son œil.
     Vérifié le 18/12/2026 dans un gouffre des Causses (43.87578, 3.69038), 60 blocs sous la surface.
+  - **Structures enterrées** (11.6, `UndergroundStructures` pour le datapack, `StructurePlacer` dans
+    le peuplement, `underground-structures` dans `config.yml`) : pour le butin qu'on ne trouve que là
+    (masse, noyau lourd, clés d'épreuve, gabarits d'armure, disques, sculk, éclats d'écho, cœur de la
+    mer). Le datapack remplace tous les tags `has_structure` de la surface : vides (villages, temples,
+    ruines, épaves, monuments, puits de mine, forteresses… artificiels et en surface, ou placés depuis
+    le niveau de la mer vanilla), sauf les chambres des épreuves et les cités antiques (toutes les
+    variantes de biomes terrestres sauf les plages) et les trésors enfouis (plages). Il remplace aussi
+    la hauteur de départ de ces deux structures par des hauteurs absolues lues dans le `min_y` du
+    datapack (`above_bottom` compte depuis le bas des réglages de bruit vanilla, Y -64) : 24 à 30 blocs
+    au-dessus du fond pour les chambres, 32 pour les cités, comme en vanilla ; et leur espacement
+    (64 chunks pour les chambres, 128 pour les cités, au lieu de 34 et 24). Paper ne pose les
+    structures qu'avec les décorations vanilla (arbres, minerais des biomes), que ce monde ne veut pas :
+    `StructurePlacer` refait au début du peuplement la boucle vanilla (`placeInChunk` de chaque départ
+    qui touche le chunk). Une chambre ou une cité n'est posée que si le sol reste au moins 8 blocs
+    au-dessus de toute son emprise (colonnes tous les 8 blocs) et sans mer : décidé une fois par
+    structure, jamais coupée à une limite de chunk. Le haut d'une chambre monte vers Y -1917 (environ
+    20 m d'altitude) : les plaines littorales basses n'en ont pas. `/locate` les trouve quand même.
+    Mesuré le 18/12/2026 : une chambre dans le Limousin (45.6962, 1.7943) de Y -1984 à -1938 sous
+    515 m de terrain, une cité près du Puy de Dôme, une chambre sautée en Flandre (altitude -1 m),
+    un trésor sous un bloc de sable à Saint-Malo (48.6526, -2.0191). Sans forteresse, l'œil de l'Ender
+    ne guide vers rien : les portails de l'End sont au fond des gouffres (11.2).
   - **Marchand ambulant** (11.5, `TraderOffers`, `trader-offers` dans `config.yml`) : les offres
     du marchand sont des données depuis Minecraft 26 (`villager_trade`, `trade_set`). Le datapack
     ajoute 27 offres (`france:wandering_trader/*`) à ses offres courantes par le tag
@@ -682,7 +703,10 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
 monde) :
 1. Si le marqueur `plugins/FrancePlugin/reset-world` existe, supprime `<monde>/dimensions` (les
    chunks du lancement d'installation) puis le marqueur.
-2. Force `generate-structures=false` dans `server.properties`.
+2. Écrit `generate-structures` dans `server.properties` selon `underground-structures` (vrai par
+   défaut, roadmap 11.6). Le serveur le lit avant le plugin et le garde dans le monde à sa création
+   (`dimensions/minecraft/overworld/data/minecraft/world_gen_settings.dat`) : un changement arrête
+   le serveur, et ne vaut que pour un monde créé ensuite.
 3. Copie le datapack (`pack.mcmeta`, `dimension_type/overworld.json`) dans
    `<monde>/datapacks/FrancePlugin`.
 4. Déclare le générateur dans `config/paper-global.yml` :
@@ -895,3 +919,5 @@ défaut, la marge de 2 pixels égale le rayon du lissage.
   continue en revanche de tourner à l'étape suivante, ce qui pose des arbres sur un terrain vanilla).
   Avant de repasser en 26.4, vérifier dans `NoiseBasedChunkGenerator` (ou le patch Paper 26.4) que
   la méthode privée `buildTerrain` reçoit bien `CustomChunkGenerator` et appelle `fillFromNoise`.
+  Issue Paper qui suit le problème : https://github.com/PaperMC/Paper/issues/14561 (trouvée par
+  l'utilisateur le 18/12/2026) ; regarder d'abord si elle est fermée et par quel correctif.

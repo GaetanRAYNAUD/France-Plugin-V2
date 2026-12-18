@@ -97,8 +97,19 @@ public class FranceChunkGenerator extends ChunkGenerator {
      */
     private final boolean wildlife;
 
-    public FranceChunkGenerator(boolean wildlife) {
+    /**
+     * The buried vanilla structures (roadmap 11.6, {@link UndergroundStructures}).
+     */
+    private final boolean structures;
+
+    public FranceChunkGenerator(boolean wildlife, boolean structures) {
         this.wildlife = wildlife;
+        this.structures = structures;
+    }
+
+    @Override
+    public boolean shouldGenerateStructures() {
+        return this.structures;
     }
 
     @Override

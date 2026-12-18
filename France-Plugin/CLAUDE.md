@@ -33,6 +33,8 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   `generation/LavaGenerator` — poches de lave près de la bedrock et sous les roches volcaniques ;
   `generation/GeodeGenerator` — géodes d'améthyste ;
   `generation/TraderOffers` — offres ajoutées au marchand ambulant (datapack, `trader-offers`) ;
+  `generation/UndergroundStructures` et `StructurePlacer` — chambres des épreuves, cités antiques et trésors enfouis
+  (datapack et pose dans le peuplement, `underground-structures`) ;
   `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).
 - `generation/FranceBlockPopulator` — arbres (essence de la BD Forêt V2, sinon selon la nature de forêt, taille selon la hauteur LiDAR de
   `terrain/VegetationService`), nids d'abeilles, sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,

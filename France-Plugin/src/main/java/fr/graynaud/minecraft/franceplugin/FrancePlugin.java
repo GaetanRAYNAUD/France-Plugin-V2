@@ -11,6 +11,7 @@ import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
 import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
 import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
+import fr.graynaud.minecraft.franceplugin.generation.UndergroundStructures;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import io.papermc.paper.datapack.Datapack;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
@@ -43,7 +44,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
 
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
-        return new FranceChunkGenerator(getConfig().getBoolean("wildlife", true));
+        return new FranceChunkGenerator(getConfig().getBoolean("wildlife", true), getConfig().getBoolean("underground-structures", true));
     }
 
     @Override
@@ -58,7 +59,10 @@ public class FrancePlugin extends JavaPlugin implements Listener {
                 properties.load(in);
             }
 
-            properties.setProperty("generate-structures", "false");
+            // Read by the server before the plugin is enabled, and stored in the world when it is created
+            String structures = String.valueOf(getConfig().getBoolean("underground-structures", true));
+            boolean structuresChanged = !structures.equals(properties.getProperty("generate-structures"));
+            properties.setProperty("generate-structures", structures);
 
             try (OutputStream out = Files.newOutputStream(propertiesPath)) {
                 properties.store(out, "#Minecraft server properties");
@@ -90,6 +94,8 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             datapackChanged |= syncResource("datapack/overworld.json", dimensionPath);
             datapackChanged |= BiomeVariants.write(datapackPath, getConfig().getBoolean("wildlife", true));
             datapackChanged |= TraderOffers.write(datapackPath, getConfig().getBoolean("trader-offers", true));
+            datapackChanged |= UndergroundStructures.write(datapackPath, getConfig().getBoolean("underground-structures", true));
+            datapackChanged |= structuresChanged;
 
             boolean generatorDeclared = declareGenerator(serverProperties.levelName);
 

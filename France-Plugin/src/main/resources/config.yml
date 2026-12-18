@@ -27,3 +27,8 @@ wildlife: true
 #      armadillo scutes, cinnabar, axolotls...) and what grows in a single region (tuff, calcite, basalt, sweet
 #      berries, azaleas, cobwebs, turtle scutes, snow). Changing it rewrites the datapack and stops the server once.
 trader-offers: true
+
+# 11.6 Buried vanilla structures: trial chambers and ancient cities near the bottom of the world, buried treasures under
+#      the beaches; no other structure. Changing it rewrites the datapack and server.properties and stops the server
+#      once; it only applies to a world created afterwards (generate-structures is stored in the world).
+underground-structures: true

@@ -191,6 +191,8 @@ public class FranceBlockPopulator extends BlockPopulator {
     @Override
     public void populate(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull LimitedRegion limitedRegion) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+        // Roadmap 11.6: the buried structures first, as in vanilla, before the plants and trees
+        StructurePlacer.place(limitedRegion, chunkX, chunkZ);
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
