@@ -10,6 +10,7 @@ import org.bukkit.generator.ChunkGenerator;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -136,6 +137,27 @@ public final class CaveEntrances {
             cells.computeIfAbsent(cell(Math.floorDiv(entrance.x(), CELL), Math.floorDiv(entrance.z(), CELL)), _ -> new ArrayList<>()).add(entrance);
         }
         return cells;
+    }
+
+    /**
+     * The End portal nearest to a column, for the eyes of ender (this world has no strongholds): the potholes from the
+     * nearest, until one holds a portal. Reads the tiles of the potholes it looks at: not on the main thread.
+     *
+     * @return the centre of the floor of the portal, the Y of its frame; {@code null} when the entrances are not known
+     */
+    public static BlockPos nearestPortal(long seed, int minHeight, int x, int z) {
+        List<Entrance> potholes = KarstGenerator.entrances().values().stream()
+                                                .flatMap(List::stream)
+                                                .filter(Entrance::pothole)
+                                                .sorted(Comparator.comparingLong(e -> (long) (e.x() - x) * (e.x() - x) + (long) (e.z() - z) * (e.z() - z)))
+                                                .toList();
+        for (Entrance entrance : potholes) {
+            BlockPos portal = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, minHeight)).portal();
+            if (portal != null) {
+                return portal;
+            }
+        }
+        return null;
     }
 
     private static long cell(int x, int z) {

@@ -3,6 +3,7 @@ package fr.graynaud.minecraft.franceplugin.common.commands;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.generation.CaveEntrances;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
@@ -39,6 +40,19 @@ public class PosInfoCommand {
         return sendInfo(context, loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), loc.getWorld().getMinHeight());
     }
 
+    /**
+     * The End portal the eyes of ender fly to from here (roadmap 11.2), and how far it is.
+     */
+    private static String portal(CommandContext<CommandSourceStack> context, int x, int z, int minHeight) {
+        BlockPos portal = CaveEntrances.nearestPortal(context.getSource().getLocation().getWorld().getSeed(), minHeight, x, z);
+        if (portal == null) {
+            return "inconnu (gouffres pas encore chargés)";
+        }
+        double[] gps = Lambert93Utils.lambertToWgs84(Lambert93Utils.blockToLambertX(portal.getX()), Lambert93Utils.blockToLambertZ(portal.getZ()));
+        return String.format(Locale.ROOT, "%d %d %d (GPS %.5f, %.5f), à %d m", portal.getX(), portal.getY(), portal.getZ(), gps[0], gps[1],
+                             Math.round(Math.hypot(portal.getX() - x, portal.getZ() - z)));
+    }
+
     private static int inspectGivenPos(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         BlockPositionResolver resolver = context.getArgument("location", BlockPositionResolver.class);
         BlockPosition pos = resolver.resolve(context.getSource());
@@ -73,6 +87,8 @@ public class PosInfoCommand {
                                      .append(line("Biome", BiomeService.getInstance().getData(blockPos).getKey().getKey()))
                                      .appendNewline()
                                      .append(line("Géologie", describeGeology(GeologyService.getInstance().getData(blockPos))))
+                                     .appendNewline()
+                                     .append(line("Portail de l'End", portal(context, x, z, minHeight)))
                                      .build();
 
         context.getSource().getSender().sendMessage(message);

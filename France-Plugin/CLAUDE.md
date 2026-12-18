@@ -43,6 +43,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.
 - `common/Lambert93Utils` — conversion bloc ⇄ Lambert 93.
+- `common/EnderEyeListener` — l'œil de l'Ender vole vers le portail de gouffre le plus proche (`CaveEntrances.nearestPortal`).
 - `common/places/PlaceNotifier` — noms de lieux et entrées de parcs à l'écran ; `config.yml` active
   ou coupe chaque fonction de la section 9 (noms, parcs, `/tplieu`, spawn, faune sauvage `wildlife`).
 - `FrancePlugin.onEnable` — modifie `server.properties`, `config/paper-global.yml`, installe le datapack

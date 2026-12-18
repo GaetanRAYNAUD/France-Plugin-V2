@@ -9,6 +9,7 @@ import fr.graynaud.minecraft.franceplugin.common.commands.TpGpsCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLieuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
+import fr.graynaud.minecraft.franceplugin.common.EnderEyeListener;
 import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
 import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
 import fr.graynaud.minecraft.franceplugin.generation.UndergroundStructures;
@@ -51,6 +52,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(new EnderEyeListener(this), this);
 
         try {
             Path propertiesPath = Path.of("server.properties");

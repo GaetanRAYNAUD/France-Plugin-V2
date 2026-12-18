@@ -477,6 +477,14 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     portail de l'End : 12 cadres tournés vers l'intérieur autour d'un creux de 3 × 3, sur un sol de
     pierre de 5 × 5. Comme dans Minecraft, chaque cadre a une chance sur 10 d'avoir déjà son œil.
     Vérifié le 18/12/2026 dans un gouffre des Causses (43.87578, 3.69038), 60 blocs sous la surface.
+    Œil de l'Ender (`common/EnderEyeListener`) : sans forteresse, le jeu ne le lance même pas. Un clic
+    droit avec un œil (sauf sur un cadre de portail) le lance vers le portail le plus proche, trouvé
+    comme `/locate` trouve une structure : `CaveEntrances.nearestPortal` parcourt les gouffres du plus
+    proche au plus loin et tire leur forme (graine, position, tuiles) jusqu'à trouver un portail, sans
+    rien générer ; calcul hors du fil principal (il lit les tuiles des gouffres). Comme en vanilla,
+    l'œil est consommé et se casse une fois sur cinq. `/posinfo` affiche ce portail (position, GPS,
+    distance). Vérifié : depuis Orléans, portail à 6,9 km, cadre trouvé au point donné une fois le
+    gouffre généré.
   - **Structures enterrées** (11.6, `UndergroundStructures` pour le datapack, `StructurePlacer` dans
     le peuplement, `underground-structures` dans `config.yml`) : pour le butin qu'on ne trouve que là
     (masse, noyau lourd, clés d'épreuve, gabarits d'armure, disques, sculk, éclats d'écho, cœur de la
@@ -491,9 +499,11 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     structures qu'avec les décorations vanilla (arbres, minerais des biomes), que ce monde ne veut pas :
     `StructurePlacer` refait au début du peuplement la boucle vanilla (`placeInChunk` de chaque départ
     qui touche le chunk). Une cité antique est d'abord creusée : en vanilla le bruit vide les boîtes de
-    ses pièces (`beard_box`) et le deep dark est une grande caverne ; ici `StructurePlacer.hollow` vide
-    les boîtes de ses pièces et 6 blocs d'air au-dessus, jamais à moins de 8 blocs du sol ni dans la
-    bedrock (mesuré : caverne de Y -1994 à -1957 près du Puy de Dôme). Les chambres des épreuves
+    ses pièces (`beard_box`) et le deep dark est une grande caverne ; ici `StructurePlacer.hollow` creuse
+    une caverne arrondie : tout bloc au-dessus du sol des pièces dont la distance à la boîte d'une pièce
+    (comptée depuis 4 blocs au-dessus de son haut, divisée par deux vers le haut pour un dôme) est sous
+    un rayon que fait varier un bruit entre 3 et 6 blocs. Jamais à moins de 8 blocs du sol ni dans la
+    bedrock (mesuré : caverne de Y -1994 à -1948 près du Puy de Dôme, qui se rétrécit vers le haut). Les chambres des épreuves
     restent enrobées de roche, comme en vanilla (`encapsulate`). Une chambre ou une cité n'est posée que si le sol reste au moins 8 blocs
     au-dessus de toute son emprise (colonnes tous les 8 blocs) et sans mer : décidé une fois par
     structure, jamais coupée à une limite de chunk. Le haut d'une chambre monte vers Y -1917 (environ
@@ -501,7 +511,8 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     Mesuré le 18/12/2026 : une chambre dans le Limousin (45.6962, 1.7943) de Y -1984 à -1938 sous
     515 m de terrain, une cité près du Puy de Dôme, une chambre sautée en Flandre (altitude -1 m),
     un trésor sous un bloc de sable à Saint-Malo (48.6526, -2.0191). Sans forteresse, l'œil de l'Ender
-    ne guide vers rien : les portails de l'End sont au fond des gouffres (11.2).
+    ne trouverait rien : `EnderEyeListener` le lance à la place vers le portail de gouffre le plus
+    proche (11.2).
   - **Marchand ambulant** (11.5, `TraderOffers`, `trader-offers` dans `config.yml`) : les offres
     du marchand sont des données depuis Minecraft 26 (`villager_trade`, `trade_set`). Le datapack
     ajoute 27 offres (`france:wandering_trader/*`) à ses offres courantes par le tag

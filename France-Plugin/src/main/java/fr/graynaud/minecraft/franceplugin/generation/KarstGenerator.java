@@ -398,6 +398,13 @@ public final class KarstGenerator {
     }
 
     /**
+     * The cave entrances by cell ({@link CaveEntrances#index}), asked to the tile server if not yet.
+     */
+    static Map<Long, List<CaveEntrances.Entrance>> entrances() {
+        return karst().entrances();
+    }
+
+    /**
      * The underground rivers and cave entrances of the tile server, asked once (again a minute later if it fails).
      */
     private static Karst karst() {
