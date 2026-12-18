@@ -196,96 +196,12 @@ public final class OceanMonuments {
     }
 
     /**
-     * The monuments that may stand near a block: the one of its cell at sea, and those of the lakes close to it.
+     * The monuments that may stand near a block: the one of its cell.
      */
     private static List<Site> sitesAround(long seed, int minHeight, int x, int z) {
         List<Site> sites = new ArrayList<>(2);
         site(seed, minHeight, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)).ifPresent(sites::add);
-        for (Lake lake : LAKES) {
-            if (Math.abs(lake.x() - x) <= Lake.SEARCH + SIZE + REACH && Math.abs(lake.z() - z) <= Lake.SEARCH + SIZE + REACH) {
-                lakeSite(seed, minHeight, lake).ifPresent(sites::add);
-            }
-        }
         return sites;
-    }
-
-    /**
-     * A lake that gets a monument on its bed, at the flattest spot around its deepest point.
-     *
-     * @param x, z the deepest point (blocks)
-     */
-    private record Lake(String name, int x, int z) {
-
-        /**
-         * How far around the deepest point the spot is searched, and the step of the search.
-         */
-        private static final int SEARCH = 1536;
-
-        private static final int SEARCH_STEP = 128;
-    }
-
-    /**
-     * Roadmap 11.9: the Léman, whose bed comes from its own survey (more than 250 blocks deep); the other lakes have no
-     * survey (40 blocks everywhere).
-     */
-    private static final List<Lake> LAKES = List.of(new Lake("Léman", 276241, -745));
-
-    private static final Map<Lake, Optional<Site>> LAKE_SITES = new ConcurrentHashMap<>();
-
-    private static Optional<Site> lakeSite(long seed, int minHeight, Lake lake) {
-        Optional<Site> known = LAKE_SITES.get(lake);
-        if (known != null) {
-            return known;
-        }
-        Optional<Site> site = findOnBed(seed, minHeight, lake);
-        if (site != null) {
-            LAKE_SITES.put(lake, site);
-        }
-        return site == null ? Optional.empty() : site;
-    }
-
-    /**
-     * The spot of the lake where the bed under the building is the flattest, with lake water around: the building
-     * stands on the highest point of the bed under it, its legs going down to the rest.
-     *
-     * @return {@code null} if a tile could not be read
-     */
-    private static Optional<Site> findOnBed(long seed, int minHeight, Lake lake) {
-        Random random = new Random(seed ^ SALT ^ lake.name().hashCode());
-        Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(new LegacyRandomSource(random.nextLong()));
-        long buildingSeed = random.nextLong();
-        Site best = null;
-        int bestSpread = Integer.MAX_VALUE;
-        for (int x = lake.x() - Lake.SEARCH; x <= lake.x() + Lake.SEARCH; x += Lake.SEARCH_STEP) {
-            candidates:
-            for (int z = lake.z() - Lake.SEARCH; z <= lake.z() + Lake.SEARCH; z += Lake.SEARCH_STEP) {
-                int surface = Integer.MIN_VALUE;
-                int highest = Integer.MIN_VALUE;
-                int lowest = Integer.MAX_VALUE;
-                for (int cx = x - STEP; cx <= x + SIZE - 1 + STEP; cx += STEP) {
-                    for (int cz = z - STEP; cz <= z + SIZE - 1 + STEP; cz += STEP) {
-                        BlockPos column = new BlockPos(cx, 0, cz);
-                        if (!GROUND_SERVICE.isAvailable(column) || !ELEVATION_SERVICE.isAvailable(column)) {
-                            return null;
-                        }
-                        Color ground = GROUND_SERVICE.getData(column);
-                        if (!GroundService.isWater(ground) || GroundService.isSea(ground) || GroundService.isMarsh(ground)) {
-                            continue candidates;
-                        }
-                        int top = FranceChunkGenerator.surfaceY(column, minHeight);
-                        int bed = top - GroundService.waterDepth(ground);
-                        surface = Math.max(surface, top);
-                        highest = Math.max(highest, bed);
-                        lowest = Math.min(lowest, bed);
-                    }
-                }
-                if (highest + HEIGHT + TOP_UNDER_SURFACE < surface && highest - lowest < bestSpread) {
-                    best = new Site(x, highest + 1, z, direction, buildingSeed);
-                    bestSpread = highest - lowest;
-                }
-            }
-        }
-        return Optional.ofNullable(best);
     }
 
     /**
@@ -321,7 +237,11 @@ public final class OceanMonuments {
             if (!GROUND_SERVICE.isAvailable(centre)) {
                 return null;
             }
-            if (!GroundService.isSea(GROUND_SERVICE.getData(centre))) {
+            Color centreGround = GROUND_SERVICE.getData(centre);
+            if (inLeman(centre) && GroundService.isWater(centreGround) && !GroundService.isSea(centreGround) && !GroundService.isMarsh(centreGround)) {
+                return onBed(minHeight, x, z, direction, buildingSeed);
+            }
+            if (!GroundService.isSea(centreGround)) {
                 return Optional.empty();
             }
             int surface = FranceChunkGenerator.surfaceY(centre, minHeight);
@@ -344,6 +264,50 @@ public final class OceanMonuments {
             }
             return Optional.of(new Site(x, bottom, z, direction, buildingSeed));
         }
+    }
+
+    /**
+     * Roadmap 11.9: the Léman is the only lake whose bed comes from a survey (more than 250 blocks deep); the others are
+     * 40 blocks deep everywhere for want of one. Blocks around the lake, no other lake inside.
+     */
+    private static final BoundingBox LEMAN = new BoundingBox(230000, 0, -15000, 300000, 0, 35000);
+
+    private static boolean inLeman(BlockPos pos) {
+        return pos.getX() >= LEMAN.minX() && pos.getX() <= LEMAN.maxX() && pos.getZ() >= LEMAN.minZ() && pos.getZ() <= LEMAN.maxZ();
+    }
+
+    /**
+     * The same rule as at sea, on the bed of the Léman: lake water {@value #OPEN} blocks around the building, enough
+     * of it over the bed for the whole building; the building stands on the highest point of the bed under it, its legs
+     * going down to the rest.
+     *
+     * @return {@code null} if a tile could not be read
+     */
+    private static Optional<Site> onBed(int minHeight, int x, int z, Direction direction, long buildingSeed) {
+        int surface = Integer.MIN_VALUE;
+        int highest = Integer.MIN_VALUE;
+        for (int cx = x - OPEN; cx <= x + SIZE - 1 + OPEN; cx += STEP) {
+            for (int cz = z - OPEN; cz <= z + SIZE - 1 + OPEN; cz += STEP) {
+                BlockPos column = new BlockPos(cx, 0, cz);
+                if (!GROUND_SERVICE.isAvailable(column) || !ELEVATION_SERVICE.isAvailable(column)) {
+                    return null;
+                }
+                Color ground = GROUND_SERVICE.getData(column);
+                if (!GroundService.isWater(ground) || GroundService.isSea(ground) || GroundService.isMarsh(ground)) {
+                    return Optional.empty();
+                }
+                boolean under = cx >= x - STEP && cx <= x + SIZE - 1 + STEP && cz >= z - STEP && cz <= z + SIZE - 1 + STEP;
+                if (under) {
+                    int top = FranceChunkGenerator.surfaceY(column, minHeight);
+                    surface = Math.max(surface, top);
+                    highest = Math.max(highest, top - GroundService.waterDepth(ground));
+                }
+            }
+        }
+        if (highest + 1 + HEIGHT + TOP_UNDER_SURFACE > surface) {
+            return Optional.empty();
+        }
+        return Optional.of(new Site(x, highest + 1, z, direction, buildingSeed));
     }
 
     /**
@@ -374,17 +338,6 @@ public final class OceanMonuments {
             // A site of the next ring is at least (ring) cells away: stop once the best one is closer
             if (best != null && bestDistance <= (long) ring * CELL * ring * CELL) {
                 break;
-            }
-        }
-        for (Lake lake : LAKES) {
-            Optional<Site> site = lakeSite(seed, minHeight, lake);
-            if (site.isPresent()) {
-                BlockPos centre = site.get().centre();
-                long distance = (long) (centre.getX() - x) * (centre.getX() - x) + (long) (centre.getZ() - z) * (centre.getZ() - z);
-                if (distance < bestDistance && distance <= (long) (rings + 1) * CELL * (rings + 1) * CELL) {
-                    best = site.get();
-                    bestDistance = distance;
-                }
             }
         }
         return best;

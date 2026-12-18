@@ -605,10 +605,12 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     (`-590657 -1939 -198073`).
 
     Au fond du **Léman** aussi (seul lac relevé, plus de 250 blocs de fond ; les autres sont à
-    40 blocs partout faute de relevé) : à moins de 1,5 km du point le plus profond, à l'endroit où
-    le fond est le plus plat sous le bâtiment, posé sur le point le plus haut de ce fond. Vérifié
-    le 18/12/2026 : toit `274734 -1795 -1868`, 231 blocs sous la surface du lac, 3 anciens
-    gardiens, pas de roche dans le bâtiment.
+    40 blocs partout faute de relevé), avec la même règle qu'en mer (une cellule de 8 192 blocs, eau
+    du lac 48 blocs autour), mais posé sur le fond : sur le point le plus haut du fond sous le
+    bâtiment, ses piliers descendant au reste. Cinq monuments le 18/12/2026, toits à
+    `245619 -1603 19196`, `254902 -1593 7976`, `264075 -1642 7465`, `272037 -1662 4769` et
+    `279998 -1785 2073` (de 29 à 221 blocs sous la surface du lac, Y −1564) ; celui de
+    `254902 7976` vérifié : 3 anciens gardiens, pas de roche dans le bâtiment.
 
     Estuaires : les fonds de la Gironde viennent déjà des MNT côtiers du SHOM, et sont tassés
     au-delà de 20 m ; au plus 22 blocs à l'embouchure (Le Verdon), trop peu pour un bâtiment de
