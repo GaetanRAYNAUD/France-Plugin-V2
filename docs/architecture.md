@@ -580,6 +580,29 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     (46.923, 4.037) 13 et 14 blocs de gravier ; palafitte de Sévrier dans le lac d'Annecy
     (45.8604, 6.1557) 13 blocs de sable suspect au fond, à 40 m sous l'eau, butin
     `ocean_ruin_cold`.
+  - **Monuments océaniques** (11.9, `OceanMonuments` dans le peuplement, `ocean-monuments` dans
+    `config.yml`) : le monument vanilla ne peut pas servir tel quel, son bâtiment est toujours à
+    Y 39 (sous la mer vanilla, à 63) et sa structure n'existe que dans le datapack, qui la laisse
+    vide. Le plugin choisit les sites et pose lui-même le bâtiment vanilla (`MonumentBuilding`,
+    construit par le code du jeu puis descendu, salles comprises, sous la vraie mer) : au plus un
+    monument par cellule de 8 192 blocs, à un endroit tiré au sort avec la graine, gardé si la mer a
+    au moins 26 blocs de fond sous tout le bâtiment et reste de la mer 48 blocs autour. Le toit est
+    2 blocs sous la surface, comme en vanilla ; les piliers descendent jusqu'au fond. Deux pièges :
+    - le code vanilla remplit d'eau tout ce qui est au-dessus du bâtiment jusqu'à Y 64 (`max(niveau
+      de la mer, 64)`, en dur) : 2 000 blocs d'eau au-dessus de la mer et 500 000 écoulements en
+      attente par chunk (1,3 Mo par chunk sur le disque). La pose est donc limitée à la hauteur du toit ;
+    - un site ne se décide qu'avec ses tuiles : si le serveur de tuiles ne peut pas les donner
+      (WCS EMODnet en panne, HTTP 502 vu le 18/12/2026), il n'est pas mémorisé
+      (`CachedGenerationService.isAvailable`).
+
+    Sans départ de structure vanilla, les apparitions de gardiens du monument ne jouent pas : toutes
+    les 10 s, autour de chaque joueur à moins de 16 blocs d'un monument, une ou deux apparaissent
+    dans l'eau, jusqu'à 8. Les 3 anciens gardiens sont posés avec le bâtiment. `/posinfo` donne le
+    monument le plus proche (à moins de 32 km). Vérifié le 18/12/2026 au large de Marseille
+    (toit `192920 -1939 382406`, mer de 60 blocs) : 14 447 briques de prismarine, 6 801
+    prismarine, 295 prismarine sombre, 122 lanternes aquatiques, 29 éponges mouillées, 8 blocs d'or,
+    3 anciens gardiens, rien au-dessus de la mer ; un autre au large du Finistère
+    (`-590657 -1939 -198073`).
   - **Lave** (11.1, `LavaGenerator`, après les grottes) : sans lave, pas d'obsidienne, donc pas de
     portail du Nether. Poches à moitié pleines de lave sous une surface plate, un peu d'air au-dessus :
     partout près du fond (une cellule de 48 blocs sur trois environ, de 6 à 25 blocs au-dessus de la

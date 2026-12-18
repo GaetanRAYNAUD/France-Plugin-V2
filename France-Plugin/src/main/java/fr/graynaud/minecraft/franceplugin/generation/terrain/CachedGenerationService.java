@@ -76,6 +76,28 @@ public abstract class CachedGenerationService<C, D> {
         return getData(new ChunkPos(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())), pos.getBlockX(), pos.getBlockZ());
     }
 
+    /**
+     * Whether the tile of a block can be read: false while the tile server cannot give it (an external service down),
+     * when {@link #getData} answers the default value for now only. Outside France the default is the answer: true.
+     */
+    public boolean isAvailable(BlockPos pos) {
+        ChunkPos chunkPos = ChunkPos.containing(pos);
+        int regionX = chunkPos.getRegionX();
+        regionX = regionX % 2 == 0 ? regionX : regionX - 1;
+        int regionZ = chunkPos.getRegionZ();
+        regionZ = regionZ % 2 == 0 ? regionZ : regionZ - 1;
+        Pair<Integer, Integer> region = Pair.of(regionX, regionZ);
+        if (!Lambert93Utils.isRegionValid(region)) {
+            return true;
+        }
+        try {
+            this.cache.get(region);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public D getData(ChunkPos chunkPos, int x, int z) {
         int regionX = chunkPos.getRegionX();
         regionX = regionX % 2 == 0 ? regionX : regionX - 1;

@@ -54,9 +54,15 @@ public class FranceBlockPopulator extends BlockPopulator {
      */
     private final boolean archaeology;
 
-    public FranceBlockPopulator(boolean wildlife, boolean archaeology) {
+    /**
+     * The ocean monuments (roadmap 11.9, {@link OceanMonuments}).
+     */
+    private final boolean monuments;
+
+    public FranceBlockPopulator(boolean wildlife, boolean archaeology, boolean monuments) {
         this.wildlife = wildlife;
         this.archaeology = archaeology;
+        this.monuments = monuments;
     }
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
@@ -199,6 +205,9 @@ public class FranceBlockPopulator extends BlockPopulator {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
         // Roadmap 11.6: the buried structures first, as in vanilla, before the plants and trees
         StructurePlacer.place(limitedRegion, chunkX, chunkZ);
+        if (this.monuments) {
+            OceanMonuments.place(limitedRegion, worldInfo.getSeed(), worldInfo.getMinHeight(), chunkX, chunkZ);
+        }
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {

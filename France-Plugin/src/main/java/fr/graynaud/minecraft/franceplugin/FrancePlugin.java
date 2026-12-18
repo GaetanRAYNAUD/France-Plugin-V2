@@ -12,6 +12,7 @@ import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
 import fr.graynaud.minecraft.franceplugin.common.EnderEyeListener;
 import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
 import fr.graynaud.minecraft.franceplugin.generation.ClimateNoise;
+import fr.graynaud.minecraft.franceplugin.generation.OceanMonuments;
 import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
 import fr.graynaud.minecraft.franceplugin.generation.UndergroundStructures;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
@@ -47,7 +48,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
     @Override
     public @Nullable ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, @Nullable String id) {
         return new FranceChunkGenerator(getConfig().getBoolean("wildlife", true), getConfig().getBoolean("underground-structures", true),
-                                        getConfig().getBoolean("archaeology", true));
+                                        getConfig().getBoolean("archaeology", true), getConfig().getBoolean("ocean-monuments", true));
     }
 
     @Override
@@ -55,6 +56,12 @@ public class FrancePlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getPluginManager().registerEvents(new EnderEyeListener(this), this);
+        if (getConfig().getBoolean("ocean-monuments", true)) {
+            // Roadmap 11.9: the guardians of the monuments, every 10 seconds
+            Bukkit.getScheduler().runTaskTimer(this, () -> Bukkit.getWorlds().stream()
+                                                                .filter(world -> world.getGenerator() instanceof FranceChunkGenerator)
+                                                                .forEach(world -> OceanMonuments.spawnGuardians(this, world)), 200, 200);
+        }
 
         try {
             Path propertiesPath = Path.of("server.properties");

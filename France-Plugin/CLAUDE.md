@@ -36,6 +36,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   `generation/TraderOffers` — offres ajoutées au marchand ambulant (datapack, `trader-offers`) ;
   `generation/UndergroundStructures` et `StructurePlacer` — chambres des épreuves, cités antiques et trésors enfouis
   (datapack et pose dans le peuplement, `underground-structures`) ;
+  `generation/OceanMonuments` — monuments océaniques vanilla posés en mer profonde, et leurs gardiens (`ocean-monuments`) ;
   `generation/ArchaeologySites` — gravier et sable suspects sur les sites archéologiques (lus sur `/archaeology`, `archaeology`) ;
   `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).
 - `generation/FranceBlockPopulator` — arbres (essence de la BD Forêt V2, sinon selon la nature de forêt, taille selon la hauteur LiDAR de

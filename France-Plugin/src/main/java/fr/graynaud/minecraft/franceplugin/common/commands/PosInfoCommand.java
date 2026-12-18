@@ -2,9 +2,11 @@ package fr.graynaud.minecraft.franceplugin.common.commands;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import fr.graynaud.minecraft.franceplugin.FrancePlugin;
 import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import fr.graynaud.minecraft.franceplugin.generation.CaveEntrances;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
+import fr.graynaud.minecraft.franceplugin.generation.OceanMonuments;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
@@ -23,11 +25,13 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.awt.Color;
 
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 public class PosInfoCommand {
 
@@ -98,15 +102,38 @@ public class PosInfoCommand {
         sender.sendMessage(message);
         // The search reads the tiles of many potholes and caverns (seconds): off the main thread, its own message
         long seed = context.getSource().getLocation().getWorld().getSeed();
-        CompletableFuture.supplyAsync(() -> portal(seed, x, z, minHeight))
-                         .thenAccept(text -> {
-                             sender.sendMessage(line("Portail de l'End", text));
-                             if (!(sender instanceof Player)) {
-                                 // An RCON reply is already sent: the server log keeps the answer
-                                 Bukkit.getConsoleSender().sendMessage(line("Portail de l'End depuis " + x + " " + z, text));
-                             }
-                         });
+        later(sender, "Portail de l'End", x, z, () -> portal(seed, x, z, minHeight));
+        if (JavaPlugin.getPlugin(FrancePlugin.class).getConfig().getBoolean("ocean-monuments", true)) {
+            later(sender, "Monument océanique", x, z, () -> monument(seed, x, z, minHeight));
+        }
         return 1;
+    }
+
+    /**
+     * Sends a line computed off the main thread, as its own message.
+     */
+    private static void later(CommandSender sender, String label, int x, int z, Supplier<String> text) {
+        CompletableFuture.supplyAsync(text).thenAccept(value -> {
+            sender.sendMessage(line(label, value));
+            if (!(sender instanceof Player)) {
+                // An RCON reply is already sent: the server log keeps the answer
+                Bukkit.getConsoleSender().sendMessage(line(label + " depuis " + x + " " + z, value));
+            }
+        });
+    }
+
+    /**
+     * The nearest ocean monument (roadmap 11.9), within 32 km.
+     */
+    private static String monument(long seed, int x, int z, int minHeight) {
+        OceanMonuments.Site site = OceanMonuments.nearest(seed, minHeight, x, z, 4);
+        if (site == null) {
+            return "aucun à moins de 32 km";
+        }
+        BlockPos top = site.centre();
+        double[] gps = Lambert93Utils.lambertToWgs84(Lambert93Utils.blockToLambertX(top.getX()), Lambert93Utils.blockToLambertZ(top.getZ()));
+        return String.format(Locale.ROOT, "toit %d %d %d (GPS %.5f, %.5f), à %d m", top.getX(), top.getY(), top.getZ(), gps[0], gps[1],
+                             Math.round(Math.hypot(top.getX() - x, top.getZ() - z)));
     }
 
     private static Component copyableLine(String label, String value, String hover) {

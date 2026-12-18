@@ -30,7 +30,7 @@ import java.util.Map;
  * </ul>
  * Every other overworld structure (villages, temples, ocean ruins, shipwrecks, monuments, mineshafts, strongholds…)
  * stays out: they are man-made and stand at the surface, or are placed from the vanilla sea level, which is not the
- * one of this world. The datapack does all of it, through the vanilla files: the {@code has_structure} biome tags, the
+ * one of this world (the ocean monuments are placed by {@link OceanMonuments}). The datapack does all of it, through the vanilla files: the {@code has_structure} biome tags, the
  * start height of the structures and the spacing of their sets.
  */
 public final class UndergroundStructures {

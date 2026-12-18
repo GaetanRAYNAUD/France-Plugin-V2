@@ -112,10 +112,16 @@ public class FranceChunkGenerator extends ChunkGenerator {
      */
     private final boolean archaeology;
 
-    public FranceChunkGenerator(boolean wildlife, boolean structures, boolean archaeology) {
+    /**
+     * The ocean monuments (roadmap 11.9, {@link OceanMonuments}).
+     */
+    private final boolean monuments;
+
+    public FranceChunkGenerator(boolean wildlife, boolean structures, boolean archaeology, boolean monuments) {
         this.wildlife = wildlife;
         this.structures = structures;
         this.archaeology = archaeology;
+        this.monuments = monuments;
     }
 
     @Override
@@ -126,7 +132,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
     @Override
     @NotNull
     public List<BlockPopulator> getDefaultPopulators(@NotNull World world) {
-        return List.of(new FranceBlockPopulator(this.wildlife, this.archaeology));
+        return List.of(new FranceBlockPopulator(this.wildlife, this.archaeology, this.monuments));
     }
 
     /**

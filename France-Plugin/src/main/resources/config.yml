@@ -36,3 +36,7 @@ underground-structures: true
 # 11.7 Archaeology: suspicious gravel and sand buried on the real archaeological sites (megaliths, oppida, Gallo-Roman
 #      villas…), with the vanilla archaeology loot of their period. Needs archaeology.csv on the tile server.
 archaeology: true
+
+# 11.9 Ocean monuments: the vanilla monument out at sea where the water is deep enough, with its elder guardians and
+#      guardians (prismarine, sea lanterns, sponges, the tide trim). Only for chunks generated afterwards.
+ocean-monuments: true
