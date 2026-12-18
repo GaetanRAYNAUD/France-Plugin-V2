@@ -18,7 +18,10 @@ import org.bukkit.generator.LimitedRegion;
 
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 import java.util.Comparator;
@@ -47,6 +50,11 @@ final class StructurePlacer {
      * Step of the grid of columns tested over a structure, in blocks.
      */
     private static final int STEP = 8;
+
+    /**
+     * Blocks of air above the pieces of an ancient city.
+     */
+    private static final int HEADROOM = 6;
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
@@ -80,10 +88,44 @@ final class StructurePlacer {
         int index = 0;
         for (Structure structure : ordered) {
             random.setFeatureSeed(decorationSeed, index++, structure.step().ordinal());
+            boolean city = structures.getKey(structure) != null && "ancient_city".equals(structures.getKey(structure).getPath());
             structureManager.startsForStructure(sectionPos.x(), sectionPos.z(), structure)
                             .stream()
                             .filter(start -> buried(start, level.getMinY()))
+                            .peek(start -> {
+                                if (city) {
+                                    hollow(level, start, writable);
+                                }
+                            })
                             .forEach(start -> start.placeInChunk(level, structureManager, serverLevel.getChunkSource().getGenerator(), random, writable, chunkPos));
+        }
+    }
+
+    /**
+     * Roadmap 11.6: the cave of an ancient city. In vanilla the noise empties the boxes of its pieces ({@code beard_box})
+     * and the deep dark is a large cave anyway; this world has neither, so the boxes of the pieces are hollowed out here,
+     * with {@value #HEADROOM} blocks of air above them, before the pieces are placed. Never closer than {@value #COVER}
+     * blocks to the ground, never into the bedrock.
+     */
+    private static void hollow(WorldGenLevel level, StructureStart start, BoundingBox chunk) {
+        BlockState air = Blocks.CAVE_AIR.defaultBlockState();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (StructurePiece piece : start.getPieces()) {
+            BoundingBox box = piece.getBoundingBox();
+            if (!box.intersects(chunk)) {
+                continue;
+            }
+            for (int x = Math.max(box.minX(), chunk.minX()); x <= Math.min(box.maxX(), chunk.maxX()); x++) {
+                for (int z = Math.max(box.minZ(), chunk.minZ()); z <= Math.min(box.maxZ(), chunk.maxZ()); z++) {
+                    int top = Math.min(box.maxY() + HEADROOM, FranceChunkGenerator.surfaceY(new BlockPos(x, 0, z), level.getMinY()) - COVER);
+                    for (int y = Math.max(box.minY(), level.getMinY() + 1); y <= top; y++) {
+                        pos.set(x, y, z);
+                        if (!level.getBlockState(pos).is(Blocks.BEDROCK)) {
+                            level.setBlock(pos, air, 2);
+                        }
+                    }
+                }
+            }
         }
     }
 

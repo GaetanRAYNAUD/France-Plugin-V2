@@ -490,7 +490,11 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     (64 chunks pour les chambres, 128 pour les cités, au lieu de 34 et 24). Paper ne pose les
     structures qu'avec les décorations vanilla (arbres, minerais des biomes), que ce monde ne veut pas :
     `StructurePlacer` refait au début du peuplement la boucle vanilla (`placeInChunk` de chaque départ
-    qui touche le chunk). Une chambre ou une cité n'est posée que si le sol reste au moins 8 blocs
+    qui touche le chunk). Une cité antique est d'abord creusée : en vanilla le bruit vide les boîtes de
+    ses pièces (`beard_box`) et le deep dark est une grande caverne ; ici `StructurePlacer.hollow` vide
+    les boîtes de ses pièces et 6 blocs d'air au-dessus, jamais à moins de 8 blocs du sol ni dans la
+    bedrock (mesuré : caverne de Y -1994 à -1957 près du Puy de Dôme). Les chambres des épreuves
+    restent enrobées de roche, comme en vanilla (`encapsulate`). Une chambre ou une cité n'est posée que si le sol reste au moins 8 blocs
     au-dessus de toute son emprise (colonnes tous les 8 blocs) et sans mer : décidé une fois par
     structure, jamais coupée à une limite de chunk. Le haut d'une chambre monte vers Y -1917 (environ
     20 m d'altitude) : les plaines littorales basses n'en ont pas. `/locate` les trouve quand même.
