@@ -718,6 +718,38 @@ Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlu
   du plugin a besoin d'un serveur Minecraft (registres de blocs et de biomes) : il se teste en
   jeu, ci-dessous.
 
+## Prégénération (roadmap 9.7, mesures du 18/12/2026)
+
+Chunky est installé sur le serveur de dev (`chunky world world`, `chunky shape square`,
+`chunky center <x> <z>`, `chunky radius <r>`, `chunky start`). Mesuré sur trois carrés de
+1 024 × 1 024 blocs (4 225 chunks) jamais générés, serveur de tuiles sur la même machine :
+
+| Carré | Durée | Monde (région `.mca`) |
+|---|---|---|
+| Beauce (plaine) | 191 s | 16,9 Mo |
+| Chamonix (montagne) | 150 s | 16,9 Mo |
+| Crozon (côte) | 110 s | 16,8 Mo |
+
+- **Vitesse** : environ 35 chunks par seconde (13 à 277), soit 2 à 3 minutes par km². Les
+  tuiles ne sont pas le goulot : une tuile neuve (1 km², les 4 couches et leurs téléchargements)
+  se calcule en 3 à 4 s. Le temps vient de la génération des chunks dans Paper.
+- **Effet de bord** : pour un carré isolé, Paper demande aussi les tuiles voisines (3 × 3 tuiles
+  complètes, 5 × 5 pour `biome` et `elevation`) ; sur une grande zone, cela revient à une tuile
+  de chaque couche par km².
+- **Disque par km²** : monde 17 Mo ; cache de tuiles environ 10 Mo, dont 8,4 Mo de téléchargements
+  bruts (`elevation_raw` 4,2 Mo, `canopy_raw` 4,2 Mo) qu'on peut effacer une fois les tuiles
+  calculées (ils ne resservent qu'après une montée de version).
+- **Extrapolation** :
+
+  | Zone | Surface | Durée (une machine) | Monde | Cache (bruts effacés) |
+  |---|---|---|---|---|
+  | Carré de 20 km | 400 km² | ≈ 17 h | ≈ 7 Go | ≈ 0,6 Go |
+  | Un département (Puy-de-Dôme) | 7 970 km² | ≈ 14 jours | ≈ 135 Go | ≈ 11 Go |
+  | France métropolitaine | ≈ 550 000 km² | ≈ 2,6 ans | ≈ 9,3 To | ≈ 0,7 To |
+
+  La France entière ne se prégénère pas : on prégénère des zones choisies, le reste se génère quand
+  les joueurs y vont.
+
 ## Tester sans client
 
 Pour vérifier un changement sans lancer le jeu :
