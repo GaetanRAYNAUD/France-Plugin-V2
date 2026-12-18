@@ -147,16 +147,38 @@ public final class DeepCaves {
 
         int lava = chunkData.getMinHeight() + LAVA_LEVEL;
         boolean any = false;
+        double[] ca = new double[layers];
+        double[] cb = new double[layers];
+        double[] cc = new double[layers];
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int to = floors[x][z] - KarstGenerator.DEPTH;
-                for (int y = yMin; y <= to; y++) {
-                    double na = lerp(a, x, y - yMin, z);
-                    double nb = lerp(b, x, y - yMin, z);
-                    if ((na * na + nb * nb < GALLERY * GALLERY || lerp(c, x, y - yMin, z) > CAVERN) && KarstGenerator.isRock(chunkData.getType(x, y, z))
-                        && !nextToWater(chunkData, x, y, z)) {
-                        chunkData.setBlock(x, y, z, y < lava ? Material.LAVA : Material.CAVE_AIR);
-                        any = true;
+                if (to < yMin) {
+                    continue;
+                }
+                // Roadmap 10.10: the column of the lattice first, then a straight line between two layers. A noise is
+                // linear along a segment, so a segment where neither a gallery nor a cavern can be is skipped whole
+                int last = Math.min(layers - 1, (to - yMin) / STEP + 1);
+                column(a, x, z, ca, last);
+                column(b, x, z, cb, last);
+                column(c, x, z, cc, last);
+                for (int j = 0; j < last; j++) {
+                    boolean gallery = Math.max(ca[j], ca[j + 1]) > -GALLERY && Math.min(ca[j], ca[j + 1]) < GALLERY
+                                      && Math.max(cb[j], cb[j + 1]) > -GALLERY && Math.min(cb[j], cb[j + 1]) < GALLERY;
+                    boolean cavern = Math.max(cc[j], cc[j + 1]) > CAVERN;
+                    if (!gallery && !cavern) {
+                        continue;
+                    }
+                    int from = yMin + j * STEP;
+                    for (int y = from; y < from + STEP && y <= to; y++) {
+                        double f = (double) (y - from) / STEP;
+                        double na = ca[j] + (ca[j + 1] - ca[j]) * f;
+                        double nb = cb[j] + (cb[j + 1] - cb[j]) * f;
+                        if ((na * na + nb * nb < GALLERY * GALLERY || cc[j] + (cc[j + 1] - cc[j]) * f > CAVERN)
+                            && KarstGenerator.isRock(chunkData.getType(x, y, z)) && !nextToWater(chunkData, x, y, z)) {
+                            chunkData.setBlock(x, y, z, y < lava ? Material.LAVA : Material.CAVE_AIR);
+                            any = true;
+                        }
                     }
                 }
             }
@@ -314,19 +336,18 @@ public final class DeepCaves {
         return best;
     }
 
-    private static double lerp(double[][][] values, int x, int dy, int z) {
+    /**
+     * The noise of the lattice at column {@code (x, z)}, layers {@code 0} to {@code last}, interpolated across.
+     */
+    private static void column(double[][][] values, int x, int z, double[] out, int last) {
         int i = x / STEP;
-        int j = dy / STEP;
         int k = z / STEP;
         double fx = (x % STEP) / (double) STEP;
-        double fy = (dy % STEP) / (double) STEP;
         double fz = (z % STEP) / (double) STEP;
-        double c00 = values[i][j][k] + (values[i + 1][j][k] - values[i][j][k]) * fx;
-        double c01 = values[i][j][k + 1] + (values[i + 1][j][k + 1] - values[i][j][k + 1]) * fx;
-        double c10 = values[i][j + 1][k] + (values[i + 1][j + 1][k] - values[i][j + 1][k]) * fx;
-        double c11 = values[i][j + 1][k + 1] + (values[i + 1][j + 1][k + 1] - values[i][j + 1][k + 1]) * fx;
-        double c0 = c00 + (c10 - c00) * fy;
-        double c1 = c01 + (c11 - c01) * fy;
-        return c0 + (c1 - c0) * fz;
+        for (int j = 0; j <= last; j++) {
+            double c0 = values[i][j][k] + (values[i + 1][j][k] - values[i][j][k]) * fx;
+            double c1 = values[i][j][k + 1] + (values[i + 1][j][k + 1] - values[i][j][k + 1]) * fx;
+            out[j] = c0 + (c1 - c0) * fz;
+        }
     }
 }

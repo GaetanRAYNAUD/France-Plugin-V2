@@ -348,8 +348,20 @@ public final class KarstGenerator {
     }
 
     static boolean isRock(Material material) {
-        return material != Material.AIR && material != Material.CAVE_AIR && material != Material.WATER && material != Material.BEDROCK && material != Material.PACKED_ICE
-               && material.isSolid();
+        return ROCK[material.ordinal()];
+    }
+
+    /**
+     * {@link #isRock} by material: {@code Material.isSolid} reads a block tag each time, a tenth of the generation time
+     * when asked for every block of the caves (roadmap 10.10).
+     */
+    private static final boolean[] ROCK = new boolean[Material.values().length];
+
+    static {
+        for (Material material : Material.values()) {
+            ROCK[material.ordinal()] = material.isBlock() && material != Material.AIR && material != Material.CAVE_AIR && material != Material.WATER
+                                       && material != Material.BEDROCK && material != Material.PACKED_ICE && material.isSolid();
+        }
     }
 
     private static void undergroundRivers(ChunkGenerator.ChunkData chunkData, List<River> rivers, int chunkX, int chunkZ, int[][] floors) {

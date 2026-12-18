@@ -11,6 +11,7 @@ import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
 import fr.graynaud.minecraft.franceplugin.common.EnderEyeListener;
 import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
+import fr.graynaud.minecraft.franceplugin.generation.ClimateNoise;
 import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
 import fr.graynaud.minecraft.franceplugin.generation.UndergroundStructures;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
@@ -97,6 +98,7 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             datapackChanged |= syncResource("datapack/overworld.json", dimensionPath);
             datapackChanged |= BiomeVariants.write(datapackPath, getConfig().getBoolean("wildlife", true));
             datapackChanged |= TraderOffers.write(datapackPath, getConfig().getBoolean("trader-offers", true));
+            datapackChanged |= ClimateNoise.write(datapackPath);
             datapackChanged |= UndergroundStructures.write(datapackPath, getConfig().getBoolean("underground-structures", true));
             datapackChanged |= structuresChanged;
 

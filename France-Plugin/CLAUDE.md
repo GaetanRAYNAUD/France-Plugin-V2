@@ -48,6 +48,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `common/EnderEyeListener` — l'œil de l'Ender vole vers le portail de gouffre le plus proche (`CaveEntrances.nearestPortal`).
 - `common/places/PlaceNotifier` — noms de lieux et entrées de parcs à l'écran ; `config.yml` active
   ou coupe chaque fonction de la section 9 (noms, parcs, `/tplieu`, spawn, faune sauvage `wildlife`).
+- `generation/ClimateNoise` — réglages de bruit `overworld` du datapack sans les bruits de climat vanilla (Paper les calcule pour rien).
 - `FrancePlugin.onEnable` — modifie `server.properties`, `config/paper-global.yml`, installe le datapack
   (monde de -2000 à 2000) et arrête le serveur au premier lancement (à relancer une fois).
 - Les constantes de couleur de `GroundService` doivent rester identiques aux

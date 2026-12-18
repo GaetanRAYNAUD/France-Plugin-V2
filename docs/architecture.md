@@ -888,6 +888,44 @@ Chunky est installé sur le serveur de dev (`chunky world world`, `chunky shape 
 - **Prégénéré** (18/12/2026) : 5 km² autour du spawn (`chunky spawn`, `chunky radius 1118`),
   19 881 chunks en 8 min 15.
 
+### Passe sur les performances (roadmap 10.10, 18/12/2026)
+
+Profil pris avec Java Flight Recorder (local : `jcmd <pid> JFR.start settings=profile`, puis
+`jfr print --json --events jdk.ExecutionSample`), pas spark, dont le profil s'envoie sur un site
+externe. Mesure : `chunky spawn`, `chunky radius 512`, 4 225 chunks jamais générés, tuiles déjà en
+cache, BlueMap allumé.
+
+| Étape | Durée | Chunks/s |
+|---|---|---|
+| Avant | 158 s | 27 |
+| Roche posée dans les sections, `isRock` en table, climat vanilla neutralisé | 85 s | 50 |
+| Cache des tuiles et des biomes par fil, grottes profondes interpolées par colonne | 50 s | 84 |
+
+Ce qui coûtait, et le remède :
+
+- **La roche** (un quart du temps) : chaque bloc des colonnes de roche (jusqu'à 2 000 par colonne)
+  passait par le proto-chunk et ses heightmaps. `FranceChunkGenerator.fillRock` écrit directement
+  dans les sections ; les heightmaps sont mises par le bloc de surface, toujours posé ensuite par
+  `ChunkData` (vérifié : `world_surface` et `ocean_floor` donnent le sol, ou le haut des arbres).
+- **`Material.isSolid`** (un dixième) : il lit un tag de bloc à chaque appel ; `KarstGenerator.isRock`
+  lit une table calculée une fois.
+- **Le climat vanilla** (un septième) : Paper échantillonne les six bruits de climat pour chaque
+  biome demandé au `BiomeProvider` du plugin, qui les ignore. `ClimateNoise` écrit dans le datapack
+  les réglages de bruit `overworld` du jeu avec ces six entrées du routeur à 0 (le terrain est celui
+  du plugin ; les hauteurs vanilla des structures passent par `final_density`, qui ne les lit pas ;
+  vérifié : `/locate` trouve toujours cité antique et chambre des épreuves).
+- **Le cache Guava des tuiles** (un cinquième, mesuré sur une zone neuve) : chaque fil garde la
+  dernière région lue (`CachedGenerationService`), et `FranceBiomeProvider` les 16 colonnes de
+  cellules du dernier chunk demandé.
+- **Les grottes profondes** (un quart en montagne) : le bruit est interpolé une fois par colonne et
+  par couche de la grille, puis en ligne droite ; un segment de 8 blocs où ni galerie ni caverne ne
+  peut passer est sauté (le bruit y est linéaire). Même calcul, seul l'ordre change (mêmes pourcentages de
+  vide sous le Limousin, couche par couche).
+
+Restent : BlueMap, qui prend à lui seul plus de 40 % du processeur pendant une prégénération (le
+couper ou le geler pendant une grosse prégénération, `bluemap freeze world`), et `/locate biome`, très
+lent sur ce monde (il demande des tuiles sur des kilomètres).
+
 ## Carte web BlueMap (roadmap 9.5)
 
 BlueMap 5.31 est téléchargé avec le serveur de dev (`downloadPlugins` de `build.gradle.kts`) et sert

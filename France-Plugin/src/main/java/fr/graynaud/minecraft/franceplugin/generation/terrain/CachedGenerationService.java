@@ -40,6 +40,20 @@ public abstract class CachedGenerationService<C, D> {
                                                                                     }
                                                                                 });
 
+    /**
+     * The region each thread read last, and its data: the generation asks for the same region again and again (every
+     * column, every biome cell), and each lookup in the Guava cache costed a fifth of the generation time (roadmap
+     * 10.10). The tiles never change once read.
+     */
+    private final ThreadLocal<Last<C>> last = ThreadLocal.withInitial(Last::new);
+
+    private static final class Last<C> {
+
+        private long key = Long.MIN_VALUE;
+
+        private C value;
+    }
+
     protected final String path;
 
     protected final D defaultValue;
@@ -74,7 +88,13 @@ public abstract class CachedGenerationService<C, D> {
         }
 
         try {
-            return this.mapper.apply(this.cache.get(region), region, Pair.of(x, z));
+            long key = ((long) regionX << 32) ^ (regionZ & 0xFFFFFFFFL);
+            Last<C> last = this.last.get();
+            if (last.key != key || last.value == null) {
+                last.value = this.cache.get(region);
+                last.key = key;
+            }
+            return this.mapper.apply(last.value, region, Pair.of(x, z));
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
             return defaultValue;

@@ -6,6 +6,8 @@ import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
@@ -13,6 +15,8 @@ import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.SeaPickle;
 import org.bukkit.block.data.type.Snow;
+import org.bukkit.craftbukkit.block.data.CraftBlockData;
+import org.bukkit.craftbukkit.generator.CraftChunkData;
 import org.bukkit.generator.BlockPopulator;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.BiomeProvider;
@@ -23,6 +27,7 @@ import java.awt.Color;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class FranceChunkGenerator extends ChunkGenerator {
 
@@ -291,12 +296,37 @@ public class FranceChunkGenerator extends ChunkGenerator {
      * on the {@value #ROCK_DEPTH} blocks under the surface, plain stone in between.
      */
     private static void fillRock(ChunkGenerator.ChunkData chunkData, int x, int z, int top, int seaLevel, Material rock) {
+        // Roadmap 10.10: straight into the sections. Through ChunkData each block of these columns (up to 2 000) went
+        // through the proto chunk and its heightmaps: a quarter of the generation time. The heightmaps are set by the
+        // surface block, always laid afterwards through ChunkData.
+        ChunkAccess chunk = ((CraftChunkData) chunkData).getHandle();
         int rockBottom = Math.max(top - ROCK_DEPTH, Math.min(seaLevel, top));
-        chunkData.setRegion(x, chunkData.getMinHeight(), z, x + 1, Math.min(seaLevel, rockBottom), z + 1, Material.DEEPSLATE);
+        fill(chunk, x, z, chunkData.getMinHeight(), Math.min(seaLevel, rockBottom), state(Material.DEEPSLATE));
         if (seaLevel < rockBottom) {
-            chunkData.setRegion(x, seaLevel, z, x + 1, rockBottom, z + 1, Material.STONE);
+            fill(chunk, x, z, seaLevel, rockBottom, state(Material.STONE));
         }
-        chunkData.setRegion(x, rockBottom, z, x + 1, top, z + 1, rock);
+        fill(chunk, x, z, rockBottom, top, state(rock));
+    }
+
+    private static final Map<Material, net.minecraft.world.level.block.state.BlockState> STATES = new ConcurrentHashMap<>();
+
+    private static net.minecraft.world.level.block.state.BlockState state(Material material) {
+        return STATES.computeIfAbsent(material, m -> ((CraftBlockData) m.createBlockData()).getState());
+    }
+
+    /**
+     * Sets the blocks of a column from {@code from} to {@code to} (excluded) in the sections of the chunk, without the
+     * heightmaps.
+     */
+    private static void fill(ChunkAccess chunk, int x, int z, int from, int to, net.minecraft.world.level.block.state.BlockState state) {
+        int y = from;
+        while (y < to) {
+            LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+            int sectionTop = Math.min(to, (Math.floorDiv(y, 16) + 1) * 16);
+            for (; y < sectionTop; y++) {
+                section.setBlockState(x, y & 15, z, state, false);
+            }
+        }
     }
 
     /**

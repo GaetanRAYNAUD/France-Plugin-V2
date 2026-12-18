@@ -12,6 +12,7 @@ import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.WorldInfo;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +39,34 @@ public class FranceBiomeProvider extends BiomeProvider {
                                                                   .maximumSize(1 << 16)
                                                                   .build(CacheLoader.from(FranceBiomeProvider::dominantBiome));
 
+    /**
+     * The 16 columns of cells of the chunk each thread asked last: Minecraft asks every cell of a chunk in a row, and a
+     * lookup in {@link #columns} for each of them was a tenth of the generation time (roadmap 10.10).
+     */
+    private final ThreadLocal<Chunk> chunks = ThreadLocal.withInitial(Chunk::new);
+
+    private static final class Chunk {
+
+        private long key = Long.MIN_VALUE;
+
+        private final Biome[] biomes = new Biome[16];
+    }
+
     @Override
     public @NotNull Biome getBiome(@NotNull WorldInfo worldInfo, int x, int y, int z) {
-        return this.columns.getUnchecked(((long) (x >> 2) << 32) | ((z >> 2) & 0xFFFFFFFFL));
+        Chunk chunk = this.chunks.get();
+        long key = ((long) (x >> 4) << 32) | ((z >> 4) & 0xFFFFFFFFL);
+        if (chunk.key != key) {
+            Arrays.fill(chunk.biomes, null);
+            chunk.key = key;
+        }
+        int index = ((x >> 2) & 3) << 2 | ((z >> 2) & 3);
+        Biome biome = chunk.biomes[index];
+        if (biome == null) {
+            biome = this.columns.getUnchecked(((long) (x >> 2) << 32) | ((z >> 2) & 0xFFFFFFFFL));
+            chunk.biomes[index] = biome;
+        }
+        return biome;
     }
 
     private static Biome dominantBiome(Long key) {
