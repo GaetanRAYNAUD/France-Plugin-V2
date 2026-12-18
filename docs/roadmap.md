@@ -189,7 +189,7 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 | 9.2 Parcs et réserves | `parc_ou_reserve` (20 parcs nationaux, 58 PNR, 549 réserves naturelles…) | Message d'entrée, et éventuellement des règles (pas de construction dans les cœurs de parc ?) **Décidé** : message d'entrée seulement. **Fait** le 17/12/2026 : titre à l'entrée des parcs nationaux et régionaux, réserves naturelles, parcs marins. | S |
 | 9.3 Point d'apparition et téléportations | — | Spawn choisi (Paris ? Puy de Dôme ?), `/tpgps` déjà là, liste de lieux célèbres `/tplieu <nom>` à partir des toponymes **Décidé** : `/tplieu` oui. **Fait** le 17/12/2026 : `/tplieu`, spawn au sommet du Puy de Dôme (configurable). | S |
 | 9.4 DOM-TOM | IGN (projections et données propres à chaque territoire) | Mondes séparés (Réunion, Martinique…) : projections différentes, gros chantier **Tout à la fin** : bonne idée, pas prioritaire. | L |
-| 9.5 Carte web | Plugins **BlueMap** ou **squaremap** | Carte du monde généré dans le navigateur **Décidé** : BlueMap, en local seulement (serveur de dev, `localhost:8100`). **Fait** le 18/12/2026 : BlueMap 5.31 téléchargé et réglé par `runServer` (voir « Carte web BlueMap » dans l'architecture), carte des 5 km² prégénérés autour du spawn. | S |
+| 9.5 Carte web | Plugins **BlueMap** ou **squaremap** | Carte du monde généré dans le navigateur **Décidé** : BlueMap, en local seulement (serveur de dev, `localhost:8123`). **Fait** le 18/12/2026 : BlueMap 5.31 téléchargé et réglé par `runServer` (voir « Carte web BlueMap » dans l'architecture), carte des 5 km² prégénérés autour du spawn. | S |
 | 9.6 Vue lointaine | Mod client **Distant Horizons** (+ support serveur) | Voir les Alpes à des dizaines de km : rend le 1:1 spectaculaire **Décidé** : oui, avec le plugin serveur qui calcule et envoie les LOD aux clients. **Fait** le 18/12/2026 côté serveur : Distant Horizons Support 0.14.0, sans génération de chunks (LOD des zones déjà générées seulement), voir « Vue lointaine Distant Horizons » dans l'architecture ; pas testé avec un client. | S à M |
 | 9.7 Prégénération | **Chunky** (installé) | Prégénérer des régions entières avant d'ouvrir à des joueurs **Décidé** (18/12/2026) : d'abord mesurer sur un petit carré (temps et Go par km²) et extrapoler à la France avant de choisir une zone. Ordre : 9.7, puis 9.5, puis 9.6. **Mesuré** le 18/12/2026 (voir « Prégénération » dans l'architecture) : 2 à 3 minutes et 17 Mo de monde par km², la France entière prendrait 2,6 ans et 9,3 To ; 5 km² prégénérés autour du spawn le 18/12/2026 (8 min 15). | S |
 | 9.8 Saisons / météo réelle | Météo-France (API publique) | Pluie et neige selon la météo du jour à l'endroit du joueur ? Gadget **Tout à la fin** (comme 9.4) : non pour l'instant, idée gardée. **Abandonné** le 18/12/2026 : trop de contraintes. L'API Observations de Météo-France demande une clé personnelle ; dans Minecraft, la pluie par joueur est possible mais l'orage reste commun à tous ; suivre l'heure réelle empêcherait de dormir pour passer la nuit. | M |
@@ -213,6 +213,23 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 
 ---
 
+## 11. Tout obtenable (décidé le 18/12/2026)
+
+Le relevé de 10.9 (voir [inventory.md](inventory.md)) montre que des objets du jeu sont introuvables dans
+ce monde, dont certains bloquent la progression. But : que chaque bloc du jeu soit obtenable en survie,
+par la nature d'abord, sinon par un moyen discret. Décisions du 18/12/2026 :
+
+| # | Idée | Décision | Taille |
+|---|------|----------|--------|
+| 11.1 Lave | Sans lave ni obsidienne, pas de portail vers le Nether (blaze rods, potions, quartz, netherite) | Poches de lave au fond, près de la bedrock, et plus près de la surface sous les volcans (roches volcaniques) | M |
+| 11.2 Portails de l'End | Sans forteresse (stronghold), l'End est inaccessible (elytra, shulkers, pierre de l'End) | Portails naturels au fond des gouffres et des grandes cavernes profondes | M |
+| 11.3 Animaux d'élevage sauvages | Plumes, œufs, laine de couleur, cuir, lait et viandes manquent | Équivalents sauvages réels : sanglier (cochon), mouflon (mouton), faisan (poule), chevaux et taureaux de Camargue (cheval, vache), ânes, tortues marines en Méditerranée ; désactivables avec la faune (`wildlife`) | M |
+| 11.4 Plantes de France manquantes | Citrouille, melon, betterave, tournesol, lilas, pivoine, tulipes, mousse, toiles d'araignée, champignons géants, géodes d'améthyste | Ajoutées, rares, là où elles sont plausibles | M |
+| 11.5 Marchand ambulant | Bois exotiques (cerisier, jungle, mangrove, chêne pâle, peuplier), corail, cactus, cacao… | Le marchand ambulant de Minecraft les vend en plus, contre des émeraudes | S |
+| 11.6 Structures souterraines | Butin des structures (disques, gabarits d'armure, masse, clés d'épreuve, sculk, éclats d'écho…) | Remettre les structures vanilla enterrées (chambres des épreuves, cités antiques…), invisibles depuis la surface | L |
+| 11.7 Archéologie | Tessons de poterie, gabarits, disques | Sable et gravier suspects sur de vrais sites archéologiques | M |
+| 11.8 DOM-TOM | Jungle, mangrove, corail, cacao en milieu naturel | Avec 9.4, plus tard | — |
+
 ## Ordre proposé (à discuter)
 
 1. ~~Biomes (section 1)~~ : fait.
@@ -222,4 +239,4 @@ Tout ce qui est dans cette section doit pouvoir être désactivé dans la config
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).
 7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.
-8. En dernier : l'inventaire de fin (10.9), puis la passe sur les performances (10.10), puis les LOD depuis les tuiles (10.11).
+8. L'inventaire de fin (10.9), puis tout rendre obtenable (section 11, en commençant par la lave et les portails), puis la passe sur les performances (10.10), puis les LOD depuis les tuiles (10.11).

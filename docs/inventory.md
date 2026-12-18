@@ -1,5 +1,41 @@
 # Inventaire du monde (roadmap 10.9)
 
+Deux relevés du 18/12/2026 :
+
+1. **Objets du jeu** : lesquels des 1 658 objets de Minecraft 26.3 un joueur peut obtenir en survie dans
+   ce monde. Ce relevé a ouvert la section 11 de la roadmap (« Tout obtenable »).
+2. **Ce que le générateur pose** : chaque bloc et animal, avec un endroit où le voir.
+
+## Objets du jeu
+
+Calcul fait à partir des données du jeu (recettes, butins des blocs, des animaux, de la pêche, du troc
+des piglins, des coffres du Nether et de l'End) en partant de ce que le monde fournit : blocs générés,
+animaux et monstres qui y apparaissent, actions simples (écorcer, oxyder, cirer, durcir le béton,
+remplir un seau). Les objets réservés au mode créatif (œufs d'apparition, blocs de commande, bedrock…)
+sont écartés : 124 objets.
+
+Résultat : 1 088 objets obtenables, 446 introuvables. Ce qui manque, par cause :
+
+- **Nether inaccessible** : ni lave ni obsidienne en surface, donc pas de portail. Le Nether donnerait
+  à lui seul environ 190 objets (blaze rods, potions, quartz, netherite, bois carmin et biscornu…).
+  Roadmap 11.1.
+- **End inaccessible** : pas de forteresse, donc pas de portail de l'End (elytra, boîtes de Shulker,
+  pierre de l'End, souffle du dragon). Roadmap 11.2.
+- **Animaux d'élevage absents** : poule (plumes, œufs), mouton (laine de couleur), vache (lait, cuir,
+  bœuf), cochon, cheval, tortue (carapace)… Roadmap 11.3.
+- **Plantes de France non générées** : citrouille, melon, betterave, tournesol, lilas, pivoine, mousse,
+  toiles d'araignée, champignons géants, améthyste. Roadmap 11.4.
+- **Plantes et bois exotiques** : cerisier, jungle, mangrove, chêne pâle, peuplier, corail, cactus
+  (teinture verte), cacao (teinture marron), sculk, résine, prismarine. Roadmap 11.5, 11.6 et 11.8.
+- **Butin des structures** : disques, gabarits d'armure, tessons de poterie, masse et clés des chambres
+  des épreuves, totem, cœur de la mer, éclats d'écho. Roadmap 11.6 et 11.7.
+
+Le calcul surestime un peu les manques : il ne suit pas tout (par exemple les disques obtenus quand un
+squelette tue un creeper, ou les fleurs que fait pousser la poudre d'os).
+
+
+## Ce que le générateur pose
+
 Relevé du 18/12/2026 : tout ce que le générateur peut poser (blocs, minerais, plantes, animaux,
 structures naturelles), avec pour chacun un endroit où il apparaît. Le relevé a été fait sur le
 monde de dev, en lisant les fichiers de région et d'entités : pour chaque bloc, les sections de
@@ -15,7 +51,7 @@ liste `Entities` de chaque chunk).
 Les positions sont données en GPS, à passer à `/tpgps <lat> <lon>`. Elles montrent le chunk où
 l'élément a été trouvé ; il peut être sous la surface (minerais, grottes).
 
-## Sites de vérification
+### Sites de vérification
 
 | Site | GPS | Ce qu'on y trouve |
 |---|---|---|
@@ -34,7 +70,7 @@ l'élément a été trouvé ; il peut être sous la surface (minerais, grottes).
 | Parc national des Pyrénées | 42.6966, -0.0118 | Azalées, `allium`, `azure_bluet` |
 | Chêne des Missions (Meudon) | 48.7944, 2.2087 | Arbre remarquable (roadmap 7.3) : tronc de chêne de 19 blocs |
 
-## Blocs
+### Blocs
 
 Trouvés au moins une fois. Entre parenthèses : nombre de sections qui le contiennent.
 
@@ -59,13 +95,13 @@ Trouvés au moins une fois. Entre parenthèses : nombre de sections qui le conti
   `azure_bluet`, `allium`, `rose_bush`.
 - **Eau** : `water`, `lily_pad`, `seagrass`, `tall_seagrass`, `kelp`, `sea_pickle`.
 
-### Pas trouvé
+#### Pas trouvé
 
 - `andesite_slab` : l'andésite (micaschistes) n'apparaît à la surface que sur une falaise ou un
   sommet rocheux. Sur Groix, le seul site testé, les falaises sont dessinées en « Rocher » par la
   BD TOPO et deviennent de la pierre (`cobblestone`). Le cas est possible mais n'a pas été trouvé.
 
-## Animaux
+### Animaux
 
 Les animaux sauvages (roadmap 9.9) naissent avec le chunk. Les 6 espèces ont été trouvées :
 
@@ -90,9 +126,9 @@ client de jeu. Elles suivent les listes du datapack, reprises de Minecraft :
 - **Mer** : les biomes océaniques de Minecraft (morue, calmar, dauphin ; poissons tropicaux et
   poissons-globes en Méditerranée, qui utilise les océans tièdes).
 
-## Absents par choix
+### Pas générés
 
-Ces éléments de Minecraft ne sont pas générés, faute d'équivalent en France métropolitaine ou
-parce que le monde ne reprend pas les décorations de Minecraft : géodes d'améthyste, fossiles,
-grottes luxuriantes et axolotls, mangroves (couleur retirée en 1.7), cerisiers, champs de champignons,
-et tous les animaux d'élevage (vaches, moutons, cochons, poules : retirés en 9.9).
+Ces éléments de Minecraft n'étaient pas générés au 18/12/2026, faute d'équivalent en France
+métropolitaine ou parce que le monde ne reprend pas les décorations de Minecraft : géodes
+d'améthyste, fossiles, grottes luxuriantes et axolotls, mangroves, cerisiers, champs de champignons,
+et les animaux d'élevage (retirés en 9.9). La section 11 de la roadmap les rend obtenables.

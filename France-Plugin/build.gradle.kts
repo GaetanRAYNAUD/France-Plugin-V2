@@ -46,7 +46,7 @@ tasks {
 
         // Third-party plugins for the dev server, downloaded from Modrinth into run/plugins:
         // Chunky pregenerates the world, EssentialsX brings /speed, /fly, /back..., BlueMap draws the web map
-        // (roadmap 9.5, http://localhost:8100), Distant Horizons Support the far view
+        // (roadmap 9.5, http://localhost:8123), Distant Horizons Support the far view
         downloadPlugins {
             modrinth("chunky", "IGu4woND") // 1.5.120 for Paper: the version number alone also matches the Sponge build
             modrinth("essentialsx", "2.22.0")
@@ -114,6 +114,8 @@ fun configureBlueMap(folder: File) {
                                 text.replace(Regex("(?m)^(\\s*)#?\\s*ip:.*$"), "$1ip: \"127.0.0.1\"")
                             else
                                 text + "\nip: \"127.0.0.1\"\n")
+        // Port 8123: the 8100 of BlueMap's default is taken by another of the user's applications
+        webserver.writeText(webserver.readText().replace(Regex("(?m)^port:.*$"), "port: 8123"))
     }
     // Overworld only: the plugin generates no nether nor end. The sea is at Y = -1936 (world from -2000): BlueMap's cave
     // removal below Y = 55 would drop all of France under about 2,000 m. Caves are removed everywhere instead, but only

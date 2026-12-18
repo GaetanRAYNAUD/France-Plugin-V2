@@ -14,7 +14,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   génération doit tourner avant. Active RCON et le mode créatif (`configureDevServer`) : `python -I tools/rcon.py "<commande>"`
   depuis la racine, par exemple `rendermap gps <lat> <lon> <rayon>` (voir « Tester sans client »
   dans `../docs/architecture.md`). Télécharge aussi Chunky, EssentialsX, BlueMap (carte web sur
-  http://localhost:8100, réglée par `configureBlueMap`) et Distant Horizons Support (LOD sans
+  http://localhost:8123, réglée par `configureBlueMap`) et Distant Horizons Support (LOD sans
   génération de chunks, réglé par `configureDistantHorizons`).
 
 ## Repères

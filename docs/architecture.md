@@ -755,13 +755,13 @@ Chunky est installé sur le serveur de dev (`chunky world world`, `chunky shape 
 ## Carte web BlueMap (roadmap 9.5)
 
 BlueMap 5.31 est téléchargé avec le serveur de dev (`downloadPlugins` de `build.gradle.kts`) et sert
-la carte sur **http://localhost:8100** (écoute sur 127.0.0.1 seulement, décidé le 18/12/2026).
+la carte sur **http://localhost:8123** (écoute sur 127.0.0.1 seulement, décidé le 18/12/2026).
 `configureBlueMap` (même fichier) règle à chaque `runServer` les fichiers que BlueMap écrit à son
 premier démarrage (il faut donc un second démarrage, ou `bluemap reload`) :
 
 - `core.conf` : `accept-download: true` (BlueMap télécharge le jeu client de Mojang pour les
   textures ; CLUF de Mojang accepté par l'utilisateur le 18/12/2026), 8 threads de rendu.
-- `webserver.conf` : `ip: "127.0.0.1"`.
+- `webserver.conf` : `ip: "127.0.0.1"`, port 8123 (le 8100 par défaut est pris par une autre application de l'utilisateur).
 - `maps/world.conf` : carte « France » qui démarre au spawn ; pas de cartes du Nether et de l'End
   (le plugin ne les génère pas) ; grottes retirées à partir de 5 blocs sous le sol
   (`remove-caves-below-y: 10000`, `cave-detection-ocean-floor: -5`), car le seuil par défaut
