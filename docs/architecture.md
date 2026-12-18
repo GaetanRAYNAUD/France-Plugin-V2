@@ -603,6 +603,18 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     prismarine, 295 prismarine sombre, 122 lanternes aquatiques, 29 éponges mouillées, 8 blocs d'or,
     3 anciens gardiens, rien au-dessus de la mer ; un autre au large du Finistère
     (`-590657 -1939 -198073`).
+
+    Au fond du **Léman** aussi (seul lac relevé, plus de 250 blocs de fond ; les autres sont à
+    40 blocs partout faute de relevé) : à moins de 1,5 km du point le plus profond, à l'endroit où
+    le fond est le plus plat sous le bâtiment, posé sur le point le plus haut de ce fond. Vérifié
+    le 18/12/2026 : toit `274734 -1795 -1868`, 231 blocs sous la surface du lac, 3 anciens
+    gardiens, pas de roche dans le bâtiment.
+
+    Estuaires : les fonds de la Gironde viennent déjà des MNT côtiers du SHOM, et sont tassés
+    au-delà de 20 m ; au plus 22 blocs à l'embouchure (Le Verdon), trop peu pour un bâtiment de
+    23 blocs. Le SHOM n'a pas de MNT côtier de la Seine ni de la Loire (catalogue relu le
+    18/12/2026) ; le GIP Seine-Aval et le GIP Loire Estuaire ont des levés (2011-2012, 2008-2013),
+    diffusés sur demande et non en téléchargement libre.
   - **Lave** (11.1, `LavaGenerator`, après les grottes) : sans lave, pas d'obsidienne, donc pas de
     portail du Nether. Poches à moitié pleines de lave sous une surface plate, un peu d'air au-dessus :
     partout près du fond (une cellule de 48 blocs sur trois environ, de 6 à 25 blocs au-dessus de la

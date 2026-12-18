@@ -27,6 +27,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.awt.Color;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -133,15 +134,15 @@ public final class OceanMonuments {
         }
         int blockX = chunkX << 4;
         int blockZ = chunkZ << 4;
-        Optional<Site> found = site(seed, minHeight, Math.floorDiv(blockX, CELL), Math.floorDiv(blockZ, CELL));
-        if (found.isEmpty()) {
-            return;
-        }
-        Site site = found.get();
         BoundingBox chunk = new BoundingBox(blockX, level.getMinY(), blockZ, blockX + 15, level.getMaxY(), blockZ + 15);
-        if (!site.box().intersects(chunk)) {
-            return;
+        for (Site site : sitesAround(seed, minHeight, blockX, blockZ)) {
+            if (site.box().intersects(chunk)) {
+                place(level, genRegion, site, chunk, chunkX, chunkZ);
+            }
         }
+    }
+
+    private static void place(WorldGenLevel level, WorldGenRegion genRegion, Site site, BoundingBox chunk, int chunkX, int chunkZ) {
 
         OceanMonumentPieces.MonumentBuilding building = building(site);
         ServerLevel serverLevel = level.getLevel();
@@ -192,6 +193,99 @@ public final class OceanMonuments {
                 }
             }
         }
+    }
+
+    /**
+     * The monuments that may stand near a block: the one of its cell at sea, and those of the lakes close to it.
+     */
+    private static List<Site> sitesAround(long seed, int minHeight, int x, int z) {
+        List<Site> sites = new ArrayList<>(2);
+        site(seed, minHeight, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)).ifPresent(sites::add);
+        for (Lake lake : LAKES) {
+            if (Math.abs(lake.x() - x) <= Lake.SEARCH + SIZE + REACH && Math.abs(lake.z() - z) <= Lake.SEARCH + SIZE + REACH) {
+                lakeSite(seed, minHeight, lake).ifPresent(sites::add);
+            }
+        }
+        return sites;
+    }
+
+    /**
+     * A lake that gets a monument on its bed, at the flattest spot around its deepest point.
+     *
+     * @param x, z the deepest point (blocks)
+     */
+    private record Lake(String name, int x, int z) {
+
+        /**
+         * How far around the deepest point the spot is searched, and the step of the search.
+         */
+        private static final int SEARCH = 1536;
+
+        private static final int SEARCH_STEP = 128;
+    }
+
+    /**
+     * Roadmap 11.9: the Léman, whose bed comes from its own survey (more than 250 blocks deep); the other lakes have no
+     * survey (40 blocks everywhere).
+     */
+    private static final List<Lake> LAKES = List.of(new Lake("Léman", 276241, -745));
+
+    private static final Map<Lake, Optional<Site>> LAKE_SITES = new ConcurrentHashMap<>();
+
+    private static Optional<Site> lakeSite(long seed, int minHeight, Lake lake) {
+        Optional<Site> known = LAKE_SITES.get(lake);
+        if (known != null) {
+            return known;
+        }
+        Optional<Site> site = findOnBed(seed, minHeight, lake);
+        if (site != null) {
+            LAKE_SITES.put(lake, site);
+        }
+        return site == null ? Optional.empty() : site;
+    }
+
+    /**
+     * The spot of the lake where the bed under the building is the flattest, with lake water around: the building
+     * stands on the highest point of the bed under it, its legs going down to the rest.
+     *
+     * @return {@code null} if a tile could not be read
+     */
+    private static Optional<Site> findOnBed(long seed, int minHeight, Lake lake) {
+        Random random = new Random(seed ^ SALT ^ lake.name().hashCode());
+        Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(new LegacyRandomSource(random.nextLong()));
+        long buildingSeed = random.nextLong();
+        Site best = null;
+        int bestSpread = Integer.MAX_VALUE;
+        for (int x = lake.x() - Lake.SEARCH; x <= lake.x() + Lake.SEARCH; x += Lake.SEARCH_STEP) {
+            candidates:
+            for (int z = lake.z() - Lake.SEARCH; z <= lake.z() + Lake.SEARCH; z += Lake.SEARCH_STEP) {
+                int surface = Integer.MIN_VALUE;
+                int highest = Integer.MIN_VALUE;
+                int lowest = Integer.MAX_VALUE;
+                for (int cx = x - STEP; cx <= x + SIZE - 1 + STEP; cx += STEP) {
+                    for (int cz = z - STEP; cz <= z + SIZE - 1 + STEP; cz += STEP) {
+                        BlockPos column = new BlockPos(cx, 0, cz);
+                        if (!GROUND_SERVICE.isAvailable(column) || !ELEVATION_SERVICE.isAvailable(column)) {
+                            return null;
+                        }
+                        Color ground = GROUND_SERVICE.getData(column);
+                        if (!GroundService.isWater(ground) || GroundService.isSea(ground) || GroundService.isMarsh(ground)) {
+                            continue candidates;
+                        }
+                        int top = FranceChunkGenerator.surfaceY(column, minHeight);
+                        int bed = top - GroundService.waterDepth(ground);
+                        surface = Math.max(surface, top);
+                        highest = Math.max(highest, bed);
+                        lowest = Math.min(lowest, bed);
+                    }
+                }
+                if (highest + HEIGHT + TOP_UNDER_SURFACE < surface && highest - lowest < bestSpread) {
+                    best = new Site(x, highest + 1, z, direction, buildingSeed);
+                    bestSpread = highest - lowest;
+                }
+            }
+        }
+        return Optional.ofNullable(best);
     }
 
     /**
@@ -282,6 +376,17 @@ public final class OceanMonuments {
                 break;
             }
         }
+        for (Lake lake : LAKES) {
+            Optional<Site> site = lakeSite(seed, minHeight, lake);
+            if (site.isPresent()) {
+                BlockPos centre = site.get().centre();
+                long distance = (long) (centre.getX() - x) * (centre.getX() - x) + (long) (centre.getZ() - z) * (centre.getZ() - z);
+                if (distance < bestDistance && distance <= (long) (rings + 1) * CELL * (rings + 1) * CELL) {
+                    best = site.get();
+                    bestDistance = distance;
+                }
+            }
+        }
         return best;
     }
 
@@ -297,9 +402,9 @@ public final class OceanMonuments {
             Location location = player.getLocation();
             int x = location.getBlockX();
             int z = location.getBlockZ();
-            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> site(seed, minHeight, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL))
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> sitesAround(seed, minHeight, x, z).stream()
                     .filter(site -> site.box().inflatedBy(REACH).isInside(x, site.y(), z))
-                    .ifPresent(site -> plugin.getServer().getScheduler().runTask(plugin, () -> spawn(world, site))));
+                    .forEach(site -> plugin.getServer().getScheduler().runTask(plugin, () -> spawn(world, site))));
         }
     }
 
