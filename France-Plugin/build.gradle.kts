@@ -45,15 +45,21 @@ tasks {
         minecraftVersion("26.3")
 
         // Third-party plugins for the dev server, downloaded from Modrinth into run/plugins:
-        // Chunky pregenerates the world, EssentialsX brings /speed, /fly, /back...
+        // Chunky pregenerates the world, EssentialsX brings /speed, /fly, /back..., BlueMap draws the web map
+        // (roadmap 9.5, http://localhost:8100)
         downloadPlugins {
             modrinth("chunky", "IGu4woND") // 1.5.120 for Paper: the version number alone also matches the Sponge build
             modrinth("essentialsx", "2.22.0")
+            modrinth("bluemap", "wTJt3v7t") // 5.31-paper
         }
 
         // Dev server only: RCON lets tools/rcon.py (and Claude) send commands without a game client, creative mode to fly around.
         val properties = runDirectory.file("server.properties").map { it.asFile }
-        doFirst { configureDevServer(properties.get()) }
+        val blueMap = runDirectory.dir("plugins/BlueMap").map { it.asFile }
+        doFirst {
+            configureDevServer(properties.get())
+            configureBlueMap(blueMap.get())
+        }
     }
 }
 
@@ -80,4 +86,44 @@ fun configureDevServer(file: File) {
 
     file.parentFile.mkdirs()
     file.outputStream().use<java.io.OutputStream, Unit> { properties.store(it, "Minecraft server properties") }
+}
+
+/**
+ * BlueMap on the dev server (roadmap 9.5): it may download the Minecraft client for the block textures (the user accepted
+ * Mojang's EULA for this on 18/12/2026), and its web server only listens on this machine. BlueMap writes its config files
+ * at its first start: until then there is nothing to change, and the next start (or `bluemap reload`) applies the change.
+ * The map starts at the spawn, the Puy de Dôme.
+ */
+fun configureBlueMap(folder: File) {
+    val core = File(folder, "core.conf")
+    if (core.exists()) {
+        // 8 render threads: with every block lit (see below), a 32-block tile of this 4,064-block-high world is slow to render
+        core.writeText(core.readText()
+                           .replace(Regex("accept-download:\\s*false"), "accept-download: true")
+                           .replace(Regex("(?m)^render-thread-count:.*$"), "render-thread-count: 8"))
+    }
+    val webserver = File(folder, "webserver.conf")
+    if (webserver.exists()) {
+        val text = webserver.readText()
+        webserver.writeText(if (Regex("(?m)^\\s*#?\\s*ip:").containsMatchIn(text))
+                                text.replace(Regex("(?m)^(\\s*)#?\\s*ip:.*$"), "$1ip: \"127.0.0.1\"")
+                            else
+                                text + "\nip: \"127.0.0.1\"\n")
+    }
+    // Overworld only: the plugin generates no nether nor end. The sea is at Y = -1936 (world from -2000): BlueMap's cave
+    // removal below Y = 55 would drop all of France under about 2,000 m. Caves are removed everywhere instead, but only
+    // from 5 blocks under the ground (the ocean floor heightmap), whatever the altitude.
+    File(folder, "maps/world_the_nether.conf").delete()
+    File(folder, "maps/world_the_end.conf").delete()
+    val map = File(folder, "maps/world.conf")
+    if (map.exists()) {
+        map.writeText(map.readText()
+                          .replace(Regex("(?m)^remove-caves-below-y:.*$"), "remove-caves-below-y: 10000")
+                          .replace(Regex("(?m)^cave-detection-ocean-floor:.*$"), "cave-detection-ocean-floor: -5")
+                          .replace(Regex("(?m)^start-pos:.*$"), "start-pos: { x: -2767, z: 80805 }")
+                          .replace(Regex("(?m)^name:.*$"), "name: \"France\"")
+                          // The chunks of the plugin's generator are saved without the light data BlueMap waits for: without
+                          // this, it skipped them or drew them dark
+                          .replace(Regex("(?m)^ignore-missing-light-data:.*$"), "ignore-missing-light-data: true"))
+    }
 }

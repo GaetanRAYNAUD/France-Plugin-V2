@@ -13,7 +13,8 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `./gradlew runServer` — serveur Paper de dev (run-paper) avec le plugin. Le serveur de
   génération doit tourner avant. Active RCON et le mode créatif (`configureDevServer`) : `python -I tools/rcon.py "<commande>"`
   depuis la racine, par exemple `rendermap gps <lat> <lon> <rayon>` (voir « Tester sans client »
-  dans `../docs/architecture.md`).
+  dans `../docs/architecture.md`). Télécharge aussi Chunky, EssentialsX et BlueMap (carte web sur
+  http://localhost:8100, réglée par `configureBlueMap`).
 
 ## Repères
 
