@@ -141,9 +141,9 @@ public final class CaveEntrances {
 
     /**
      * The End portal nearest to a column, for the eyes of ender (this world has no strongholds): the potholes from the
-     * nearest, until one holds a portal. Reads the tiles of the potholes it looks at: not on the main thread.
+     * nearest, until one holds a portal, or the portal of a deep cavern ({@link DeepCaves}) if one is nearer. Reads the tiles of the potholes it looks at: not on the main thread.
      *
-     * @return the centre of the floor of the portal, the Y of its frame; {@code null} when the entrances are not known
+     * @return the centre of the floor of the portal, the Y of its frame; {@code null} when none is found
      */
     public static BlockPos nearestPortal(long seed, int minHeight, int x, int z) {
         List<Entrance> potholes = KarstGenerator.entrances().values().stream()
@@ -151,13 +151,22 @@ public final class CaveEntrances {
                                                 .filter(Entrance::pothole)
                                                 .sorted(Comparator.comparingLong(e -> (long) (e.x() - x) * (e.x() - x) + (long) (e.z() - z) * (e.z() - z)))
                                                 .toList();
+        BlockPos pothole = null;
         for (Entrance entrance : potholes) {
             BlockPos portal = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, minHeight)).portal();
             if (portal != null) {
-                return portal;
+                pothole = portal;
+                break;
             }
         }
-        return null;
+        // Roadmap 3.8: or a portal of the deep caverns, if nearer
+        long reach = pothole == null ? Long.MAX_VALUE : distanceSquared(pothole, x, z);
+        BlockPos cavern = DeepCaves.nearestPortal(seed, minHeight, x, z, reach);
+        return cavern != null ? cavern : pothole;
+    }
+
+    static long distanceSquared(BlockPos pos, int x, int z) {
+        return (long) (pos.getX() - x) * (pos.getX() - x) + (long) (pos.getZ() - z) * (pos.getZ() - z);
     }
 
     private static long cell(int x, int z) {
@@ -307,7 +316,7 @@ public final class CaveEntrances {
      * An End portal frame of 12 blocks around a 3 × 3 hollow, facing inwards, on a 5 × 5 floor of stone, centred on
      * {@code centre} (the Y of the frame). Only the blocks inside the chunk are set.
      */
-    private static void portal(ChunkGenerator.ChunkData chunkData, long seed, BlockPos centre, int minX, int minZ) {
+    static void portal(ChunkGenerator.ChunkData chunkData, long seed, BlockPos centre, int minX, int minZ) {
         Random random = new Random(seed ^ (centre.getX() * 341873128712L + centre.getZ() * 132897987541L) ^ 0x454E4450L);
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {

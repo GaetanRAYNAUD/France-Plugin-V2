@@ -19,10 +19,15 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.core.BlockPos;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 import java.awt.Color;
+
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 public class PosInfoCommand {
 
@@ -43,10 +48,10 @@ public class PosInfoCommand {
     /**
      * The End portal the eyes of ender fly to from here (roadmap 11.2), and how far it is.
      */
-    private static String portal(CommandContext<CommandSourceStack> context, int x, int z, int minHeight) {
-        BlockPos portal = CaveEntrances.nearestPortal(context.getSource().getLocation().getWorld().getSeed(), minHeight, x, z);
+    private static String portal(long seed, int x, int z, int minHeight) {
+        BlockPos portal = CaveEntrances.nearestPortal(seed, minHeight, x, z);
         if (portal == null) {
-            return "inconnu (gouffres pas encore chargés)";
+            return "aucun trouvé";
         }
         double[] gps = Lambert93Utils.lambertToWgs84(Lambert93Utils.blockToLambertX(portal.getX()), Lambert93Utils.blockToLambertZ(portal.getZ()));
         return String.format(Locale.ROOT, "%d %d %d (GPS %.5f, %.5f), à %d m", portal.getX(), portal.getY(), portal.getZ(), gps[0], gps[1],
@@ -87,11 +92,20 @@ public class PosInfoCommand {
                                      .append(line("Biome", BiomeService.getInstance().getData(blockPos).getKey().getKey()))
                                      .appendNewline()
                                      .append(line("Géologie", describeGeology(GeologyService.getInstance().getData(blockPos))))
-                                     .appendNewline()
-                                     .append(line("Portail de l'End", portal(context, x, z, minHeight)))
                                      .build();
 
-        context.getSource().getSender().sendMessage(message);
+        CommandSender sender = context.getSource().getSender();
+        sender.sendMessage(message);
+        // The search reads the tiles of many potholes and caverns (seconds): off the main thread, its own message
+        long seed = context.getSource().getLocation().getWorld().getSeed();
+        CompletableFuture.supplyAsync(() -> portal(seed, x, z, minHeight))
+                         .thenAccept(text -> {
+                             sender.sendMessage(line("Portail de l'End", text));
+                             if (!(sender instanceof Player)) {
+                                 // An RCON reply is already sent: the server log keeps the answer
+                                 Bukkit.getConsoleSender().sendMessage(line("Portail de l'End depuis " + x + " " + z, text));
+                             }
+                         });
         return 1;
     }
 

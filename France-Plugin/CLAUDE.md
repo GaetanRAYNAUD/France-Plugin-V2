@@ -30,6 +30,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   nombre de filons selon la roche), posés par `generateNoise`.
 - `generation/KarstGenerator` — grottes dans les calcaires, concrétions, et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
   `generation/CaveEntrances` — entrées des vraies grottes et gouffres, portails de l'End au fond d'un gouffre sur 8 ;
+  `generation/DeepCaves` — galeries et cavernes profondes sous les grottes karstiques, portails des grandes cavernes ;
   `generation/LavaGenerator` — poches de lave près de la bedrock et sous les roches volcaniques ;
   `generation/GeodeGenerator` — géodes d'améthyste ;
   `generation/TraderOffers` — offres ajoutées au marchand ambulant (datapack, `trader-offers`) ;

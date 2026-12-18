@@ -484,7 +484,33 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     rien générer ; calcul hors du fil principal (il lit les tuiles des gouffres). Comme en vanilla,
     l'œil est consommé et se casse une fois sur cinq. `/posinfo` affiche ce portail (position, GPS,
     distance). Vérifié : depuis Orléans, portail à 6,9 km, cadre trouvé au point donné une fois le
-    gouffre généré.
+    gouffre généré. Les portails des grandes cavernes profondes (3.8, `DeepCaves`) comptent aussi :
+    la recherche prend le plus proche des deux. Elle peut durer une vingtaine de secondes (24 s
+    depuis Paris, elle lit les tuiles d'altitude des cellules qu'elle regarde) : `/posinfo` donne
+    donc ce portail dans un second message, calculé hors du fil principal, et aussi dans le journal
+    du serveur quand la commande vient de la console ou de RCON.
+  - **Grottes profondes** (3.8, `DeepCaves`, après les grottes karstiques et avant la lave) : aucune
+    donnée ne dit ce qu'il y a sous terre, et les grottes karstiques s'arrêtent à 140 blocs sous le
+    sol. Dessous, un réseau inventé dans toutes les roches, de 140 blocs sous le sol (ou le fond de
+    l'eau) jusqu'à 5 blocs au-dessus du fond du monde : galeries larges et sinueuses (deux bruits 3D
+    lents proches de zéro, échelle 110 × 55 × 110) et grandes cavernes (un troisième bruit
+    au-dessus de 0,77, échelle 150 × 50 × 150), grille de bruit tous les 8 blocs, interpolée.
+    L'air des 10 blocs du fond devient de la lave (lacs de lave comme en vanilla), lichen lumineux et
+    spéléothèmes (pointed dripstone) un peu partout, jamais à côté de l'eau d'une rivière
+    souterraine (la grotte s'arrête avant de la vider). Comme le fond du monde n'est qu'à 64 blocs
+    sous le niveau de la mer, il n'y a pas de grottes profondes sous les plaines basses (il faut au
+    moins ~150 m d'altitude) ; elles sont sous les collines et les montagnes. Elles croisent les
+    structures enterrées, les poches de lave et les grottes karstiques où elles les rencontrent.
+    Mesuré le 18/12/2026 sur 161 × 161 colonnes : 2 à 6 % de vide par tranche de 100 blocs sous le
+    Limousin, 4 à 8 % sous le Vercors (la première version, plus dense, faisait 7 et 14 %).
+    Génération : 121 chunks en 5 à 6 s en plaine comme en montagne.
+    **Portails des grandes cavernes** (11.2) : une cellule de 16 384 blocs sur 4 a une caverne en
+    dôme (16 blocs de rayon, 10 de haut, sol plat, sol de deepslate posé au-dessus d'un vide) avec un
+    cadre de portail au milieu, de 30 à 50 blocs au-dessus du fond du monde, si le sol au centre est
+    assez haut et pas sous l'eau ; l'œil de l'Ender les trouve aussi (8 anneaux de cellules autour du
+    joueur au plus). Vérifié : caverne de 6 600 blocs d'air et 12 cadres en (-99131, -1969, 57616),
+    sous le Limousin (45.97394, 1.71967) ; depuis Paris, le portail le plus proche est une caverne à
+    24,7 km.
   - **Structures enterrées** (11.6, `UndergroundStructures` pour le datapack, `StructurePlacer` dans
     le peuplement, `underground-structures` dans `config.yml`) : pour le butin qu'on ne trouve que là
     (masse, noyau lourd, clés d'épreuve, gabarits d'armure, disques, sculk, éclats d'écho, cœur de la

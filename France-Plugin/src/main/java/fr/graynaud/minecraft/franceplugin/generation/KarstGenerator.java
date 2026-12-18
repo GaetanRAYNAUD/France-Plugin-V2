@@ -51,7 +51,7 @@ public final class KarstGenerator {
     /**
      * Deepest karst cave, in blocks under the surface.
      */
-    private static final int DEPTH = 140;
+    static final int DEPTH = 140;
 
     /**
      * Per thousand cave blocks under a limestone ceiling or on a limestone floor (roadmap 3.7).
@@ -288,7 +288,7 @@ public final class KarstGenerator {
      * A pointed dripstone of {@code length} blocks from the rock next to {@code (x, y, z)}, growing towards
      * {@code direction}, as long as the cave is open; the rock it hangs from or stands on turns to a dripstone block.
      */
-    private static void dripstone(ChunkGenerator.ChunkData chunkData, int x, int y, int z, BlockFace direction, int length) {
+    static void dripstone(ChunkGenerator.ChunkData chunkData, int x, int y, int z, BlockFace direction, int length) {
         int step = direction == BlockFace.UP ? 1 : -1;
         int size = 0;
         while (size < length && chunkData.getType(x, y + step * size, z) == Material.CAVE_AIR && chunkData.getType(x, y + step * (size + 1), z) == Material.CAVE_AIR) {
@@ -309,7 +309,7 @@ public final class KarstGenerator {
     /**
      * Glow lichen on the first rock wall found around {@code (x, y, z)}.
      */
-    private static void lichen(ChunkGenerator.ChunkData chunkData, int x, int y, int z) {
+    static void lichen(ChunkGenerator.ChunkData chunkData, int x, int y, int z) {
         for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
             if (isRock(chunkData.getType(x + face.getModX(), y, z + face.getModZ()))) {
                 GlowLichen block = (GlowLichen) Material.GLOW_LICHEN.createBlockData();
@@ -320,7 +320,7 @@ public final class KarstGenerator {
         }
     }
 
-    private static int hash(int x, int y, int z) {
+    static int hash(int x, int y, int z) {
         int h = x * 0x27D4EB2D ^ y * 0x165667B1 ^ z * 0x5BD1E995;
         h ^= h >>> 15;
         h *= 0x2C1B3C6D;
@@ -347,7 +347,7 @@ public final class KarstGenerator {
         return c0 * (1 - fy) + c1 * fy;
     }
 
-    private static boolean isRock(Material material) {
+    static boolean isRock(Material material) {
         return material != Material.AIR && material != Material.CAVE_AIR && material != Material.WATER && material != Material.BEDROCK && material != Material.PACKED_ICE
                && material.isSolid();
     }
