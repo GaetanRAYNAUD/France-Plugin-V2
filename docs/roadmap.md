@@ -120,6 +120,7 @@ résurgences** (elle ressort ailleurs), en plus de **48 048 sources** et **4 875
 | 3.5 Cascades | `Cascade` (4 875) | Là où la rivière franchit une marche du relief, laisser l'eau couler en chute au lieu des marches d'un bloc **Fait** le 17/12/2026 : pas de traitement à part, la chute vient du relief ; le plugin fait couler l'eau à chaque marche dès la génération (mise à jour de l'eau programmée), les hautes marches deviennent des chutes. | M |
 | 3.6 Grottes vanilla en complément ? | — | Réactiver le creusement de grottes de Minecraft (`shouldGenerateCaves`) sous une certaine profondeur, pour l'exploration. Risque : des trous qui percent le relief réel **Plus tard** : non pour l'instant, à reprendre si les grottes manquent. Revu le 18/12/2026 : toujours non. | S |
 | 3.7 Concrétions | Grottes karstiques (3.2) | Stalactites et stalagmites (`pointed_dripstone`) dans les grottes des calcaires, lichen lumineux, racines pendantes sous les forêts **Décidé** le 17/12/2026 : oui. **Fait** le 17/12/2026 : stalactites et stalagmites dans les calcaires, lichen lumineux, racines pendantes sous les plafonds proches du sol. | S |
+| 3.8 Grottes profondes | Aucune donnée sous terre : la carte géologique ne donne que la roche à l'affleurement. Les grottes karstiques (3.2) s'arrêtent à 140 blocs sous le sol, les gouffres (3.1) vers 60 | Un réseau plus rare de grandes galeries et cavernes dans toutes les roches, de 140 blocs sous le sol jusqu'au fond, qui relie les structures enterrées (11.6), la lave (11.1) et les géodes, et qui accueille les portails des grandes cavernes (11.2). Invention, faute de données. Garder les règles de profondeur (jamais à moins de 140 blocs du sol, ni sous la mer près du fond). **Décidé** le 18/12/2026 : oui, après la section 11. Constat : sous le Limousin, des centaines de blocs de roche pleine entre les dernières galeries et une chambre des épreuves. | M |
 
 ## 4. Minerais
 
@@ -239,4 +240,4 @@ par la nature d'abord, sinon par un moyen discret. Décisions du 18/12/2026 :
 5. Grottes réelles, pertes et résurgences, sources (3.1 à 3.4).
 6. Mer (5.1).
 7. Essences d'arbres (7.1), noms de lieux (9.1), le reste au fil de l'eau.
-8. L'inventaire de fin (10.9), puis tout rendre obtenable (section 11, en commençant par la lave et les portails), puis la passe sur les performances (10.10), puis les LOD depuis les tuiles (10.11).
+8. L'inventaire de fin (10.9), puis tout rendre obtenable (section 11, en commençant par la lave et les portails), puis les grottes profondes (3.8), puis la passe sur les performances (10.10), puis les LOD depuis les tuiles (10.11).
