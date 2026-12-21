@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 ```
- Minecraft (Paper 26.4)                         France-Plugin-Server (Javalin :7070)
+ Minecraft (Paper 26.4.1)                        France-Plugin-Server (Javalin :7070)
  ┌─────────────────────────────┐   GET /<couche>?lonMin&lonMax&latMin&latMax
  │ FranceChunkGenerator        │ ───────────────────────────────────────────► ┌──────────────────────────┐
  │  ├ ElevationService ─┐      │                                              │ Main.registerLayer       │
@@ -428,7 +428,7 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     (symboles, polices, notice de 2004) n'apporte rien à la génération.
   - **Profondeur** (2.2, `FranceChunkGenerator.fillRock`) : la roche de la carte sur 200 blocs
     sous la surface, de la pierre en dessous, de la `deepslate` sous le niveau de la mer.
-  - **Minerais** (4.1 et 4.3, `OreGenerator`, posés par `generateNoise` juste après la roche) :
+  - **Minerais** (4.1 et 4.3, `OreGenerator`, posés par `generateSurface` juste après la roche) :
     les minerais vanilla, deux fois moins nombreux (par chunk : 30 charbon, 21 fer, 21 cuivre,
     4 or, 12 redstone, 4 lapis, 2 diamants ; 1,5 émeraude sous les biomes de montagne), à une
     **profondeur comptée depuis la surface** de la colonne (diamants de 50 à 140 blocs sous le
@@ -840,6 +840,12 @@ Commandes (permission `minecraft.command.teleport`) :
   centre de son emprise.
 - `/ou` (9.1, sans permission) : lieu nommé, lac et parc là où l'on est.
 
+**Animaux aquatiques** (11.11, `WaterAnimals`, `water-animals` dans `config.yml`) : le jeu ne les fait
+apparaître qu'entre Y 50 et 63 ; la mer est ici à Y −1936. Le plugin ouvre en mémoire le réglage Paper
+`entities.spawning.wateranimal-spawn-height` à toute la hauteur du monde (une valeur écrite dans
+`paper-world.yml` est gardée). Le reste est vanilla. Vérifié avec un faux joueur : Méditerranée (morues,
+calmars, dauphins, poissons tropicaux), Atlantique (morues, dauphins), Léman et Loire (saumons).
+
 **Monde et jeu** (section 9 de la roadmap), chaque fonction désactivable dans
 `plugins/FrancePlugin/config.yml` (écrit au premier lancement) :
 - `place-names` (9.1) : toutes les 2 s, pour chaque joueur qui a bougé d'au moins 8 blocs, le
@@ -872,7 +878,7 @@ Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlu
   `/chunky start`). Épinglé par l'identifiant de version Modrinth de la version Paper : le numéro
   seul (`1.5.120`) désigne aussi la version Sponge, que run-paper prenait.
 - **EssentialsX** 2.22.0 : `/speed`, `/fly`, `/back`... Officiellement prévu jusqu'à Minecraft
-  26.1.2 : il se charge en 26.3 avec l'avertissement « unsupported server version ».
+  26.1.2 : il se charge en 26.4.1 avec l'avertissement « unsupported server version ».
 - `/rendermap ...` : vue du dessus d'une zone en PNG, voir [Tester sans client](#tester-sans-client).
 
 ## Tests automatisés
@@ -989,15 +995,31 @@ premier démarrage (il faut donc un second démarrage, ou `bluemap reload`) :
 ## Vue lointaine Distant Horizons (roadmap 9.6)
 
 Le serveur de dev télécharge le plugin **Distant Horizons Support** 0.14.0 (équipe Distant Horizons,
-GPL-3.0 ; publié pour Paper jusqu'à 26.2, mais il tourne sur 26.3). Il calcule les LOD et les envoie
-aux joueurs qui ont le mod client Distant Horizons (Fabric ou NeoForge, 3.4.1 pour 26.3 ; la
-compatibilité entre ce client et le plugin n'a pas été vérifiée, faute de client de jeu).
+GPL-3.0 ; publié pour Paper jusqu'à 26.2, mais il tourne sur 26.4.1). Il calcule les LOD et les envoie
+aux joueurs qui ont le mod client Distant Horizons (Fabric ou NeoForge, 3.4.1, publié pour 26.4 et
+pas encore pour 26.4.1 ; la compatibilité entre ce client et le plugin n'a pas été vérifiée, faute de client de jeu).
 
 - **Pas de génération de chunks** (décidé le 18/12/2026) : `configureDistantHorizons` met
-  `generate_new_chunks: false` dans `plugins/DHSupport/config.yml` à chaque `runServer`. Les LOD
-  n'existent que là où les chunks existent (zones prégénérées ou visitées). Avec la génération, une
-  vue de 1 024 chunks de rayon (16 km) coûterait environ 33 h et 17 Go autour de chaque joueur dans
-  une zone neuve, au rythme de 35 chunks/s de ce générateur.
+  `generate_new_chunks: false` dans `plugins/DHSupport/config.yml` à chaque `runServer`. Avec la
+  génération, une vue de 1 024 chunks de rayon (16 km) coûtait environ 33 h et 17 Go autour de chaque
+  joueur dans une zone neuve. Les chunks absents sont dessinés depuis les tuiles (ci-dessous).
+- **LOD depuis les tuiles** (roadmap 10.11, 21/12/2026, `DistantHorizonsLods` et `LodTile`,
+  `distant-horizons-lods` dans `config.yml`) : le protocole, la base et la construction des LOD restent
+  au plugin DHS ; seule sa vue du monde (`WorldInterface`) est remplacée au `ServerLoadEvent`. Dans une
+  section de 64 × 64 blocs, un chunk qui existe est lu tel quel, un chunk absent vient des tuiles :
+  surface (mêmes règles que le générateur, `surfaceBlock`), eau et lit, glacier, sol, roche, biome, et
+  une boule ou un cône de feuilles par arbre (densité, essence et hauteur du peuplement, mais pas aux
+  mêmes places). Ni herbes, ni dalles, ni grottes, ni structures. DHS refait la section quand un de ses
+  chunks est généré.
+  - Mesuré contre les vrais chunks : dans une forêt des Vosges, 99,2 % des hauteurs et 97 % des blocs de
+    surface identiques, 18 % de feuilles contre 15 % ; sur un glacier du Mont-Blanc, 100 % des hauteurs.
+    400 sections (1,6 km²) en 7 s, tuiles déjà en cache ; 2 à 3 Ko par section (0,5 Mo par km²). Une
+    tuile absente du cache prend en plus 1 à 4 s.
+  - Serveur de tuiles arrêté : la section échoue et rien n'est enregistré, elle se refera plus tard.
+  - Une base `plugins/DHSupport/data.sqlite` d'avant ce changement garde des sections vides : la supprimer
+    une fois, serveur arrêté.
+  - La classe dépend des classes internes de DHS 0.14.0 (`compileOnly`) : avec une version incompatible, un
+    avertissement et pas de vue depuis les tuiles.
 - Mesures du 18/12/2026 sur les 5 km² prégénérés du spawn : environ 230 chunks/s sur des chunks
   existants, base `data.sqlite` d'environ 2,3 Mo par km² (sections de 64 × 64 blocs, ~9,6 Ko
   chacune, compressées en XZ).
@@ -1006,9 +1028,8 @@ compatibilité entre ce client et le plugin n'a pas été vérifiée, faute de c
   **chunks** : `dhs pregen start world -2767 80805 64` couvre les 5 km² du spawn.
 - Le plugin a journalisé des `SQLException` (« ResultSet already requested ») pendant l'arrêt d'un
   `pregen` ; sans effet visible ensuite.
-- Une piste pour aller plus loin : construire les LOD directement depuis les tuiles du serveur
-  (altitude, sol, eau), sans générer de chunks. Cela demande d'écrire le protocole Distant Horizons
-  dans notre plugin. Roadmap 10.11, à regarder après la passe sur les performances (10.10).
+- `dhs pregen` ne construit pas la section centrale (défaut de DHS), et un second `pregen` du même monde
+  arrête le premier.
 
 ## Tester sans client
 
@@ -1051,16 +1072,10 @@ côté (pixels étirés de 1/1028, décalage jusqu'à 0,5 m sur la tuile ; il fa
 successeur Géoplateforme `data.geopf.fr/geocodage` (même réponse). Joints entre tuiles d'altitude (10.8) : mesurés sans
 défaut, la marge de 2 pixels égale le rayon du lissage.
 
-- **Régression Paper 26.4 (`26.4-70-main` alpha) — pourquoi le plugin est resté en 26.3** :
-  en Minecraft 26.4, Mojang a extrait le corps du lambda de `NoiseBasedChunkGenerator.buildTerrain`
-  dans une méthode privée `buildTerrain(..., NoiseSettings)`. Lors du rebase du patch Paper sur
-  26.4, `CustomChunkGenerator` n'a pas été passé à cette méthode privée : seuls les mondes vides
-  (`noiseSettings.height() <= 0 || SharedConstants.debugVoidTerrain(...)`) appellent
-  `customGenerator.fillFromNoise` / `buildSurface` / `applyCarvers`, tandis que les mondes normaux
-  (`height > 0`) exécutent la génération vanilla (`doFill`, `buildSurface`, `generateCarvers`) sans
-  jamais appeler `FranceChunkGenerator.generateNoise` ni `generateBedrock` (`FranceBlockPopulator`
-  continue en revanche de tourner à l'étape suivante, ce qui pose des arbres sur un terrain vanilla).
-  Avant de repasser en 26.4, vérifier dans `NoiseBasedChunkGenerator` (ou le patch Paper 26.4) que
-  la méthode privée `buildTerrain` reçoit bien `CustomChunkGenerator` et appelle `fillFromNoise`.
-  Issue Paper qui suit le problème : https://github.com/PaperMC/Paper/issues/14561 (trouvée par
-  l'utilisateur le 18/12/2026) ; regarder d'abord si elle est fermée et par quel correctif.
+- **Paper 26.4.1 : tout le terrain est posé dans `generateSurface`**. Paper 26.4 n'appelait plus les
+  générateurs des plugins (https://github.com/PaperMC/Paper/issues/14561) ; corrigé dans 26.4.1 build 79
+  par https://github.com/PaperMC/Paper/pull/14623. Depuis, `generateNoise` tourne sur un chunk jetable
+  dont Paper ne garde que plein, fluide ou air : toutes les roches et tous les sols y deviendraient de la
+  pierre. `generateSurface` et `generateBedrock` écrivent dans le vrai chunk. Paper calcule aussi le bruit
+  vanilla de chaque chunk avant : `ClimateNoise` le réduit à 16 blocs de haut (environ 124 → 145 chunks/s,
+  contre 84 en 26.3).

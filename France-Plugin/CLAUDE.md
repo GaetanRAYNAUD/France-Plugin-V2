@@ -1,6 +1,6 @@
 # France-Plugin
 
-Plugin Paper 26.3 (Java 25) qui génère un monde Minecraft 1:1 de la France. Il ne lit aucune
+Plugin Paper 26.4.1 (Java 25) qui génère un monde Minecraft 1:1 de la France. Il ne lit aucune
 donnée géographique lui-même : il consomme les PNG produits par le dépôt voisin
 `France-Plugin-Server` sur `http://localhost:7070/` (en dur dans `CachedGenerationService`).
 
@@ -27,7 +27,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   faune sauvage) : variantes écrites au démarrage dans le datapack (`france:<biome>[_rainy|_dry|_mountain]`), copiées des
   biomes vanilla du jar du serveur.
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
-  nombre de filons selon la roche), posés par `generateNoise`.
+  nombre de filons selon la roche), posés par `generateSurface`.
 - `generation/KarstGenerator` — grottes dans les calcaires, concrétions, et rivières souterraines (pertes → résurgences, lues sur `/karst`) ;
   `generation/CaveEntrances` — entrées des vraies grottes et gouffres, portails de l'End au fond d'un gouffre sur 8 ;
   `generation/DeepCaves` — galeries et cavernes profondes sous les grottes karstiques, portails des grandes cavernes ;
@@ -45,6 +45,9 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   canne à sucre selon la couleur de sol, herbes, fleurs et fougères selon le biome.
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.
+- `generation/DistantHorizonsLods` et `LodTile` — vue lointaine Distant Horizons dessinée depuis les tuiles là où aucun chunk
+  n'existe (`distant-horizons-lods`) ; la surface suit `FranceChunkGenerator.surfaceBlock`, commune aux deux.
+- `common/WaterAnimals` — ouvre à toutes les hauteurs l'apparition des poissons, calmars et dauphins (`water-animals`).
 - `common/Lambert93Utils` — conversion bloc ⇄ Lambert 93.
 - `common/EnderEyeListener` — l'œil de l'Ender vole vers le portail de gouffre le plus proche (`CaveEntrances.nearestPortal`).
 - `common/places/PlaceNotifier` — noms de lieux et entrées de parcs à l'écran ; `config.yml` active

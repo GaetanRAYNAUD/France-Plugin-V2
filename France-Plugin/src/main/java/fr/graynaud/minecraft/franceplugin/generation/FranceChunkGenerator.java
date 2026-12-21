@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
 
 public class FranceChunkGenerator extends ChunkGenerator {
 
@@ -61,7 +62,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
     private static final int SCREE_REACH = 5;
 
     /**
-     * The eight horizontal directions, as x and z steps.
+     * The eight horizontal directions, as x and z steps: the four sides first.
      */
     private static final int[][] DIRECTIONS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
@@ -154,8 +155,12 @@ public class FranceChunkGenerator extends ChunkGenerator {
         return false;
     }
 
+    /**
+     * The whole terrain is laid in the surface step, not in {@code generateNoise}: since Paper 26.4.1 the noise step runs
+     * on a throwaway chunk of which only solid, fluid or air is kept, so every rock and soil would come out as stone.
+     */
     @Override
-    public void generateNoise(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull ChunkGenerator.ChunkData chunkData) {
+    public void generateSurface(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull ChunkGenerator.ChunkData chunkData) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
         int seaLevel = chunkData.getMinHeight() + (int) NEGATIVE_MARGIN;
         int[][] tops = new int[16][16];
@@ -163,6 +168,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
         int[][] deposits = new int[16][16];
         int[][] floors = new int[16][16];
         Biome[][] biomes = new Biome[16][16];
+        IntBinaryOperator heights = (blockX, blockZ) -> surfaceY(new BlockPos(blockX, 0, blockZ), chunkData);
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
@@ -217,34 +223,12 @@ public class FranceChunkGenerator extends ChunkGenerator {
                     continue;
                 }
 
-                if (GroundService.GRAVEL_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, top, z, Material.GRAVEL);
-                } else if (GroundService.ROCHER_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, top, z, Material.COBBLESTONE);
-                } else if (GroundService.SAND_COLOR.equals(ground)) {
-                    chunkData.setBlock(x, top, z, Material.SAND);
-                } else if (isCliff(blockPos, top, chunkData)) {
-                    // Too steep to hold a soil, or snow: the rock shows
-                    chunkData.setBlock(x, top, z, rock);
-                } else if (Biome.JAGGED_PEAKS.equals(biome)) {
-                    chunkData.setBlock(x, top, z, Material.SNOW_BLOCK);
-                } else if (!Biome.BEACH.equals(biome) && isScree(blockPos, top, chunkData)) {
-                    chunkData.setBlock(x, top, z, scree(rock, random));
-                } else if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
-                    // Bare rock and scree (CORINE), or above the tree line: the rock shows
-                    chunkData.setBlock(x, top, z, rock);
-                } else if (Biome.BEACH.equals(biome)) {
-                    // Dunes and sands (CORINE) away from the foreshore
-                    layers(chunkData, x, z, top, DUNE);
-                    chunkData.setBlock(x, top, z, Material.SAND);
-                } else if (ground.getBlue() == 0 && ground.getRed() == 0) { //Vegetation, or no data: BD TOPO has no fields nor meadows
-                    GeologyService.Soil soil = GeologyService.soil(geology);
-                    layers(chunkData, x, z, top, soil.layers());
-                    boolean vegetation = ground.getGreen() > 0;
-                    chunkData.setBlock(x, top, z, vegetation && soil == GeologyService.Soil.PODZOL ? Material.PODZOL : Material.GRASS_BLOCK);
-                } else {
-                    chunkData.setBlock(x, top, z, rock);
+                Material surface = surfaceBlock(ground, biome, geology, blockPos.getX(), blockPos.getZ(), top, random, heights);
+                Material[] under = layersUnder(surface, ground, biome, geology);
+                if (under != null) {
+                    layers(chunkData, x, z, top, under);
                 }
+                chunkData.setBlock(x, top, z, surface);
 
                 if (half) {
                     halfBlock(chunkData, x, top, z);
@@ -257,6 +241,58 @@ public class FranceChunkGenerator extends ChunkGenerator {
         DeepCaves.carve(chunkData, worldInfo.getSeed(), chunkX, chunkZ, floors);
         LavaGenerator.carve(chunkData, worldInfo.getSeed(), chunkX, chunkZ, floors);
         GeodeGenerator.carve(chunkData, worldInfo.getSeed(), chunkX, chunkZ, floors);
+    }
+
+    /**
+     * Surface block of a land column, neither water nor glacier nor spring. Shared with the distant view ({@link LodTile}).
+     *
+     * @param heights Y of the surface of a column, from its x and z
+     */
+    static Material surfaceBlock(Color ground, Biome biome, int geology, int x, int z, int top, Random random, IntBinaryOperator heights) {
+        Material rock = GeologyService.rock(geology);
+        if (GroundService.GRAVEL_COLOR.equals(ground)) {
+            return Material.GRAVEL;
+        }
+        if (GroundService.ROCHER_COLOR.equals(ground)) {
+            return Material.COBBLESTONE;
+        }
+        if (GroundService.SAND_COLOR.equals(ground)) {
+            return Material.SAND;
+        }
+        if (isCliff(x, z, top, heights)) {
+            // Too steep to hold a soil, or snow: the rock shows
+            return rock;
+        }
+        if (Biome.JAGGED_PEAKS.equals(biome)) {
+            return Material.SNOW_BLOCK;
+        }
+        if (!Biome.BEACH.equals(biome) && isScree(x, z, top, heights)) {
+            return scree(rock, random);
+        }
+        if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
+            // Bare rock and scree (CORINE), or above the tree line: the rock shows
+            return rock;
+        }
+        if (Biome.BEACH.equals(biome)) {
+            // Dunes and sands (CORINE) away from the foreshore
+            return Material.SAND;
+        }
+        if (ground.getBlue() == 0 && ground.getRed() == 0) { //Vegetation, or no data: BD TOPO has no fields nor meadows
+            boolean vegetation = ground.getGreen() > 0;
+            return vegetation && GeologyService.soil(geology) == GeologyService.Soil.PODZOL ? Material.PODZOL : Material.GRASS_BLOCK;
+        }
+        return rock;
+    }
+
+    /**
+     * Blocks laid under the surface block, from the top down: the soil under the grass, sand under the dunes, or
+     * {@code null} where the rock comes right below.
+     */
+    static Material[] layersUnder(Material surface, Color ground, Biome biome, int geology) {
+        if (surface == Material.GRASS_BLOCK || surface == Material.PODZOL) {
+            return GeologyService.soil(geology).layers();
+        }
+        return surface == Material.SAND && Biome.BEACH.equals(biome) && !GroundService.SAND_COLOR.equals(ground) ? DUNE : null;
     }
 
     /**
@@ -348,9 +384,9 @@ public class FranceChunkGenerator extends ChunkGenerator {
      * Roadmap 2.3: a column one of whose neighbours is {@value #CLIFF} blocks higher or lower (a slope steeper than about
      * 70°) shows its bare rock: cliffs of Étretat, gorges of the Verdon.
      */
-    private static boolean isCliff(BlockPos blockPos, int top, ChunkGenerator.ChunkData chunkData) {
-        for (BlockPos neighbour : new BlockPos[]{blockPos.east(), blockPos.west(), blockPos.north(), blockPos.south()}) {
-            if (Math.abs(surfaceY(neighbour, chunkData) - top) >= CLIFF) {
+    private static boolean isCliff(int x, int z, int top, IntBinaryOperator heights) {
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(heights.applyAsInt(x + DIRECTIONS[i][0], z + DIRECTIONS[i][1]) - top) >= CLIFF) {
                 return true;
             }
         }
@@ -363,16 +399,15 @@ public class FranceChunkGenerator extends ChunkGenerator {
      * stones gather. Steep slopes are left alone: measured on the regression tiles, the scree covers 6 % of the Mont-Blanc
      * massif, 1.6 % of the Pic du Midi and nothing in Paris.
      */
-    private static boolean isScree(BlockPos blockPos, int top, ChunkGenerator.ChunkData chunkData) {
-        for (BlockPos neighbour : new BlockPos[]{blockPos.east(), blockPos.west(), blockPos.north(), blockPos.south()}) {
-            if (Math.abs(surfaceY(neighbour, chunkData) - top) > 1) {
+    private static boolean isScree(int x, int z, int top, IntBinaryOperator heights) {
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(heights.applyAsInt(x + DIRECTIONS[i][0], z + DIRECTIONS[i][1]) - top) > 1) {
                 return false;
             }
         }
         for (int[] direction : DIRECTIONS) {
             for (int distance = 1; distance <= SCREE_REACH; distance++) {
-                BlockPos other = blockPos.offset(direction[0] * distance, 0, direction[1] * distance);
-                if (surfaceY(other, chunkData) - top >= SCREE_WALL) {
+                if (heights.applyAsInt(x + direction[0] * distance, z + direction[1] * distance) - top >= SCREE_WALL) {
                     return true;
                 }
             }
@@ -397,7 +432,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
     /**
      * Bed of a water column: sand at sea, gravel on the deep sea floor, mud in a marsh, dirt or gravel elsewhere.
      */
-    private static Material waterBed(Color ground, int depth) {
+    static Material waterBed(Color ground, int depth) {
         if (GroundService.isSea(ground)) {
             return depth >= DEEP_SEA_BED ? Material.GRAVEL : Material.SAND;
         }
@@ -439,7 +474,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
     /**
      * Biomes whose water stays frozen: a lake above the snow line is under ice.
      */
-    private static boolean isFrozen(Biome biome) {
+    static boolean isFrozen(Biome biome) {
         return Biome.JAGGED_PEAKS.equals(biome) || Biome.FROZEN_PEAKS.equals(biome);
     }
 

@@ -14,10 +14,16 @@ version = "1.0"
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://api.modrinth.com/maven") {
+        content { includeGroup("maven.modrinth") }
+    }
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.3.build.+")
+    paperweight.paperDevBundle("26.4.1.build.+")
+
+    // Distant Horizons Support (roadmap 10.11), the version of the dev server below: optional at run time
+    compileOnly("maven.modrinth:distant-horizons-support:R1UjEyjz")
 
     implementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
 
@@ -42,7 +48,7 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("26.3")
+        minecraftVersion("26.4.1")
 
         // Third-party plugins for the dev server, downloaded from Modrinth into run/plugins:
         // Chunky pregenerates the world, EssentialsX brings /speed, /fly, /back..., BlueMap draws the web map
@@ -138,7 +144,8 @@ fun configureBlueMap(folder: File) {
 /**
  * Distant Horizons Support on the dev server (roadmap 9.6): LODs only where chunks already exist (decided on 18/12/2026).
  * Generating the missing chunks for a 1,024-chunk view would take about 33 hours and 17 GB around each player in a new
- * area, at the 35 chunks per second of this generator. The plugin writes its config at its first start, like BlueMap.
+ * area, at the 35 chunks per second of this generator then. The plugin draws the missing chunks from the tiles instead
+ * ({@code DistantHorizonsLods}, roadmap 10.11). The plugin writes its config at its first start, like BlueMap.
  */
 fun configureDistantHorizons(config: File) {
     if (config.exists()) {

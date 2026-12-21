@@ -69,7 +69,10 @@ public class FranceBiomeProvider extends BiomeProvider {
         return biome;
     }
 
-    private static Biome dominantBiome(Long key) {
+    /**
+     * Biome of a 4×4 column of cells, {@code key} being {@code x / 4} in the high bits and {@code z / 4} in the low ones.
+     */
+    static Biome dominantBiome(Long key) {
         int x = (int) (key >> 32) << 2;
         int z = key.intValue() << 2;
         Map<Biome, Integer> counts = new HashMap<>();

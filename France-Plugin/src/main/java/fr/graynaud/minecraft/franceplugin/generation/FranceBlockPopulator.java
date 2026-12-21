@@ -104,13 +104,13 @@ public class FranceBlockPopulator extends BlockPopulator {
     /**
      * Measured vegetation lower than this, in metres, is a clearing, a felling or a young plantation: no tree there.
      */
-    private static final int MIN_CANOPY = 2;
+    static final int MIN_CANOPY = 2;
 
-    private static final int LOW_CANOPY = 8;
+    static final int LOW_CANOPY = 8;
 
-    private static final int HIGH_CANOPY = 20;
+    static final int HIGH_CANOPY = 20;
 
-    private static final int GIANT_CANOPY = 28;
+    static final int GIANT_CANOPY = 28;
 
     /**
      * Leaves of the stunted pines: persistent, since they are not laid by the game's tree feature that sets their
@@ -698,7 +698,7 @@ public class FranceBlockPopulator extends BlockPopulator {
         return false;
     }
 
-    private static boolean isForest(Color ground) {
+    static boolean isForest(Color ground) {
         return Color.GREEN.equals(ground) || GroundService.OPEN_FOREST_COLOR.equals(ground) || GroundService.PINE_TREE_COLOR.equals(ground)
                || GroundService.MIXED_FOREST_COLOR.equals(ground);
     }
@@ -864,7 +864,7 @@ public class FranceBlockPopulator extends BlockPopulator {
     /**
      * One tree every {@code n} eligible blocks on average.
      */
-    private static int getTreeRarity(Color ground) {
+    static int getTreeRarity(Color ground) {
         if (GroundService.OPEN_FOREST_COLOR.equals(ground)) {
             return 150;
         }

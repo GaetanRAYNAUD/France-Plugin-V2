@@ -40,3 +40,14 @@ archaeology: true
 # 11.9 Ocean monuments: the vanilla monument out at sea where the water is deep enough, with its elder guardians and
 #      guardians (prismarine, sea lanterns, sponges, the tide trim). Only for chunks generated afterwards.
 ocean-monuments: true
+
+# 11.11 Fish, squid and dolphins in the sea, the lakes and the rivers: opens to the whole world the heights where the
+#       game spawns them (vanilla: around Y 63, far above the sea of this world), unless they are set in Paper's
+#       paper-world.yml (wateranimal-spawn-height).
+water-animals: true
+
+# 10.11 Distant view: with the Distant Horizons Support plugin, the places without chunks yet are drawn from the tiles of
+#       the tile server (relief, water, ground, forests) instead of being left empty. Needs generate_new_chunks: false in
+#       the configuration of that plugin. If that plugin already ran without this, delete plugins/DHSupport/data.sqlite
+#       once: it keeps the empty places it saved.
+distant-horizons-lods: true

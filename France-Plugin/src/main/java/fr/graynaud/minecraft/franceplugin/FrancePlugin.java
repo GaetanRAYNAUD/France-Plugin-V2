@@ -10,8 +10,10 @@ import fr.graynaud.minecraft.franceplugin.common.commands.TpLieuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.TpLocCommand;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceNotifier;
 import fr.graynaud.minecraft.franceplugin.common.EnderEyeListener;
+import fr.graynaud.minecraft.franceplugin.common.WaterAnimals;
 import fr.graynaud.minecraft.franceplugin.generation.BiomeVariants;
 import fr.graynaud.minecraft.franceplugin.generation.ClimateNoise;
+import fr.graynaud.minecraft.franceplugin.generation.DistantHorizonsLods;
 import fr.graynaud.minecraft.franceplugin.generation.OceanMonuments;
 import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
 import fr.graynaud.minecraft.franceplugin.generation.UndergroundStructures;
@@ -156,10 +158,23 @@ public class FrancePlugin extends JavaPlugin implements Listener {
     }
 
     /**
-     * Sets the world spawn from the configuration (roadmap 9.3), once the worlds are loaded.
+     * Once the worlds are loaded: lets the water animals spawn (roadmap 11.11), draws the distant view from the tiles
+     * (roadmap 10.11) and sets the world spawn from the configuration (roadmap 9.3).
      */
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
+        if (getConfig().getBoolean("water-animals", true)) {
+            Bukkit.getWorlds().stream().filter(world -> world.getGenerator() instanceof FranceChunkGenerator).forEach(WaterAnimals::allowEverywhere);
+        }
+        // The class needs the ones of Distant Horizons Support: only touched when that plugin runs
+        if (getConfig().getBoolean("distant-horizons-lods", true) && Bukkit.getPluginManager().isPluginEnabled("DHSupport")) {
+            try {
+                Bukkit.getWorlds().stream().filter(world -> world.getGenerator() instanceof FranceChunkGenerator).forEach(DistantHorizonsLods::install);
+            } catch (LinkageError e) {
+                getLogger().warning("This version of Distant Horizons Support is not supported, no distant view from the tiles: " + e);
+            }
+        }
+
         if (!getConfig().getBoolean("spawn.enabled", true)) {
             return;
         }
