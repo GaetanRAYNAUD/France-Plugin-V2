@@ -83,6 +83,11 @@ public final class OceanMonuments {
     private static final int STEP = 8;
 
     /**
+     * Between a monument and a shipwreck or an ocean ruin.
+     */
+    private static final int CLEARANCE = 8;
+
+    /**
      * Guardians kept around a monument where a player swims, at most, and how far from the building they may spawn.
      */
     private static final int GUARDIANS = 8;
@@ -202,6 +207,17 @@ public final class OceanMonuments {
         List<Site> sites = new ArrayList<>(2);
         site(seed, minHeight, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)).ifPresent(sites::add);
         return sites;
+    }
+
+    /**
+     * Whether a box touches a monument, or stands within {@value #CLEARANCE} blocks of it. A monument is at least
+     * {@value #MARGIN} blocks inside its cell: the one of the cell of the box is enough.
+     */
+    static boolean touches(long seed, int minHeight, BoundingBox box) {
+        BlockPos centre = box.getCenter();
+        return sitesAround(seed, minHeight, centre.getX(), centre.getZ()).stream()
+                                                                         .map(site -> site.box().inflatedBy(CLEARANCE))
+                                                                         .anyMatch(site -> site.intersects(box.minX(), box.minZ(), box.maxX(), box.maxZ()));
     }
 
     /**

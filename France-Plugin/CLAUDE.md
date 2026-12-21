@@ -35,7 +35,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   `generation/GeodeGenerator` — géodes d'améthyste ;
   `generation/TraderOffers` — offres ajoutées au marchand ambulant (datapack, `trader-offers`) ;
   `generation/UndergroundStructures` et `StructurePlacer` — chambres des épreuves, cités antiques et trésors enfouis
-  (datapack et pose dans le peuplement, `underground-structures`) ;
+  (datapack et pose dans le peuplement, `underground-structures`), épaves et ruines océaniques (`sea-structures`) ;
   `generation/OceanMonuments` — monuments océaniques vanilla posés en mer profonde, et leurs gardiens (`ocean-monuments`) ;
   `generation/ArchaeologySites` — gravier et sable suspects sur les sites archéologiques (lus sur `/archaeology`, `archaeology`) ;
   `generation/RemarkableTrees` — arbres géants des arbres remarquables IGN (lus sur `/trees`).

@@ -81,12 +81,7 @@ public abstract class CachedGenerationService<C, D> {
      * when {@link #getData} answers the default value for now only. Outside France the default is the answer: true.
      */
     public boolean isAvailable(BlockPos pos) {
-        ChunkPos chunkPos = ChunkPos.containing(pos);
-        int regionX = chunkPos.getRegionX();
-        regionX = regionX % 2 == 0 ? regionX : regionX - 1;
-        int regionZ = chunkPos.getRegionZ();
-        regionZ = regionZ % 2 == 0 ? regionZ : regionZ - 1;
-        Pair<Integer, Integer> region = Pair.of(regionX, regionZ);
+        Pair<Integer, Integer> region = region(ChunkPos.containing(pos));
         if (!Lambert93Utils.isRegionValid(region)) {
             return true;
         }
@@ -98,19 +93,40 @@ public abstract class CachedGenerationService<C, D> {
         }
     }
 
-    public D getData(ChunkPos chunkPos, int x, int z) {
+    /**
+     * Has the tile server make the tile of a block and keep it on its disk, without taking a place in the small cache here:
+     * reading it for good is quick afterwards. Failures are left to the real reading.
+     */
+    public void prepare(BlockPos pos) {
+        Pair<Integer, Integer> region = region(ChunkPos.containing(pos));
+        if (!Lambert93Utils.isRegionValid(region) || this.cache.getIfPresent(region) != null) {
+            return;
+        }
+        try {
+            fetchRegion(region);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.debug("Tile {} not prepared", region, e);
+        }
+    }
+
+    /**
+     * The tile of a chunk, 2 × 2 region files, by its first region.
+     */
+    private static Pair<Integer, Integer> region(ChunkPos chunkPos) {
         int regionX = chunkPos.getRegionX();
-        regionX = regionX % 2 == 0 ? regionX : regionX - 1;
         int regionZ = chunkPos.getRegionZ();
-        regionZ = regionZ % 2 == 0 ? regionZ : regionZ - 1;
-        Pair<Integer, Integer> region = Pair.of(regionX, regionZ);
+        return Pair.of(regionX % 2 == 0 ? regionX : regionX - 1, regionZ % 2 == 0 ? regionZ : regionZ - 1);
+    }
+
+    public D getData(ChunkPos chunkPos, int x, int z) {
+        Pair<Integer, Integer> region = region(chunkPos);
 
         if (!Lambert93Utils.isRegionValid(region)) {
             return this.defaultValue;
         }
 
         try {
-            long key = ((long) regionX << 32) ^ (regionZ & 0xFFFFFFFFL);
+            long key = ((long) region.getKey() << 32) ^ (region.getValue() & 0xFFFFFFFFL);
             Last<C> last = this.last.get();
             if (last.key != key || last.value == null) {
                 last.value = this.cache.get(region);

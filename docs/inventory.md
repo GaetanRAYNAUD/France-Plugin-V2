@@ -76,6 +76,13 @@ ajouts). Les tessons flux, rafale et grattoir comptent : ils sont sur les pots d
   d'artifice ; le cube de soufre (grottes de soufre absentes).
 
 
+### Après 11.9 et 11.10 (21/12/2026)
+
+Sans refaire le calcul : les 15 objets du monument océanique, les 6 gabarits et le totem de la liste
+ci-dessus sont maintenant obtenables. Le gabarit côte vient des coffres d'épaves ; les gabarits dune,
+œil, sentinelle, vex et sauvage, le totem et les disques « flurry » et « bounce » se vendent chez le
+marchand ambulant (offres peu communes, 32 à 64 émeraudes, une fois par marchand).
+
 ## Ce que le générateur pose
 
 Relevé du 18/12/2026 : tout ce que le générateur peut poser (blocs, minerais, plantes, animaux,

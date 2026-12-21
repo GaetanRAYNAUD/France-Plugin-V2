@@ -108,7 +108,8 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             datapackChanged |= BiomeVariants.write(datapackPath, getConfig().getBoolean("wildlife", true));
             datapackChanged |= TraderOffers.write(datapackPath, getConfig().getBoolean("trader-offers", true));
             datapackChanged |= ClimateNoise.write(datapackPath);
-            datapackChanged |= UndergroundStructures.write(datapackPath, getConfig().getBoolean("underground-structures", true));
+            datapackChanged |= UndergroundStructures.write(datapackPath, getConfig().getBoolean("underground-structures", true),
+                                                           getConfig().getBoolean("sea-structures", true));
             datapackChanged |= structuresChanged;
 
             boolean generatorDeclared = declareGenerator(serverProperties.levelName);

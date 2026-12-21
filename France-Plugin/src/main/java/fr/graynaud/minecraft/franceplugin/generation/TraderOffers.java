@@ -19,7 +19,10 @@ import java.util.stream.Stream;
  * <p>
  * Roadmap 11.7: what only the archaeology gives (pottery sherds, the trims of the trail ruins, the relic disc, the
  * sniffer egg, whose sniffer digs the torchflower seeds and pitcher pods) is sold too, dearer, among its uncommon offers
- * (2 drawn from about 40), for the players far from the archaeological sites.
+ * (2 drawn from about 50), for the players far from the archaeological sites.
+ * <p>
+ * Roadmap 11.10: so is what only the structures left out of this world give (temples, outpost, mansion, stronghold,
+ * igloo, mineshaft), dearer still: once per trader, for 32 to 64 emeralds.
  */
 public final class TraderOffers {
 
@@ -72,6 +75,14 @@ public final class TraderOffers {
                       new Offer("shaper_armor_trim_smithing_template", 1, 16, 1), new Offer("wayfinder_armor_trim_smithing_template", 1, 16, 1),
                       new Offer("music_disc_relic", 1, 20, 1), new Offer("sniffer_egg", 1, 24, 1))).toList();
 
+    private static final List<Offer> STRUCTURES = List.of(new Offer("dune_armor_trim_smithing_template", 1, 32, 1),
+                                                          new Offer("wild_armor_trim_smithing_template", 1, 32, 1),
+                                                          new Offer("eye_armor_trim_smithing_template", 1, 40, 1),
+                                                          new Offer("sentry_armor_trim_smithing_template", 1, 32, 1),
+                                                          new Offer("vex_armor_trim_smithing_template", 1, 40, 1),
+                                                          new Offer("music_disc_flurry", 1, 32, 1), new Offer("music_disc_bounce", 1, 32, 1),
+                                                          new Offer("totem_of_undying", 1, 64, 1));
+
     private TraderOffers() {
     }
 
@@ -93,7 +104,7 @@ public final class TraderOffers {
             Files.createDirectories(folder);
             Files.createDirectories(tags);
             changed |= pool(folder, tag, OFFERS, written);
-            changed |= pool(folder, uncommon, ARCHAEOLOGY, written);
+            changed |= pool(folder, uncommon, Stream.concat(ARCHAEOLOGY.stream(), STRUCTURES.stream()).toList(), written);
         } else {
             changed |= Files.deleteIfExists(tag);
             changed |= Files.deleteIfExists(uncommon);

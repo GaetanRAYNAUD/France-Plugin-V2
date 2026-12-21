@@ -25,13 +25,18 @@ wildlife: true
 
 # 11.5 The wandering trader also sells what France does not grow (cocoa, corals, glow berries, mycelium, resin,
 #      armadillo scutes, cinnabar, axolotls...) and what grows in a single region (tuff, calcite, basalt, sweet
-#      berries, azaleas, cobwebs, turtle scutes, snow). Changing it rewrites the datapack and stops the server once.
+#      berries, azaleas, cobwebs, turtle scutes, snow), and, rare and dear, what only the missing structures give (armor
+#      trims, two discs, the totem of undying). Changing it rewrites the datapack and stops the server once.
 trader-offers: true
 
 # 11.6 Buried vanilla structures: trial chambers and ancient cities near the bottom of the world, buried treasures under
-#      the beaches; no other structure. Changing it rewrites the datapack and server.properties and stops the server
+#      the beaches. Changing it rewrites the datapack and server.properties and stops the server
 #      once; it only applies to a world created afterwards (generate-structures is stored in the world).
 underground-structures: true
+
+# 11.10 Shipwrecks and ocean ruins on the sea bed, only where the sea covers them whole. Needs underground-structures.
+#       Changing it rewrites the datapack and stops the server once; only for chunks generated afterwards.
+sea-structures: true
 
 # 11.7 Archaeology: suspicious gravel and sand buried on the real archaeological sites (megaliths, oppida, Gallo-Roman
 #      villas…), with the vanilla archaeology loot of their period. Needs archaeology.csv on the tile server.

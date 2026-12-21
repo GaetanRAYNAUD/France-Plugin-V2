@@ -17,6 +17,8 @@ import org.bukkit.craftbukkit.generator.CraftLimitedRegion;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.util.noise.SimplexNoiseGenerator;
 
+import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -24,10 +26,15 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
+import net.minecraft.world.level.levelgen.structure.structures.OceanRuinStructure;
+import net.minecraft.world.level.levelgen.structure.structures.ShipwreckStructure;
 
+import java.awt.Color;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.List;
 
 /**
@@ -36,9 +43,10 @@ import java.util.List;
  * which this world does not want: the populator calls this instead. The structures themselves (which ones, where, how
  * deep) are chosen by the datapack ({@link UndergroundStructures}).
  * <p>
- * A structure is only placed when it stays buried: under at least {@value #COVER} blocks of ground everywhere over it,
- * and not under the sea. The test is made once per structure, on its whole bounding box, so that a structure is left
- * out whole, never cut at a chunk border.
+ * A deep structure is only placed when it stays buried: under at least {@value #COVER} blocks of ground everywhere over it,
+ * and not under the sea; a shipwreck or an ocean ruin, when the sea covers it whole and no ocean monument is there. The
+ * test is made once per structure, on its whole bounding box, so that a structure is left out whole, never cut at a
+ * chunk border.
  */
 final class StructurePlacer {
 
@@ -53,6 +61,11 @@ final class StructurePlacer {
     private static final int STEP = 8;
 
     /**
+     * Same over the pieces on the sea bed, which are small.
+     */
+    private static final int SEA_STEP = 4;
+
+    /**
      * Blocks of air always above the pieces of an ancient city, and how far around them the cave reaches.
      */
     private static final int HEADROOM = 4;
@@ -61,12 +74,19 @@ final class StructurePlacer {
 
     private static final int MAX_REACH = 6;
 
+    /**
+     * Vanilla: 50 chunks. Less than a tile, so that one point per step meets them all.
+     */
+    private static final int MAP_REACH = 800;
+
+    private static final ExecutorService TILES = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("France treasure map tiles").factory());
+
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
     /**
-     * Whether each structure is buried, by the packed position of its start chunk and its kind.
+     * Whether each structure is out of sight, by the packed position of its start chunk and its kind.
      */
-    private static final Map<String, Boolean> BURIED = new ConcurrentHashMap<>();
+    private static final Map<String, Boolean> HIDDEN = new ConcurrentHashMap<>();
 
     private StructurePlacer() {
     }
@@ -96,7 +116,7 @@ final class StructurePlacer {
             boolean city = structures.getKey(structure) != null && "ancient_city".equals(structures.getKey(structure).getPath());
             structureManager.startsForStructure(sectionPos.x(), sectionPos.z(), structure)
                             .stream()
-                            .filter(start -> buried(start, level.getMinY()))
+                            .filter(start -> hidden(start, level.getSeed(), level.getMinY()))
                             .peek(start -> {
                                 if (city) {
                                     hollow(level, start, writable);
@@ -166,16 +186,25 @@ final class StructurePlacer {
     }
 
     /**
-     * Whether a deep structure (trial chambers, ancient city) stays buried; the buried treasures, chests just under the
-     * sand of the beaches, are always placed.
+     * Whether a deep structure (trial chambers, ancient city) stays buried, and a shipwreck or an ocean ruin under water;
+     * the buried treasures, chests just under the sand of the beaches, are always placed.
      */
-    private static boolean buried(StructureStart start, int minHeight) {
-        if (!(start.getStructure() instanceof JigsawStructure)) {
+    private static boolean hidden(StructureStart start, long seed, int minHeight) {
+        boolean sea = start.getStructure() instanceof ShipwreckStructure || start.getStructure() instanceof OceanRuinStructure;
+        if (!sea && !(start.getStructure() instanceof JigsawStructure)) {
             return true;
         }
         BoundingBox box = start.getBoundingBox();
         String key = start.getChunkPos().pack() + ":" + start.getStructure().hashCode();
-        return BURIED.computeIfAbsent(key, _ -> {
+        return HIDDEN.computeIfAbsent(key, _ -> {
+            if (sea) {
+                boolean submerged = start.getPieces().stream().allMatch(piece -> submerged(piece.getBoundingBox()))
+                                    && !OceanMonuments.touches(seed, minHeight, box);
+                if (submerged) {
+                    prepareTreasureMap(box.getCenter());
+                }
+                return submerged;
+            }
             for (int x = box.minX(); x <= box.maxX() + STEP - 1; x += STEP) {
                 for (int z = box.minZ(); z <= box.maxZ() + STEP - 1; z += STEP) {
                     BlockPos column = new BlockPos(Math.min(x, box.maxX()), 0, Math.min(z, box.maxZ()));
@@ -187,5 +216,38 @@ final class StructurePlacer {
             }
             return true;
         });
+    }
+
+    /**
+     * The chests of the wrecks and ruins may hold a map to a buried treasure, that the game looks for within
+     * {@value #MAP_REACH} blocks when the chest is opened, on the main thread: it asks for the biomes there, and tiles never
+     * made before froze the server for 47 seconds. They are made in the background as soon as the structure exists.
+     */
+    private static void prepareTreasureMap(BlockPos centre) {
+        TILES.execute(() -> {
+            for (int dx = -MAP_REACH; dx <= MAP_REACH; dx += MAP_REACH) {
+                for (int dz = -MAP_REACH; dz <= MAP_REACH; dz += MAP_REACH) {
+                    BlockPos pos = centre.offset(dx, 0, dz);
+                    BiomeService.getInstance().prepare(pos);
+                    ElevationService.getInstance().prepare(pos);
+                }
+            }
+        });
+    }
+
+    /**
+     * Whether the sea covers a piece laid on its bed: deeper than the piece is high (9 blocks for a hull, 21 with its
+     * mast) everywhere under it. Its own height is not known yet, the game sets it on the bed when it places it.
+     */
+    private static boolean submerged(BoundingBox box) {
+        for (int x = box.minX(); x <= box.maxX() + SEA_STEP - 1; x += SEA_STEP) {
+            for (int z = box.minZ(); z <= box.maxZ() + SEA_STEP - 1; z += SEA_STEP) {
+                Color ground = GROUND_SERVICE.getData(new BlockPos(Math.min(x, box.maxX()), 0, Math.min(z, box.maxZ())));
+                if (!GroundService.isSea(ground) || GroundService.waterDepth(ground) <= box.getYSpan()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

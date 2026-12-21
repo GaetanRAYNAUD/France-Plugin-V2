@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Roadmap 11.6: the vanilla structures that hold what nothing else gives (mace, heavy core, trial keys, sculk, echo
@@ -28,9 +29,13 @@ import java.util.Map;
  *     to it), with their vanilla jigsaw pieces, much rarer than in vanilla since every land biome now gets them;</li>
  *     <li>buried treasures under the beaches, as in vanilla.</li>
  * </ul>
- * Every other overworld structure (villages, temples, ocean ruins, shipwrecks, monuments, mineshafts, strongholds…)
- * stays out: they are man-made and stand at the surface, or are placed from the vanilla sea level, which is not the
- * one of this world (the ocean monuments are placed by {@link OceanMonuments}). The datapack does all of it, through the vanilla files: the {@code has_structure} biome tags, the
+ * And, on the sea bed (roadmap 11.10), the shipwrecks and the ocean ruins, rarer than in vanilla: the game lays them on
+ * the bed it finds, whatever its height, and {@link StructurePlacer} leaves out those that would stand out of the water.
+ * <p>
+ * Every other overworld structure (villages, temples, mineshafts, strongholds…) stays out: they are man-made and stand
+ * at the surface, or give nothing that this world lacks (what only they gave is sold by the trader,
+ * {@link TraderOffers}). The ocean monuments are placed by {@link OceanMonuments}: vanilla builds them from its own sea
+ * level. The datapack does all of it, through the vanilla files: the {@code has_structure} biome tags, the
  * start height of the structures and the spacing of their sets.
  */
 public final class UndergroundStructures {
@@ -76,15 +81,46 @@ public final class UndergroundStructures {
 
     private static final int CITY_SEPARATION = 48;
 
+    /**
+     * Vanilla: 24/4 for the shipwrecks and 20/8 for the ocean ruins, so one every 384 and 320 blocks.
+     */
+    private static final int WRECK_SPACING = 64;
+
+    private static final int WRECK_SEPARATION = 24;
+
+    private static final int RUIN_SPACING = 96;
+
+    private static final int RUIN_SEPARATION = 32;
+
+    private static final List<String> COLD_SEAS = List.of("minecraft:ocean", "minecraft:deep_ocean");
+
+    private static final List<String> WARM_SEAS = List.of("minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean");
+
+    private static final List<String> SEAS = Stream.concat(COLD_SEAS.stream(), WARM_SEAS.stream()).toList();
+
+    /**
+     * The structures and sets rewritten by {@link #write}, under {@code data/minecraft/worldgen}.
+     */
+    private static final List<String> WORLDGEN_FILES = List.of("structure/trial_chambers.json", "structure/ancient_city.json",
+                                                               "structure_set/trial_chambers.json", "structure_set/ancient_cities.json",
+                                                               "structure_set/shipwrecks.json", "structure_set/ocean_ruins.json");
+
+    /**
+     * The structures a fed dolphin leads to (vanilla: wrecks and ruins). Emptied: the game looks for them on the main
+     * thread, up to 50 cells of a set away, and each cell may need a tile that takes seconds to make.
+     */
+    private static final String DOLPHINS = "tags/worldgen/structure/dolphin_located.json";
+
     private UndergroundStructures() {
     }
 
     /**
      * Writes the files into the datapack, or removes them when {@code enabled} is false.
      *
+     * @param sea whether the shipwrecks and the ocean ruins are there too
      * @return whether a file changed: the datapack is read only at startup
      */
-    public static boolean write(Path datapack, boolean enabled) throws IOException {
+    public static boolean write(Path datapack, boolean enabled, boolean sea) throws IOException {
         Path minecraft = datapack.resolve("data").resolve("minecraft");
         Map<Path, JsonObject> files = new LinkedHashMap<>();
 
@@ -99,15 +135,14 @@ public final class UndergroundStructures {
                 List<String> biomes = switch (tag) {
                     case "trial_chambers", "ancient_city" -> deep;
                     case "buried_treasure" -> beaches;
+                    case "shipwreck" -> sea ? SEAS : List.of();
+                    case "ocean_ruin_cold" -> sea ? COLD_SEAS : List.of();
+                    case "ocean_ruin_warm" -> sea ? WARM_SEAS : List.of();
                     default -> List.of();
                 };
-                JsonObject json = new JsonObject();
-                json.addProperty("replace", true);
-                JsonArray values = new JsonArray();
-                biomes.forEach(values::add);
-                json.add("values", values);
-                files.put(tags.resolve(tag + ".json"), json);
+                files.put(tags.resolve(tag + ".json"), tag(biomes));
             }
+            files.put(minecraft.resolve(DOLPHINS), tag(List.of()));
 
             Path structures = minecraft.resolve("worldgen").resolve("structure");
             JsonObject chambers = readVanilla("worldgen/structure/trial_chambers.json");
@@ -126,6 +161,8 @@ public final class UndergroundStructures {
             Path sets = minecraft.resolve("worldgen").resolve("structure_set");
             files.put(sets.resolve("trial_chambers.json"), spaced("worldgen/structure_set/trial_chambers.json", TRIAL_SPACING, TRIAL_SEPARATION));
             files.put(sets.resolve("ancient_cities.json"), spaced("worldgen/structure_set/ancient_cities.json", CITY_SPACING, CITY_SEPARATION));
+            files.put(sets.resolve("shipwrecks.json"), spaced("worldgen/structure_set/shipwrecks.json", WRECK_SPACING, WRECK_SEPARATION));
+            files.put(sets.resolve("ocean_ruins.json"), spaced("worldgen/structure_set/ocean_ruins.json", RUIN_SPACING, RUIN_SEPARATION));
         }
 
         boolean changed = false;
@@ -141,8 +178,8 @@ public final class UndergroundStructures {
             for (String tag : OVERWORLD_TAGS) {
                 changed |= Files.deleteIfExists(minecraft.resolve("tags").resolve("worldgen").resolve("biome").resolve("has_structure").resolve(tag + ".json"));
             }
-            for (String file : List.of("structure/trial_chambers.json", "structure/ancient_city.json", "structure_set/trial_chambers.json",
-                                       "structure_set/ancient_cities.json")) {
+            changed |= Files.deleteIfExists(minecraft.resolve(DOLPHINS));
+            for (String file : WORLDGEN_FILES) {
                 changed |= Files.deleteIfExists(minecraft.resolve("worldgen").resolve(file));
             }
         }
@@ -169,6 +206,18 @@ public final class UndergroundStructures {
             }
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().get("min_y").getAsInt();
         }
+    }
+
+    /**
+     * A tag that replaces the vanilla one.
+     */
+    private static JsonObject tag(List<String> ids) {
+        JsonObject json = new JsonObject();
+        json.addProperty("replace", true);
+        JsonArray values = new JsonArray();
+        ids.forEach(values::add);
+        json.add("values", values);
+        return json;
     }
 
     private static JsonObject spaced(String resource, int spacing, int separation) throws IOException {

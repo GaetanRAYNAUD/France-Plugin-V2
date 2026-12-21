@@ -515,9 +515,10 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     le peuplement, `underground-structures` dans `config.yml`) : pour le butin qu'on ne trouve que là
     (masse, noyau lourd, clés d'épreuve, gabarits d'armure, disques, sculk, éclats d'écho, cœur de la
     mer). Le datapack remplace tous les tags `has_structure` de la surface : vides (villages, temples,
-    ruines, épaves, monuments, puits de mine, forteresses… artificiels et en surface, ou placés depuis
+    monuments, puits de mine, forteresses… artificiels et en surface, ou placés depuis
     le niveau de la mer vanilla), sauf les chambres des épreuves et les cités antiques (toutes les
-    variantes de biomes terrestres sauf les plages) et les trésors enfouis (plages). Il remplace aussi
+    variantes de biomes terrestres sauf les plages), les trésors enfouis (plages), les épaves et les
+    ruines océaniques (mers, voir plus bas). Il remplace aussi
     la hauteur de départ de ces deux structures par des hauteurs absolues lues dans le `min_y` du
     datapack (`above_bottom` compte depuis le bas des réglages de bruit vanilla, Y -64) : 24 à 30 blocs
     au-dessus du fond pour les chambres, 32 pour les cités, comme en vanilla ; et leur espacement
@@ -539,6 +540,28 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     un trésor sous un bloc de sable à Saint-Malo (48.6526, -2.0191). Sans forteresse, l'œil de l'Ender
     ne trouverait rien : `EnderEyeListener` le lance à la place vers le portail de gouffre le plus
     proche (11.2).
+  - **Épaves et ruines océaniques** (11.10, mêmes classes, `sea-structures` dans `config.yml`, dépend de
+    `underground-structures`) : les structures vanilla et leurs coffres, sur le fond de la mer. Le jeu les
+    pose sur le fond qu'il trouve, à n'importe quelle hauteur : il suffit de remplir leurs tags (ruines
+    tièdes en Méditerranée, froides ailleurs ; pas d'épaves échouées) et de les espacer : 64 chunks pour
+    les épaves (dont la moitié des tirages, les échouées, ne donne rien) et 96 pour les ruines, au lieu
+    de 24 et 20. `StructurePlacer` écarte celles que la mer ne couvre pas en entier (fond, tous les
+    4 blocs, plus profond que la pièce n'est haute : 9 blocs pour une coque, 21 avec le mât) et celles
+    qui touchent un monument océanique. Deux recherches du jeu se font sur le fil principal et demandent
+    les biomes de zones jamais rendues :
+    - la carte au trésor, cherchée à 50 chunks à l'ouverture du coffre : 47 s de gel mesurées. Les tuiles
+      `biome` et `elevation` autour sont maintenant préparées en arrière-plan
+      (`CachedGenerationService.prepare`) dès que la structure est posée : 2,5 s à la première ouverture
+      (mesuré), 0,1 s ensuite. Une carte n'existe que si une plage est à portée ;
+    - le dauphin nourri, qui mène aux épaves et aux ruines : tag `dolphin_located` vidé. `/locate` a le
+      même défaut : lancé loin de la mer, il peut geler le serveur plusieurs minutes.
+
+    Vérifié le 21/12/2026 : épaves entières avec leurs coffres au sud de l'île d'Yeu
+    (`-410320 -1950 -10032`, mer de 27 blocs), de la Bretagne sud (`-493440 -1950 -76656`), de l'île de Ré
+    (`-371536 -1950 44416`), de la baie de Somme (`-143120 -1950 -413216`) et dans la baie du Mont-Saint-Michel
+    (`-345552 -1940 -252608`, 10 blocs d'eau, haut de la coque juste sous la surface) ; ruines à
+    `-494032 -1950 -75872`, `-371056 -1950 43616`, `-144176 -1950 -413184`, et tiède au large de la Camargue
+    (`119984 -1950 385968`) ; une épave écartée en baie de Somme, dans 1 bloc d'eau.
   - **Marchand ambulant** (11.5, `TraderOffers`, `trader-offers` dans `config.yml`) : les offres
     du marchand sont des données depuis Minecraft 26 (`villager_trade`, `trade_set`). Le datapack
     ajoute 27 offres (`france:wandering_trader/*`) à ses offres courantes par le tag
@@ -554,9 +577,12 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
     nacrées), froids en montagne (œufs bleus, perlucioles vertes). Vérifié en Camargue et dans le
     Queyras ; les offres elles-mêmes ne sont tirées qu'à l'ouverture par un joueur, pas vérifiées
     sans client. Avec l'archéologie (11.7), il vend aussi, parmi ses offres peu communes (tag
-    `minecraft:villager_trade/wandering_trader/uncommon`, 2 tirées sur environ 40), les 26 objets
+    `minecraft:villager_trade/wandering_trader/uncommon`, 2 tirées sur environ 50), les 26 objets
     que seule l'archéologie donne : 20 tessons (6 émeraudes), 4 gabarits (16), le disque « Relic »
-    (20) et l'œuf de renifleur (24).
+    (20) et l'œuf de renifleur (24). Et, plus chers et une seule fois par marchand (11.10), ce que seules
+    donnent les structures écartées : gabarits dune, sauvage et sentinelle (32), œil et vex (40), disques
+    « flurry » et « bounce » (32), totem d'immortalité (64). Vérifié sur 500 marchands créés sur le
+    serveur de dev : les huit sortent.
   - **Archéologie** (11.7, `ArchaeologySites` à la fin du peuplement, `archaeology` dans
     `config.yml`) : `python -I tools/fetch_archaeology.py data` réunit deux sources dans
     `$DATA_PATH/archaeology.csv` (facultatif, ~70 Ko), servi par `GET /archaeology`
