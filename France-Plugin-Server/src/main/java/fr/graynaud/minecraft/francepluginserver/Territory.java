@@ -119,10 +119,10 @@ public enum Territory {
     }
 
     /**
-     * Whether the EMODnet bathymetry reaches the territory: it stops at the Caribbean and at Mayotte.
+     * Whether the EMODnet bathymetry reaches the territory: neither the Indian Ocean nor French Guiana.
      */
     public boolean hasEmodnet() {
-        return this != REU && this != GUF;
+        return this != REU && this != MYT && this != GUF;
     }
 
     /**

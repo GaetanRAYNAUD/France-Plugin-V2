@@ -1,6 +1,6 @@
 # Conception : l'outre-mer (roadmap 9.4 et 11.8)
 
-État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion) et 3 (Antilles) faites. Les données marquées « vérifié » ont été interrogées ce
+État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion), 3 (Antilles) et 4 (Mayotte) faites. Les données marquées « vérifié » ont été interrogées ce
 jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
 
 ## Ce qu'on veut
@@ -66,7 +66,7 @@ Le relief tient : le Piton des Neiges (3 071 m) arrive à Y 1135, sous le plafon
 
 - Toute la BD TOPO d'outre-mer pèse environ 0,5 Go à télécharger, contre 23,5 Gio pour la métropole.
 - Les MNT SHOM « HOMONIM » sont sous Licence Ouverte, en version `NM` (niveau moyen), la même que nos grilles
-  côtières : `fetch_coastal_dems.py` s'étend. EMODnet répond 404 en Guyane et à La Réunion.
+  côtières : `fetch_coastal_dems.py` s'étend. EMODnet répond 404 en Guyane, à La Réunion et à Mayotte.
 - Les stations sont comptées autour d'un point de la côte (1° de rayon, 3° en Guyane) ; il reste à voir lesquelles ont
   une température et une pluie.
 
@@ -191,6 +191,16 @@ Le dernier n'existe pas pour Saint-Pierre-et-Miquelon. Les cartes de végétatio
   sous-estiment la pluie des pentes. Fourrés et pelouses en `meadow` sous 20,5 °C (Soufrière, Pelée).
 - **LiDAR** : rien en Martinique, à Saint-Martin ni à Saint-Barthélemy, hauteurs des arbres tirées au sort.
 - Îles étrangères : aucune donnée, donc la mer.
+
+### Étape 4 : Mayotte (faite le 22/12/2026)
+
+- **EMODnet** ne couvre pas Mayotte (HTTP 404) : modèle SHOM à 100 m seul, comme à La Réunion.
+- **Fond des lagons** : outre-mer, le RGE ALTI sous 0 m (LiDAR au mètre) passe avant le modèle SHOM, qui y taillait des
+  marches de 100 m. Sans EMODnet, le modèle SHOM est posé en entier jusqu'à sa dernière maille, sans fondu
+  (`CoastalDemService.lay`). La barrière de corail, un à deux blocs sous l'eau, tombe à pic à l'est.
+- **Limite** : là où le LiDAR s'arrête, le passage à la grille de 100 m peut laisser une petite marche au fond du lagon.
+- **Biomes** : savane sur les terrains ouverts (moins de 1 800 mm de pluie), jungle en forêt, `windswept_hills` sur les
+  padzas (sols nus).
 
 ## Décisions (22/12/2026)
 

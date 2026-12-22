@@ -228,7 +228,8 @@ public final class CoastalDemService {
                 double longitude = lerp(longitudes, node, nodesX, u, v);
                 int pixel = y * width + x;
                 for (Grid grid : touching) {
-                    double weight = blend(grid, latitude, longitude, elevations, pixel);
+                    double weight = this.territory.hasEmodnet() ? blend(grid, latitude, longitude, elevations, pixel)
+                                                                : lay(grid, latitude, longitude, elevations, pixel);
                     if (weight > 0) {
                         measured[pixel] = weight >= 1;
                     }
@@ -265,6 +266,38 @@ public final class CoastalDemService {
         double weight = (double) edge / BLEND;
         elevations[pixel] = (float) (metres * weight + elevations[pixel] * (1 - weight));
         return weight;
+    }
+
+    /**
+     * Lays the grid where there is no other bathymetry to fade into: in full up to the last cell with data, from those of the
+     * four cells around the point that have some.
+     *
+     * @return 1 where the grid has data, 0 elsewhere
+     */
+    private static double lay(Grid grid, double latitude, double longitude, float[] elevations, int pixel) {
+        Header header = grid.header();
+        double fx = (longitude - header.west()) / header.cell() - 0.5;
+        double fy = (header.north() - latitude) / header.cell() - 0.5;
+        int column = (int) Math.floor(fx);
+        int row = (int) Math.floor(fy);
+        double tx = fx - column;
+        double ty = fy - row;
+
+        double sum = 0;
+        double weights = 0;
+        for (int i = 0; i < 4; i++) {
+            int value = grid.value(column + i % 2, row + i / 2);
+            if (value != 0) {
+                double weight = (i % 2 == 0 ? 1 - tx : tx) * (i / 2 == 0 ? 1 - ty : ty);
+                sum += weight * (value - OFFSET) / 10.0;
+                weights += weight;
+            }
+        }
+        if (weights <= 0) {
+            return 0;
+        }
+        elevations[pixel] = (float) (sum / weights);
+        return 1;
     }
 
     private static double lerp(double[] values, int node, int nodesX, double u, double v) {

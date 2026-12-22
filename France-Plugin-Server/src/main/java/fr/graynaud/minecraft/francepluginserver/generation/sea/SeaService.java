@@ -217,12 +217,15 @@ public final class SeaService {
                 float rge = elevation[y][x];
                 boolean noData = !(rge > IgnElevationService.NO_DATA);
                 // A bank of the RGE ALTI that the SHOM coastal model finds under water has moved since (Arcachon passes)
-                moved[i] = measured != null && measured[i] && bathymetry[i] <= SURVEYED_SEA && rge <= MOVED_BANK;
+                // (metropolitan France only: overseas the model has cells of 100 m, too coarse to judge a bank)
+                moved[i] = this.territory == Territory.FXX && measured != null && measured[i] && bathymetry[i] <= SURVEYED_SEA && rge <= MOVED_BANK;
                 low[i] = !coastline[i] && !green[i] && (noData || rge <= LOW || moved[i]);
                 // Overseas a whole tile can lie in a lagoon a metre or two deep, without any open sea to start from. No polder there:
                 // ground that low is the bed of the sea
                 boolean lagoon = this.territory != Territory.FXX && rge <= SURVEYED_SEA && bathymetry[i] <= 0;
-                if (low[i] && (noData || bathymetry[i] <= OPEN_SEA || lagoon)) {
+                // Without EMODnet, the cells of 100 m of the SHOM model reach over the shore: not enough to call low ground sea
+                boolean openSea = bathymetry[i] <= OPEN_SEA && (this.territory.hasEmodnet() || rge < 0);
+                if (low[i] && (noData || openSea || lagoon)) {
                     sea[i] = true;
                     queue[tail++] = i;
                 }
@@ -262,7 +265,9 @@ public final class SeaService {
             sea[i] |= line[i];
             if (sea[i]) {
                 float rge = elevation[i / width][i % width];
-                double depth = Math.max(-bathymetry[i], rge > IgnElevationService.NO_DATA ? -rge : 0);
+                // Overseas the RGE ALTI holds the lidar of the lagoons, to the metre: the coarse grid (100 m) would cut steps in it
+                boolean surveyed = this.territory != Territory.FXX && rge > IgnElevationService.NO_DATA && rge < 0;
+                double depth = surveyed ? -rge : Math.max(-bathymetry[i], rge > IgnElevationService.NO_DATA ? -rge : 0);
                 blocks[i] = blocks(depth);
             }
         }
