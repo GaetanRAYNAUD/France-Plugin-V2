@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.lake;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,20 +64,17 @@ public final class LakeBedService {
 
     private final List<Grid> grids = new ArrayList<>();
 
-    public static LakeBedService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<LakeBedService> INSTANCES = new PerTerritory<>(LakeBedService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final LakeBedService INSTANCE = new LakeBedService();
+    public static LakeBedService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private LakeBedService() {
-        Path folder = DataPaths.getDataPath().resolve("lake_beds");
+    private LakeBedService(Territory territory) {
+        Path folder = DataPaths.getDataPath(territory).resolve("lake_beds");
         if (!Files.isDirectory(folder)) {
             LOGGER.warn("No {}: no measured lake bed (python -I tools/fetch_lake_beds.py, optional)", folder);
             return;

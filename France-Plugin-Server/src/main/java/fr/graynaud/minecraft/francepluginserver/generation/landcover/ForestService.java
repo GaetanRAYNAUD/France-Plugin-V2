@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.landcover;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import mil.nga.geopackage.BoundingBox;
@@ -61,8 +63,8 @@ public final class ForestService {
     public static final int ESSENCE_FIR = 7;
 
     private static final String ROOT_URL = "https://data.geopf.fr/wms-v/ows?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap" +
-                                           "&LAYERS=LANDCOVER.FORESTINVENTORY.V2&STYLES=&CRS=EPSG:2154&FORMAT=image/png" +
-                                           "&FORMAT_OPTIONS=antialias:none&WIDTH=";
+                                           "&LAYERS=LANDCOVER.FORESTINVENTORY.V2&STYLES=&FORMAT=image/png" +
+                                           "&FORMAT_OPTIONS=antialias:none";
 
     /**
      * Colour of each formation in the default style of the layer (GetLegendGraphic), RGB to essence code.
@@ -106,30 +108,35 @@ public final class ForestService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
-    public static ForestService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<ForestService> INSTANCES = new PerTerritory<>(ForestService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final ForestService INSTANCE = new ForestService();
+    public static ForestService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private ForestService() {
+    private final Territory territory;
+
+    private ForestService(Territory territory) {
+        this.territory = territory;
     }
 
     /**
-     * Essence code (0 to 7) of each pixel of the tile, row 0 at the north.
+     * Essence code (0 to 7) of each pixel of the tile, row 0 at the north; {@link #ESSENCE_NONE} overseas, which the BD Forêt
+     * leaves out.
      */
     public byte[][] essences(BoundingBox boundingBox) throws IOException {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
+        if (!this.territory.hasMetropolitanMaps()) {
+            return new byte[height][width];
+        }
+
         Path raw = TileCacheUtils.getOrCreate(
-                CacheLayer.FOREST_RAW.tile(boundingBox, "png"),
-                tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (int) boundingBox.getMinLongitude() +
+                CacheLayer.FOREST_RAW.tile(this.territory, boundingBox, "png"),
+                tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + "&CRS=" + this.territory.epsg() + "&WIDTH=" + width + "&HEIGHT=" + height + "&BBOX=" + (int) boundingBox.getMinLongitude() +
                                                             "," + (int) boundingBox.getMinLatitude() + "," + (int) boundingBox.getMaxLongitude() +
                                                             "," + (int) boundingBox.getMaxLatitude()), response -> {
                     String type = response.getEntity().getContentType();

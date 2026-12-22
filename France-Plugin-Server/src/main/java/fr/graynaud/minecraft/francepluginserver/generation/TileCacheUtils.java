@@ -36,6 +36,7 @@ public final class TileCacheUtils {
 
             Path tempFile = null;
             try {
+                Files.createDirectories(cacheFile.getParent()); // the folder of a territory, on its first tile
                 tempFile = Files.createTempFile(cacheFile.getParent(), cacheFile.getFileName().toString(), ".tmp");
                 writer.write(tempFile);
                 Files.move(tempFile, cacheFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

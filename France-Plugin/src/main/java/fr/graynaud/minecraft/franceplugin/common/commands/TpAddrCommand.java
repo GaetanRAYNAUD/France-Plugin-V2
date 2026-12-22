@@ -1,9 +1,9 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.google.gson.Gson;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.Component;
@@ -51,8 +51,15 @@ public class TpAddrCommand {
                     throw INVALID_POSITION;
                 }
 
-                int x = Lambert93Utils.lambertToBlockX((int) addressResponse.getFeatures().getFirst().getProperties().getX());
-                int z = Lambert93Utils.lambertToBlockZ((int) addressResponse.getFeatures().getFirst().getProperties().getY());
+                // The x and y of the answer are in the projection of each territory: the GPS coordinates tell which one
+                double[] coordinates = addressResponse.getFeatures().getFirst().getGeometry().getCoordinates();
+                Territory territory = Territory.atGps(coordinates[1], coordinates[0]);
+                if (territory == null || !territory.isReady()) {
+                    throw INVALID_POSITION;
+                }
+                int[] block = territory.toBlock(coordinates[1], coordinates[0]);
+                int x = block[0];
+                int z = block[1];
 
                 Location location = new Location(sourceLocation.getWorld(), x, sourceLocation.getWorld().getHighestBlockYAt(x, z) + 1, z);
 

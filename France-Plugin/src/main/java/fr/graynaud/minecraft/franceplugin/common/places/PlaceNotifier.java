@@ -1,6 +1,6 @@
 package fr.graynaud.minecraft.franceplugin.common.places;
 
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -91,13 +91,18 @@ public final class PlaceNotifier implements Listener {
                 continue;
             }
 
+            Territory territory = Territory.at(location.getBlockX(), location.getBlockZ());
+            if (territory == null || !territory.isReady()) {
+                continue; // the ocean between the territories
+            }
+
             state.asked = location;
             state.busy = true;
-            int x = Lambert93Utils.blockToLambertX(location.getBlockX());
-            int y = Lambert93Utils.blockToLambertZ(location.getBlockZ());
+            int x = territory.toProjectedX(location.getBlockX());
+            int y = territory.toProjectedY(location.getBlockZ());
             Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> {
                 try {
-                    PlaceClient.Here here = PlaceClient.at(x, y);
+                    PlaceClient.Here here = PlaceClient.at(territory, x, y);
                     Bukkit.getScheduler().runTask(this.plugin, () -> show(player, state, here));
                 } catch (Exception e) {
                     this.plugin.getLogger().log(Level.FINE, "Place lookup failed", e);

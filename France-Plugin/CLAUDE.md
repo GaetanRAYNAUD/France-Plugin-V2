@@ -48,7 +48,9 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/DistantHorizonsLods` et `LodTile` — vue lointaine Distant Horizons dessinée depuis les tuiles là où aucun chunk
   n'existe (`distant-horizons-lods`) ; la surface suit `FranceChunkGenerator.surfaceBlock`, commune aux deux.
 - `common/WaterAnimals` — ouvre à toutes les hauteurs l'apparition des poissons, calmars et dauphins (`water-animals`).
-- `common/Lambert93Utils` — conversion bloc ⇄ Lambert 93.
+- `common/Territory` — territoires du monde (rectangle de blocs, projection, `ready`), conversions bloc ⇄ projection ⇄ GPS,
+  contrat avec le `Territory` du serveur ; hors des territoires prêts, océan. `common/Lambert93Utils` et `common/UtmProjection` :
+  formules des projections.
 - `common/EnderEyeListener` — l'œil de l'Ender vole vers le portail de gouffre le plus proche (`CaveEntrances.nearestPortal`).
 - `common/places/PlaceNotifier` — noms de lieux et entrées de parcs à l'écran ; `config.yml` active
   ou coupe chaque fonction de la section 9 (noms, parcs, `/tplieu`, spawn, faune sauvage `wildlife`).

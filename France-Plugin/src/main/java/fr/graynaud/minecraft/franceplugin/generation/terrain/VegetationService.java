@@ -34,7 +34,7 @@ public class VegetationService extends CachedGenerationService<int[][], Integer>
     }
 
     private VegetationService() {
-        super("biome", 0, VegetationService::getPacked);
+        super("biome", 0, 0, VegetationService::getPacked);
     }
 
     /**

@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.archaeology;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,28 +25,25 @@ public final class ArchaeologyService {
 
     private final String json;
 
-    public static ArchaeologyService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<ArchaeologyService> INSTANCES = new PerTerritory<>(ArchaeologyService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final ArchaeologyService INSTANCE = new ArchaeologyService();
+    public static ArchaeologyService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private ArchaeologyService() {
-        this.json = "{\"sites\":[" + sites() + "]}";
+    private ArchaeologyService(Territory territory) {
+        this.json = "{\"sites\":[" + sites(territory) + "]}";
     }
 
     /**
      * The sites of {@code archaeology.csv}, one JSON array each: {@code [x, y, period]}, period 0 for Prehistory and
      * Protohistory, 1 for Antiquity, 2 for later or undated.
      */
-    private static String sites() {
-        Path file = DataPaths.getDataPath().resolve("archaeology.csv");
+    private static String sites(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("archaeology.csv");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no archaeological site (run tools/fetch_archaeology.py <data folder>)", file);
             return "";
@@ -67,7 +66,7 @@ public final class ArchaeologyService {
     }
 
     /**
-     * {@code {"sites":[[x, y, period], ...]}}, Lambert 93 metres.
+     * {@code {"sites":[[x, y, period], ...]}}, metres in the projection of the territory.
      */
     public String json() {
         return this.json;

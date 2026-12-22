@@ -1,9 +1,9 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.graynaud.minecraft.franceplugin.FrancePlugin;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import fr.graynaud.minecraft.franceplugin.generation.CaveEntrances;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
 import fr.graynaud.minecraft.franceplugin.generation.OceanMonuments;
@@ -57,8 +57,7 @@ public class PosInfoCommand {
         if (portal == null) {
             return "aucun trouvé";
         }
-        double[] gps = Lambert93Utils.lambertToWgs84(Lambert93Utils.blockToLambertX(portal.getX()), Lambert93Utils.blockToLambertZ(portal.getZ()));
-        return String.format(Locale.ROOT, "%d %d %d (GPS %.5f, %.5f), à %d m", portal.getX(), portal.getY(), portal.getZ(), gps[0], gps[1],
+        return String.format(Locale.ROOT, "%d %d %d%s, à %d m", portal.getX(), portal.getY(), portal.getZ(), gps(portal),
                              Math.round(Math.hypot(portal.getX() - x, portal.getZ() - z)));
     }
 
@@ -75,19 +74,12 @@ public class PosInfoCommand {
         int generatedY = FranceChunkGenerator.surfaceY(blockPos, minHeight);
         Color ground = GroundService.getInstance().getData(blockPos);
 
-        int lambertX = Lambert93Utils.blockToLambertX(x);
-        int lambertZ = Lambert93Utils.blockToLambertZ(z);
-        double[] gps = Lambert93Utils.lambertToWgs84(lambertX, lambertZ);
-        String gpsText = String.format(Locale.ROOT, "%.6f, %.6f", gps[0], gps[1]);
-
         Component message = Component.text()
                                      .append(Component.text("=== Infos position ===", NamedTextColor.GOLD))
                                      .appendNewline()
                                      .append(copyableLine("Minecraft", x + " " + y + " " + z, "Copier les coordonnées Minecraft"))
                                      .appendNewline()
-                                     .append(copyableLine("Lambert 93", lambertX + ", " + lambertZ, "Copier X, Y Lambert 93"))
-                                     .appendNewline()
-                                     .append(copyableLine("GPS", gpsText, "Copier la latitude, longitude"))
+                                     .append(describeTerritory(x, z))
                                      .appendNewline()
                                      .append(line("Élévation", String.format("%.1f m (Y=%d%s)", elevation, generatedY, FranceChunkGenerator.isHalf(blockPos) ? ", +½ : demi-dalle si le bloc en a une" : "")))
                                      .appendNewline()
@@ -107,6 +99,25 @@ public class PosInfoCommand {
             later(sender, "Monument océanique", x, z, () -> monument(seed, x, z, minHeight));
         }
         return 1;
+    }
+
+    /**
+     * The territory of a block, with its projected and GPS coordinates.
+     */
+    private static Component describeTerritory(int x, int z) {
+        Territory territory = Territory.at(x, z);
+        if (territory == null) {
+            return line("Territoire", "aucun (océan)");
+        }
+        String projected = territory.toProjectedX(x) + ", " + territory.toProjectedY(z);
+        double[] gps = territory.toGps(x, z);
+        return Component.text()
+                        .append(line("Territoire", territory.label() + (territory.isReady() ? "" : " (pas encore généré)")))
+                        .appendNewline()
+                        .append(copyableLine(territory.projectionLabel(), projected, "Copier X, Y " + territory.projectionLabel()))
+                        .appendNewline()
+                        .append(copyableLine("GPS", String.format(Locale.ROOT, "%.6f, %.6f", gps[0], gps[1]), "Copier la latitude, longitude"))
+                        .build();
     }
 
     /**
@@ -131,9 +142,20 @@ public class PosInfoCommand {
             return "aucun à moins de 32 km";
         }
         BlockPos top = site.centre();
-        double[] gps = Lambert93Utils.lambertToWgs84(Lambert93Utils.blockToLambertX(top.getX()), Lambert93Utils.blockToLambertZ(top.getZ()));
-        return String.format(Locale.ROOT, "toit %d %d %d (GPS %.5f, %.5f), à %d m", top.getX(), top.getY(), top.getZ(), gps[0], gps[1],
+        return String.format(Locale.ROOT, "toit %d %d %d%s, à %d m", top.getX(), top.getY(), top.getZ(), gps(top),
                              Math.round(Math.hypot(top.getX() - x, top.getZ() - z)));
+    }
+
+    /**
+     * GPS coordinates of a block in brackets, nothing in the ocean between the territories.
+     */
+    private static String gps(BlockPos pos) {
+        Territory territory = Territory.at(pos.getX(), pos.getZ());
+        if (territory == null) {
+            return "";
+        }
+        double[] gps = territory.toGps(pos.getX(), pos.getZ());
+        return String.format(Locale.ROOT, " (GPS %.5f, %.5f)", gps[0], gps[1]);
     }
 
     private static Component copyableLine(String label, String value, String hover) {

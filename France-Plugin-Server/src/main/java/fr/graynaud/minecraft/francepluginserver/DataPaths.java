@@ -28,6 +28,17 @@ public final class DataPaths {
         return DATA_PATH;
     }
 
+    /**
+     * Data folder of a territory: {@code $DATA_PATH} itself for metropolitan France, {@code $DATA_PATH/<code>} elsewhere.
+     */
+    public static Path getDataPath(Territory territory) {
+        return territory == Territory.FXX ? DATA_PATH : DATA_PATH.resolve(territory.name());
+    }
+
+    static boolean isInstalled(Territory territory) {
+        return Files.isDirectory(getDataPath(territory));
+    }
+
     public static Path getCachePath() {
         return CACHE_PATH;
     }

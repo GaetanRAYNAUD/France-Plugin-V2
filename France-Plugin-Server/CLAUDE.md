@@ -1,7 +1,7 @@
 # France-Plugin-Server
 
 Serveur HTTP Javalin 7 (Java 25, Maven) qui rend les couches du monde France en PNG pour le
-plugin `France-Plugin`. 1 pixel = 1 m = 1 bloc, coordonnées Lambert 93.
+plugin `France-Plugin`. 1 pixel = 1 m = 1 bloc, coordonnées Lambert 93 en métropole, UTM outre-mer.
 
 Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) :
 `../docs/architecture.md` et `../CLAUDE.md`.
@@ -27,12 +27,17 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   `coastal_dems/` (`python -I ../tools/fetch_coastal_dems.py <DATA_PATH>`), fonds côtiers du SHOM au 20 m.
 - Port 7070. Endpoints : `GET /{ground|elevation|biome|geology}?lonMin=&lonMax=&latMin=&latMax=`
   (entiers, Lambert 93 X pour lon, Y pour lat), et en JSON `GET /place?x=&y=` (lieu, parc, lac en
-  un point), `GET /search?q=` (lieux nommés, pour `/tplieu`), `GET /karst` et `GET /trees` (arbres remarquables).
+  un point), `GET /search?q=` (lieux nommés, pour `/tplieu`), `GET /karst`,
+  `GET /archaeology` et `GET /trees` (arbres remarquables). Toutes acceptent `territory=<code>` (`FXX` par défaut ; code inconnu : 400,
+  territoire sans données : 404).
 
 ## Repères
 
-- `Main` — routes et emprise autorisée (`FULL_BOUNDING_BOX`).
-- `DataPaths` — dossiers de données et de cache (`DATA_PATH`), sans dépendance : les services les lisent pendant
+- `Main` — routes ; ouvre au démarrage les services de la métropole, pour échouer tout de suite s'il manque un fichier.
+- `Territory` — code, projection, emprise autorisée et couches IGN de chaque territoire, contrat avec le `Territory` du
+  plugin (`../docs/dom-tom.md`). `projection/` : Lambert 93 et UTM vers GPS.
+- `PerTerritory` — une instance de chaque service par territoire, créée à la première demande : `XService.of(territory)`.
+- `DataPaths` — dossiers de données (`$DATA_PATH`, ou `$DATA_PATH/<code>` outre-mer) et de cache, sans dépendance : les services les lisent pendant
   leur création, passer par `Main` créait un cycle d'initialisation.
 - `places/PlaceService` — noms de lieux, parcs et lacs (roadmap 9.1 à 9.3), en mémoire.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
@@ -60,6 +65,6 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   elle manque dans les fichiers allégés.
 - `GeopackageUtils` — dessin Java2D des géométries (pas d'anticrénelage : chaque couleur est une donnée).
 - `generation/CacheLayer` — dossiers de cache par couche et par version :
-  `$DATA_PATH/cache/<couche>/<version>/<latMin>_<lonMin>.png`. Après tout changement de rendu, monter
+  `$DATA_PATH/cache/<couche>/<version>/<latMin>_<lonMin>.png` (un dossier `<code>/` de plus outre-mer). Après tout changement de rendu, monter
   la version de la couche (les couches qui en dépendent changent de dossier d'elles-mêmes) ; au
   démarrage, seules les 3 dernières versions sont gardées.

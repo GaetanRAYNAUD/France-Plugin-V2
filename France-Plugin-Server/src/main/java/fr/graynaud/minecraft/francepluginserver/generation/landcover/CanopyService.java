@@ -1,5 +1,8 @@
 package fr.graynaud.minecraft.francepluginserver.generation.landcover;
 
+import java.util.Arrays;
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import mil.nga.geopackage.BoundingBox;
@@ -28,8 +31,8 @@ public final class CanopyService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CanopyService.class);
 
-    private static final String ROOT_URL = "https://data.geopf.fr/wms-r?LAYERS=IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93"
-                                           + "&FORMAT=image/geotiff&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&CRS=IGNF:LAMB93&WIDTH=";
+    private static final String ROOT_URL = "https://data.geopf.fr/wms-r?FORMAT=image/geotiff&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES="
+                                           + "&LAYERS=IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.";
 
     /**
      * Values below this are no data.
@@ -45,33 +48,37 @@ public final class CanopyService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
-    public static CanopyService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<CanopyService> INSTANCES = new PerTerritory<>(CanopyService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final CanopyService INSTANCE = new CanopyService();
+    public static CanopyService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private CanopyService() {
+    private final Territory territory;
+
+    private CanopyService(Territory territory) {
+        this.territory = territory;
     }
 
     /**
      * Canopy height of each pixel of {@code boundingBox} in metres, rows from the north, {@code NaN} without data (also
-     * for the whole tile when the download fails: the trees then keep their default sizes).
+     * for the whole tile when the download fails or the LiDAR HD leaves the territory out: the trees then keep their
+     * default sizes).
      */
     public float[][] heights(BoundingBox boundingBox) {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
         float[][] heights = new float[height][width];
+        if (this.territory.canopyGrid().isEmpty()) {
+            return noData(heights);
+        }
 
         try {
-            Path file = TileCacheUtils.getOrCreate(CacheLayer.CANOPY_RAW.tile(boundingBox, "tif"), tempFile -> HTTP_CLIENT.execute(
-                    new HttpGet(ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + boundingBox.getMinLongitude() + "," + boundingBox.getMinLatitude() + ","
+            Path file = TileCacheUtils.getOrCreate(CacheLayer.CANOPY_RAW.tile(this.territory, boundingBox, "tif"), tempFile -> HTTP_CLIENT.execute(
+                    new HttpGet(ROOT_URL + this.territory.canopyGrid().orElseThrow() + "&CRS=" + this.territory.elevationCrs() + "&WIDTH=" + width + "&HEIGHT=" + height + "&BBOX=" + boundingBox.getMinLongitude() + "," + boundingBox.getMinLatitude() + ","
                                 + boundingBox.getMaxLongitude() + "," + boundingBox.getMaxLatitude()), response -> {
                         if (response.getCode() != 200) {
                             throw new IOException("IGN WMS returned HTTP " + response.getCode() + " for the canopy");
@@ -94,9 +101,14 @@ public final class CanopyService {
             }
         } catch (Exception e) {
             LOGGER.warn("Canopy heights unavailable for {}: {}", boundingBox, e.getMessage());
-            for (float[] row : heights) {
-                java.util.Arrays.fill(row, Float.NaN);
-            }
+            noData(heights);
+        }
+        return heights;
+    }
+
+    private static float[][] noData(float[][] heights) {
+        for (float[] row : heights) {
+            Arrays.fill(row, Float.NaN);
         }
         return heights;
     }

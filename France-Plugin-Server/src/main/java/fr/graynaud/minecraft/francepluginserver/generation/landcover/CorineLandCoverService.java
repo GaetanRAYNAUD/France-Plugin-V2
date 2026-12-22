@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.landcover;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import mil.nga.geopackage.BoundingBox;
@@ -27,8 +29,8 @@ import java.util.Map;
 public final class CorineLandCoverService {
 
     private static final String ROOT_URL = "https://data.geopf.fr/wms-v/ows?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap" +
-                                           "&LAYERS=CLC_CLC18_BDD_WLD_WM_08-10-2020&STYLES=&CRS=EPSG:2154&FORMAT=image/png" +
-                                           "&FORMAT_OPTIONS=antialias:none&WIDTH=";
+                                           "&LAYERS=CLC_CLC18_BDD_WLD_WM_08-10-2020&STYLES=&FORMAT=image/png" +
+                                           "&FORMAT_OPTIONS=antialias:none";
 
     /**
      * Standard CORINE colour of each class (SDES colour table), RGB to 3-digit code.
@@ -58,19 +60,19 @@ public final class CorineLandCoverService {
     }
 
 
-    public static CorineLandCoverService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<CorineLandCoverService> INSTANCES = new PerTerritory<>(CorineLandCoverService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final CorineLandCoverService INSTANCE = new CorineLandCoverService();
+    public static CorineLandCoverService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private CorineLandCoverService() {
+    private final Territory territory;
+
+    private CorineLandCoverService(Territory territory) {
+        this.territory = territory;
     }
 
     /**
@@ -81,8 +83,8 @@ public final class CorineLandCoverService {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
         Path raw = TileCacheUtils.getOrCreate(
-                CacheLayer.CORINE_RAW.tile(boundingBox, "png"),
-                tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (int) boundingBox.getMinLongitude() +
+                CacheLayer.CORINE_RAW.tile(this.territory, boundingBox, "png"),
+                tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + "&CRS=" + this.territory.epsg() + "&WIDTH=" + width + "&HEIGHT=" + height + "&BBOX=" + (int) boundingBox.getMinLongitude() +
                                                             "," + (int) boundingBox.getMinLatitude() + "," + (int) boundingBox.getMaxLongitude() +
                                                             "," + (int) boundingBox.getMaxLatitude()), response -> {
                     String type = response.getEntity().getContentType();

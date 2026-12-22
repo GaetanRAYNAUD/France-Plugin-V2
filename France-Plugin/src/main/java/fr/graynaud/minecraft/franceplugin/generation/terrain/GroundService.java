@@ -53,6 +53,12 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
     public static final int SEA_GREEN = 2;
 
     /**
+     * The ocean between the territories: 60 blocks deep, the deepest sea of the tiles ({@code SeaService.MAX_BLOCKS} on the
+     * server).
+     */
+    private static final Color OCEAN_COLOR = new Color(0, SEA_GREEN, 61);
+
+    /**
      * Open water, marsh or sea: R = 0, B = depth + 1, G = 0 (water), {@link #MARSH_GREEN} (marsh) or {@link #SEA_GREEN}
      * (sea).
      */
@@ -90,7 +96,7 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
     }
 
     private GroundService() {
-        super("ground", Color.BLACK, GroundService::getGround);
+        super("ground", Color.BLACK, OCEAN_COLOR, GroundService::getGround);
     }
 
     private static Color getGround(Color[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {

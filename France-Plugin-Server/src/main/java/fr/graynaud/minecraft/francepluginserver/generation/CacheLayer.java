@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 import org.slf4j.Logger;
@@ -19,7 +20,8 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
- * The disk cache folders, one per layer, each split by render version: {@code cache/<layer>/<version>/<tile>}.
+ * The disk cache folders, one per layer, each split by render version: {@code cache/<layer>/<version>/<tile>}, or
+ * {@code cache/<layer>/<version>/<territory>/<tile>} overseas.
  * <p>
  * Bump {@link #version} after any change to what a layer writes: its tiles, and those of the layers built from it
  * (see {@link #sources}), then go to a new folder and the old tiles are no longer read. No cache to empty by hand. The
@@ -88,10 +90,18 @@ public enum CacheLayer {
     }
 
     /**
+     * Folder of the tiles of a territory: the folder of the version for metropolitan France, a folder of its own below for
+     * the others.
+     */
+    private Path folder(Territory territory) {
+        return territory == Territory.FXX ? this.folder : this.folder.resolve(territory.name());
+    }
+
+    /**
      * Cache file of the tile whose south-west corner is that of {@code boundingBox}.
      */
-    public Path tile(BoundingBox boundingBox, String extension) {
-        return this.folder.resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + "." + extension);
+    public Path tile(Territory territory, BoundingBox boundingBox, String extension) {
+        return folder(territory).resolve((int) boundingBox.getMinLatitude() + "_" + (int) boundingBox.getMinLongitude() + "." + extension);
     }
 
     /**
@@ -142,9 +152,14 @@ public enum CacheLayer {
             LOGGER.info("Cache {}: {} unversioned tiles {}", this.name, legacyTiles.size(), legacyIsCurrent ? "moved to " + this.folder.getFileName() : "deleted");
         }
 
-        try (DirectoryStream<Path> tempFiles = Files.newDirectoryStream(this.folder, "*.tmp")) {
-            for (Path tempFile : tempFiles) {
-                Files.deleteIfExists(tempFile);
+        for (Territory territory : Territory.values()) {
+            if (!Files.isDirectory(folder(territory))) {
+                continue;
+            }
+            try (DirectoryStream<Path> tempFiles = Files.newDirectoryStream(folder(territory), "*.tmp")) {
+                for (Path tempFile : tempFiles) {
+                    Files.deleteIfExists(tempFile);
+                }
             }
         }
 

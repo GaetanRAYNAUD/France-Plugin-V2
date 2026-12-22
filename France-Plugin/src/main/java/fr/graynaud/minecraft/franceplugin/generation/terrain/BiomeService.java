@@ -51,7 +51,7 @@ public class BiomeService extends CachedGenerationService<byte[][], Biome> {
     }
 
     private BiomeService() {
-        super("biome", Biome.PLAINS, BiomeService::getBiome);
+        super("biome", Biome.PLAINS, Biome.DEEP_OCEAN, BiomeService::getBiome);
     }
 
     private static Biome getBiome(byte[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {

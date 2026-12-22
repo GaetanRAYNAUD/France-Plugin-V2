@@ -1,9 +1,9 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import fr.graynaud.minecraft.franceplugin.common.places.PlaceClient;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -28,9 +28,15 @@ public class OuCommand {
 
     private static int where(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Location location = context.getSource().getLocation();
+        Territory territory = Territory.at(location.getBlockX(), location.getBlockZ());
+        if (territory == null || !territory.isReady()) {
+            context.getSource().getSender().sendMessage(Component.text("Océan, hors des territoires de France", NamedTextColor.GRAY));
+            return 1;
+        }
+
         PlaceClient.Here here;
         try {
-            here = PlaceClient.at(Lambert93Utils.blockToLambertX(location.getBlockX()), Lambert93Utils.blockToLambertZ(location.getBlockZ()));
+            here = PlaceClient.at(territory, territory.toProjectedX(location.getBlockX()), territory.toProjectedY(location.getBlockZ()));
         } catch (IOException e) {
             throw SERVER_DOWN.create();
         }

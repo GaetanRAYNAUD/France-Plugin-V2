@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
@@ -41,20 +43,17 @@ public class StreamGeoPackageService implements GeoPackageService {
 
     private final FeatureIndexManager indexer;
 
-    public static StreamGeoPackageService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<StreamGeoPackageService> INSTANCES = new PerTerritory<>(StreamGeoPackageService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final StreamGeoPackageService INSTANCE = new StreamGeoPackageService();
+    public static StreamGeoPackageService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private StreamGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("troncon_hydrographique.gpkg").toFile());
+    private StreamGeoPackageService(Territory territory) {
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("troncon_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("troncon_hydrographique");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);

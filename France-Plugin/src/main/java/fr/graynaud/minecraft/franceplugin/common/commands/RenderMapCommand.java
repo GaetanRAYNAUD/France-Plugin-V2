@@ -1,10 +1,12 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import io.papermc.paper.command.brigadier.MessageComponentSerializer;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.Component;
@@ -58,10 +60,13 @@ public class RenderMapCommand {
     private static final int MAX_WATER_DEPTH = 16;
 
     /**
-     * Orthophotos of the Géoplateforme (WMS), Lambert 93, one pixel per metre: the BBOX and the size are given in full.
+     * Orthophotos of the Géoplateforme (WMS), one pixel per metre: the projection, the BBOX and the size are given in full.
      */
     private static final String ORTHOPHOTO_URL = "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS"
-                                                 + "&STYLES=&FORMAT=image/jpeg&CRS=EPSG:2154";
+                                                 + "&STYLES=&FORMAT=image/jpeg";
+
+    private static final SimpleCommandExceptionType OUTSIDE_FRANCE = new SimpleCommandExceptionType(
+            MessageComponentSerializer.message().serialize(Component.text("Ce point est en dehors du monde (France et outre-mer)")));
 
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
@@ -84,18 +89,20 @@ public class RenderMapCommand {
                                                                 .then(Commands.argument("y", IntegerArgumentType.integer())
                                                                               .then(radius().executes(context -> render(
                                                                                       context, plugin,
-                                                                                      Lambert93Utils.lambertToBlockX(IntegerArgumentType.getInteger(context, "x")),
-                                                                                      Lambert93Utils.lambertToBlockZ(IntegerArgumentType.getInteger(context, "y"))))))))
+                                                                                      Territory.FXX.toBlockX(IntegerArgumentType.getInteger(context, "x")),
+                                                                                      Territory.FXX.toBlockZ(IntegerArgumentType.getInteger(context, "y"))))))))
                                     .then(Commands.literal("gps")
                                                   .then(Commands.argument("latitude", DoubleArgumentType.doubleArg(-90, 90))
                                                                 .then(Commands.argument("longitude", DoubleArgumentType.doubleArg(-180, 180))
                                                                               .then(radius().executes(context -> {
-                                                                                  double[] lambert = Lambert93Utils.wgs84ToLambert(
-                                                                                          DoubleArgumentType.getDouble(context, "latitude"),
-                                                                                          DoubleArgumentType.getDouble(context, "longitude"));
-                                                                                  return render(context, plugin,
-                                                                                                Lambert93Utils.lambertToBlockX((int) Math.floor(lambert[0])),
-                                                                                                Lambert93Utils.lambertToBlockZ((int) Math.floor(lambert[1])));
+                                                                                  double latitude = DoubleArgumentType.getDouble(context, "latitude");
+                                                                                  double longitude = DoubleArgumentType.getDouble(context, "longitude");
+                                                                                  Territory territory = Territory.atGps(latitude, longitude);
+                                                                                  if (territory == null) {
+                                                                                      throw OUTSIDE_FRANCE.create();
+                                                                                  }
+                                                                                  int[] block = territory.toBlock(latitude, longitude);
+                                                                                  return render(context, plugin, block[0], block[1]);
                                                                               })))))
                                     .build());
     }
@@ -215,9 +222,14 @@ public class RenderMapCommand {
      * comparison: the render is already written.
      */
     private static void compare(Plugin plugin, CommandSender sender, BufferedImage render, int minX, int minZ, int size, Path output) {
-        int west = Lambert93Utils.blockToLambertX(minX);
-        int north = Lambert93Utils.blockToLambertZ(minZ) + 1; // the northern edge of the first row of blocks
-        String url = ORTHOPHOTO_URL + "&BBOX=" + west + "," + (north - size) + "," + (west + size) + "," + north + "&WIDTH=" + size + "&HEIGHT=" + size;
+        Territory territory = Territory.at(minX + size / 2, minZ + size / 2);
+        if (territory == null) {
+            report(plugin, sender, "Océan, hors des territoires : pas d'orthophoto à comparer", NamedTextColor.YELLOW);
+            return;
+        }
+        int west = territory.toProjectedX(minX);
+        int north = territory.toProjectedY(minZ) + 1; // the northern edge of the first row of blocks
+        String url = ORTHOPHOTO_URL + "&CRS=EPSG:" + territory.epsg() + "&BBOX=" + west + "," + (north - size) + "," + (west + size) + "," + north + "&WIDTH=" + size + "&HEIGHT=" + size;
 
         try {
             HttpResponse<InputStream> response = HTTP_CLIENT.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).build(),

@@ -27,7 +27,7 @@ public class ElevationService extends CachedGenerationService<float[][], Float> 
     }
 
     private ElevationService() {
-        super("elevation", -1f, ElevationService::getElevation);
+        super("elevation", -1f, 0f, ElevationService::getElevation);
     }
 
     private static Float getElevation(float[][] data, Pair<Integer, Integer> region, Pair<Integer, Integer> pos) {

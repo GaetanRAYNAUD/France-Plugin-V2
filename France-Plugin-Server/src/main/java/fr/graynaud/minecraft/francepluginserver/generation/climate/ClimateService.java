@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.climate;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 
@@ -46,20 +48,17 @@ public final class ClimateService {
 
     private final double[] precipitation;
 
-    public static ClimateService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<ClimateService> INSTANCES = new PerTerritory<>(ClimateService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final ClimateService INSTANCE = new ClimateService();
+    public static ClimateService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private ClimateService() {
-        Path file = DataPaths.getDataPath().resolve("climate_stations.csv");
+    private ClimateService(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("climate_stations.csv");
         List<String> lines;
         try {
             lines = Files.readAllLines(file);

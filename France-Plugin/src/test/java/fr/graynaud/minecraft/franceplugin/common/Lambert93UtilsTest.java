@@ -3,7 +3,6 @@ package fr.graynaud.minecraft.franceplugin.common;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class Lambert93UtilsTest {
 
@@ -21,13 +20,5 @@ class Lambert93UtilsTest {
             double[] lambert = Lambert93Utils.wgs84ToLambert(place[0], place[1]);
             assertArrayEquals(place, Lambert93Utils.lambertToWgs84(lambert[0], lambert[1]), 1e-8);
         }
-    }
-
-    @Test
-    void blocksAreCentredOnTheOrigin() {
-        assertEquals(700_000, Lambert93Utils.blockToLambertX(0));
-        assertEquals(6_600_000, Lambert93Utils.blockToLambertZ(0));
-        assertEquals(-12_345, Lambert93Utils.lambertToBlockX(Lambert93Utils.blockToLambertX(-12_345)));
-        assertEquals(54_321, Lambert93Utils.lambertToBlockZ(Lambert93Utils.blockToLambertZ(54_321)));
     }
 }

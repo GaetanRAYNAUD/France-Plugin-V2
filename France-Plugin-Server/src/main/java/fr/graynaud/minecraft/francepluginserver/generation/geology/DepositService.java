@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geology;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 import org.slf4j.Logger;
@@ -43,20 +45,17 @@ public final class DepositService {
     private record Deposit(double x, double y, int ore, int radius) {
     }
 
-    public static DepositService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<DepositService> INSTANCES = new PerTerritory<>(DepositService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final DepositService INSTANCE = new DepositService();
+    public static DepositService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private DepositService() {
-        Path file = DataPaths.getDataPath().resolve("deposits.csv");
+    private DepositService(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("deposits.csv");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no real mineral deposit (run tools/fetch_deposits.py <data folder>)", file);
             return;

@@ -93,8 +93,9 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
   tuiles ou le serveur Paper de dev lancés par l'utilisateur.
 - Le format des pixels est un **contrat entre les deux dépôts** : changer l'encodage d'un côté
   impose de changer le décodage de l'autre (voir tableau dans docs/architecture.md).
-- Coordonnées : tout est en Lambert 93 (EPSG:2154). Dans le code serveur, les champs
-  `BoundingBox` « longitude » = X Lambert et « latitude » = Y Lambert (mètres, pas des degrés).
+- Coordonnées : Lambert 93 (EPSG:2154) en métropole, UTM outre-mer ; chaque territoire a son cadre dans le monde
+  (`Territory`, un par dépôt, à garder identiques : [docs/dom-tom.md](docs/dom-tom.md)). Dans le code serveur, les champs
+  `BoundingBox` « longitude » = X projeté et « latitude » = Y projeté (mètres, pas des degrés).
 - Tests : `./mvnw test` (serveur : règles des biomes, classement des légendes 1/50 000, et
   non-régression des tuiles de 5 lieux quand `DATA_PATH` est défini) et `./gradlew test` (plugin :
   Lambert 93). Un changement voulu du rendu se fixe avec `./mvnw test -Dregression.update=true`

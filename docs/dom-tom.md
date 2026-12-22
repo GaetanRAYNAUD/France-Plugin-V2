@@ -1,6 +1,6 @@
 # Conception : l'outre-mer (roadmap 9.4 et 11.8)
 
-État au 22/12/2026 : conception validée, rien n'est codé. Les données marquées « vérifié » ont été interrogées ce
+État au 22/12/2026 : conception validée, étape 1 (socle) codée, aucun territoire d'outre-mer généré. Les données marquées « vérifié » ont été interrogées ce
 jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
 
 ## Ce qu'on veut
@@ -36,16 +36,19 @@ L'heure commune est le seul vrai regret : il fera nuit en même temps à Paris e
 Direction réelle depuis la métropole, distance raccourcie. La métropole occupe x de -600 000 à 550 000 et z de
 -500 000 à 600 000.
 
-| Cadre | Centre (x, z) | Projection | Contenu |
-|---|---|---|---|
-| Saint-Pierre-et-Miquelon | -1 500 000, -300 000 | EPSG:4467 (UTM 21 N) | L'archipel |
-| Antilles | -1 500 000, 300 000 | EPSG:5490 (UTM 20 N) | Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy, à leur vraie distance |
-| Guyane | -1 500 000, 1 200 000 | EPSG:2972 (UTM 22 N) | Le département, environ 340 × 410 km |
-| Mayotte | 1 500 000, 600 000 | EPSG:4471 (UTM 38 S) | L'archipel et son lagon |
-| La Réunion | 1 500 000, 1 200 000 | EPSG:2975 (UTM 40 S) | L'île |
+| Code | Cadre | Centre (x, z) | Même point projeté (X, Y) | Largeur × hauteur (blocs) | Projection | Contenu |
+|---|---|---|---|---|---|---|
+| `SPM` | Saint-Pierre-et-Miquelon | -1 500 000, -300 000 | 555 000, 5 199 000 | 102 400 × 102 400 | EPSG:4467 (UTM 21 N) | L'archipel |
+| `ANT` | Antilles | -1 500 000, 300 000 | 610 000, 1 798 000 | 320 000 × 480 000 | EPSG:5490 (UTM 20 N) | Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy, à leur vraie distance |
+| `GUF` | Guyane | -1 500 000, 1 200 000 | 265 000, 440 000 | 400 000 × 460 000 | EPSG:2972 (UTM 22 N) | Le département, environ 340 × 410 km |
+| `MYT` | Mayotte | 1 500 000, 600 000 | 516 000, 8 585 000 | 102 400 × 102 400 | EPSG:4471 (UTM 38 S) | L'archipel et son lagon |
+| `REU` | La Réunion | 1 500 000, 1 200 000 | 347 000, 7 663 000 | 102 400 × 102 400 | EPSG:2975 (UTM 40 S) | L'île |
+
+La métropole a le code `FXX`. Ces valeurs sont écrites dans les deux `Territory` (plugin et serveur) : les changer
+des deux côtés, et refaire les tuiles et les chunks du territoire.
 
 Les quatre îles des Antilles partagent la même projection : un seul cadre suffit. Entre les cadres, de l'océan profond
-fabriqué par le plugin, sans appel au serveur. Aujourd'hui, hors emprise, le plugin pose de la plaine à -1 m.
+fabriqué par le plugin, sans appel au serveur (avant l'étape 1, de la plaine à -1 m).
 
 Le relief tient : le Piton des Neiges (3 071 m) arrive à Y 1135, sous le plafond de 2000.
 
@@ -140,7 +143,17 @@ Chaque étape se teste et se publie seule.
 | 5. Saint-Pierre-et-Miquelon | Presque aucune règle nouvelle | S |
 | 6. Guyane | Grande forêt, sans LiDAR : hauteur d'arbres tirée au sort de façon crédible, fleuves larges | M |
 
-L'étape 1 touche les deux dossiers et ne montre rien en jeu, mais tout le reste en dépend.
+L'étape 1 touche les deux dossiers et ne montre rien en jeu, mais tout le reste en dépend. **Faite** le 22/12/2026 :
+tuiles de non-régression identiques, océan vérifié entre les cadres.
+
+Pour ouvrir un territoire (étapes 2 à 6) :
+
+- le passer à `ready = true` dans le `Territory` du plugin, une fois ses données dans `$DATA_PATH/<code>/` ;
+- `/karst`, `/trees` et `/archaeology` sont lus pour tous les territoires prêts à la fois : si l'un d'eux répond en
+  erreur (dossier absent, 404), la métropole perd aussi ses grottes, arbres remarquables et sites. À rendre
+  indépendants à l'étape 2 ;
+- EMODnet n'a pas encore de repli pour La Réunion et la Guyane, où il répond 404 ;
+- supprimer les chunks déjà générés dans son cadre.
 
 ## Décisions (22/12/2026)
 

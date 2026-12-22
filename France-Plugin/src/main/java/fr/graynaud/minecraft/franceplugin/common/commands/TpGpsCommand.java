@@ -1,10 +1,11 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.MessageComponentSerializer;
@@ -27,7 +28,10 @@ public class TpGpsCommand {
             MessageComponentSerializer.message().serialize(Component.text("Format attendu : latitude, longitude (ex. 48.942994, 2.157406)")));
 
     private static final SimpleCommandExceptionType OUTSIDE_FRANCE = new SimpleCommandExceptionType(
-            MessageComponentSerializer.message().serialize(Component.text("Ce point est en dehors du monde (France métropolitaine)")));
+            MessageComponentSerializer.message().serialize(Component.text("Ce point est en dehors du monde (France et outre-mer)")));
+
+    private static final DynamicCommandExceptionType NOT_READY = new DynamicCommandExceptionType(
+            territory -> MessageComponentSerializer.message().serialize(Component.text(((Territory) territory).label() + " : territoire pas encore généré")));
 
     private static final SimpleCommandExceptionType NO_ENTITY = new SimpleCommandExceptionType(
             MessageComponentSerializer.message().serialize(Component.text("Seule une entité peut être téléportée (utiliser execute as depuis la console)")));
@@ -52,14 +56,18 @@ public class TpGpsCommand {
 
         double latitude = Double.parseDouble(matcher.group(1));
         double longitude = Double.parseDouble(matcher.group(2));
-        double[] lambert = Lambert93Utils.wgs84ToLambert(latitude, longitude);
+        Territory territory = Territory.atGps(latitude, longitude);
 
-        if (lambert[0] < Lambert93Utils.MIN_X || lambert[0] > Lambert93Utils.MAX_X || lambert[1] < Lambert93Utils.MIN_Z || lambert[1] > Lambert93Utils.MAX_Z) {
+        if (territory == null) {
             throw OUTSIDE_FRANCE.create();
         }
+        if (!territory.isReady()) {
+            throw NOT_READY.create(territory);
+        }
 
-        int x = Lambert93Utils.lambertToBlockX((int) Math.round(lambert[0]));
-        int z = Lambert93Utils.lambertToBlockZ((int) Math.round(lambert[1]));
+        int[] block = territory.toBlock(latitude, longitude);
+        int x = block[0];
+        int z = block[1];
         World world = context.getSource().getLocation().getWorld();
         Location location = new Location(world, x + 0.5, world.getHighestBlockYAt(x, z) + 1, z + 0.5);
 

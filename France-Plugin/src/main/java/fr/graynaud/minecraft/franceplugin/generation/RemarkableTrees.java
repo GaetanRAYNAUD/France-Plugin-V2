@@ -2,7 +2,7 @@ package fr.graynaud.minecraft.franceplugin.generation;
 
 import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -254,19 +254,21 @@ public final class RemarkableTrees {
             lastAttempt = System.currentTimeMillis();
 
             try {
-                Response response = HTTP_CLIENT.execute(new HttpGet(TREES_URL), r -> {
-                    if (r.getCode() != 200) {
-                        throw new IOException("Tile server returned HTTP " + r.getCode() + " for trees");
-                    }
-                    return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
-                });
-
                 Map<Long, List<Tree>> index = new HashMap<>();
                 int count = 0;
-                if (response != null && response.trees() != null) {
+                for (Territory territory : Territory.ready()) {
+                    Response response = HTTP_CLIENT.execute(new HttpGet(TREES_URL + "?territory=" + territory), r -> {
+                        if (r.getCode() != 200) {
+                            throw new IOException("Tile server returned HTTP " + r.getCode() + " for trees");
+                        }
+                        return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
+                    });
+                    if (response == null || response.trees() == null) {
+                        continue;
+                    }
                     for (Place place : response.trees()) {
-                        int x = Lambert93Utils.lambertToBlockX(place.x());
-                        int z = Lambert93Utils.lambertToBlockZ(place.y());
+                        int x = territory.toBlockX(place.x());
+                        int z = territory.toBlockZ(place.y());
                         Kind kind = kind(place.name());
                         long seed = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
                         int height = (kind == Kind.CONIFER ? 30 : 18) + (int) Math.floorMod(seed, 7L);

@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.franceplugin.common.places;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.google.gson.Gson;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -25,7 +26,7 @@ public final class PlaceClient {
     private static final Gson GSON = new Gson();
 
     /**
-     * A named place, x and y in Lambert 93.
+     * A named place, x and y in the projection of its territory.
      */
     public record Place(String name, String nature, int x, int y) {
 
@@ -49,12 +50,12 @@ public final class PlaceClient {
     private PlaceClient() {
     }
 
-    public static Here at(int lambertX, int lambertY) throws IOException {
-        return get("place?x=" + lambertX + "&y=" + lambertY, Here.class);
+    public static Here at(Territory territory, int x, int y) throws IOException {
+        return get("place?territory=" + territory + "&x=" + x + "&y=" + y, Here.class);
     }
 
-    public static List<Place> search(String query) throws IOException {
-        Results results = get("search?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8), Results.class);
+    public static List<Place> search(Territory territory, String query) throws IOException {
+        Results results = get("search?territory=" + territory + "&q=" + URLEncoder.encode(query, StandardCharsets.UTF_8), Results.class);
         return results == null || results.results() == null ? List.of() : results.results();
     }
 

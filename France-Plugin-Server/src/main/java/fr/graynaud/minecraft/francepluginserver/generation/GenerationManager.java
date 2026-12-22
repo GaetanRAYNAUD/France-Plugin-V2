@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
@@ -33,29 +35,34 @@ public class GenerationManager {
 
     private static final double MEDITERRANEAN_MAX_Y = 6_300_000;
 
-    private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
-
-    private static final VegetationGeoPackageService VEGETATION_SERVICE = VegetationGeoPackageService.getInstance();
-
-    private static final StreamGeoPackageService STREAM_SERVICE = StreamGeoPackageService.getInstance();
-
-    private static final BeachGeoPackageService BEACH_SERVICE = BeachGeoPackageService.getInstance();
-
-    private static final SourceGeoPackageService SOURCE_SERVICE = SourceGeoPackageService.getInstance();
-
-    public static GenerationManager getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<GenerationManager> INSTANCES = new PerTerritory<>(GenerationManager::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final GenerationManager INSTANCE = new GenerationManager();
+    public static GenerationManager of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private GenerationManager() {
+    private final Territory territory;
+
+    private final WaterGeoPackageService water;
+
+    private final VegetationGeoPackageService vegetation;
+
+    private final StreamGeoPackageService streams;
+
+    private final BeachGeoPackageService beaches;
+
+    private final SourceGeoPackageService sources;
+
+    private GenerationManager(Territory territory) {
+        this.territory = territory;
+        this.water = WaterGeoPackageService.of(territory);
+        this.vegetation = VegetationGeoPackageService.of(territory);
+        this.streams = StreamGeoPackageService.of(territory);
+        this.beaches = BeachGeoPackageService.of(territory);
+        this.sources = SourceGeoPackageService.of(territory);
     }
 
     public Path ground(BoundingBox boundingBox) {
@@ -66,16 +73,17 @@ public class GenerationManager {
      * Biome tile, computed from the ground and elevation tiles (generated first if needed), CORINE Land Cover and the climate: see {@link BiomeLayer}.
      */
     public Path biome(BoundingBox boundingBox) {
-        Path cacheFile = CacheLayer.BIOME.tile(boundingBox, "png");
+        Path cacheFile = CacheLayer.BIOME.tile(this.territory, boundingBox, "png");
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             Path ground = ground(boundingBox);
-            Path elevation = IgnElevationService.getInstance().paint(boundingBox);
-            boolean mediterranean = boundingBox.getMinLongitude() >= MEDITERRANEAN_MIN_X && boundingBox.getMaxLatitude() <= MEDITERRANEAN_MAX_Y;
-            BiomeLayer.paint(ground, elevation, CorineLandCoverService.getInstance().codes(boundingBox),
-                             ClimateService.getInstance().seaLevelTemperature(boundingBox), mediterranean,
-                             CanopyService.getInstance().heights(boundingBox),
-                             ClimateService.getInstance().precipitation(boundingBox),
-                             ForestService.getInstance().essences(boundingBox), tempFile);
+            Path elevation = IgnElevationService.of(this.territory).paint(boundingBox);
+            boolean mediterranean = this.territory == Territory.FXX && boundingBox.getMinLongitude() >= MEDITERRANEAN_MIN_X
+                                    && boundingBox.getMaxLatitude() <= MEDITERRANEAN_MAX_Y;
+            BiomeLayer.paint(ground, elevation, CorineLandCoverService.of(this.territory).codes(boundingBox),
+                             ClimateService.of(this.territory).seaLevelTemperature(boundingBox), mediterranean,
+                             CanopyService.of(this.territory).heights(boundingBox),
+                             ClimateService.of(this.territory).precipitation(boundingBox),
+                             ForestService.of(this.territory).essences(boundingBox), tempFile);
         });
     }
 
@@ -83,21 +91,21 @@ public class GenerationManager {
      * Geology tile: rock type and soil class of each pixel, see {@link GeologyLayer}.
      */
     public Path geology(BoundingBox boundingBox) {
-        Path cacheFile = CacheLayer.GEOLOGY.tile(boundingBox, "png");
-        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> GeologyLayer.paint(boundingBox, tempFile));
+        Path cacheFile = CacheLayer.GEOLOGY.tile(this.territory, boundingBox, "png");
+        return TileCacheUtils.getOrCreate(cacheFile, tempFile -> GeologyLayer.paint(this.territory, boundingBox, tempFile));
     }
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {
-        VEGETATION_SERVICE.paint(boundingBox, graphics);
-        SOURCE_SERVICE.paint(boundingBox, graphics); //Before streams and water: a spring on them is covered
-        STREAM_SERVICE.paint(boundingBox, graphics); //Before water: rivers keep their computed depth
-        WATER_SERVICE.paint(boundingBox, graphics);
-        SeaService.getInstance().paint(boundingBox, graphics); //After inland water, before the foreshore (roadmap 5.1)
-        BEACH_SERVICE.paint(boundingBox, graphics);
+        this.vegetation.paint(boundingBox, graphics);
+        this.sources.paint(boundingBox, graphics); //Before streams and water: a spring on them is covered
+        this.streams.paint(boundingBox, graphics); //Before water: rivers keep their computed depth
+        this.water.paint(boundingBox, graphics);
+        SeaService.of(this.territory).paint(boundingBox, graphics); //After inland water, before the foreshore (roadmap 5.1)
+        this.beaches.paint(boundingBox, graphics);
     }
 
     private Path generate(BoundingBox boundingBox, BiConsumer<BoundingBox, FeatureTileGraphics> biConsumer, CacheLayer layer) {
-        Path cacheFile = layer.tile(boundingBox, "png");
+        Path cacheFile = layer.tile(this.territory, boundingBox, "png");
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             FeatureTileGraphics graphics = new FeatureTileGraphics((int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()),
                                                                    (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()));

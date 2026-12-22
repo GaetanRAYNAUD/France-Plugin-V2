@@ -1,6 +1,6 @@
 package fr.graynaud.minecraft.franceplugin;
 
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.common.commands.OuCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.PosInfoCommand;
 import fr.graynaud.minecraft.franceplugin.common.commands.RenderMapCommand;
@@ -185,9 +185,16 @@ public class FrancePlugin extends JavaPlugin implements Listener {
             return;
         }
 
-        double[] lambert = Lambert93Utils.wgs84ToLambert(getConfig().getDouble("spawn.latitude"), getConfig().getDouble("spawn.longitude"));
-        int x = Lambert93Utils.lambertToBlockX((int) Math.round(lambert[0]));
-        int z = Lambert93Utils.lambertToBlockZ((int) Math.round(lambert[1]));
+        double latitude = getConfig().getDouble("spawn.latitude");
+        double longitude = getConfig().getDouble("spawn.longitude");
+        Territory territory = Territory.atGps(latitude, longitude);
+        if (territory == null || !territory.isReady()) {
+            getLogger().warning("World spawn " + latitude + ", " + longitude + " is outside the generated territories: left as it is");
+            return;
+        }
+        int[] block = territory.toBlock(latitude, longitude);
+        int x = block[0];
+        int z = block[1];
         int y = world.getHighestBlockYAt(x, z) + 1;
         if (world.getSpawnLocation().getBlockX() != x || world.getSpawnLocation().getBlockZ() != z || world.getSpawnLocation().getBlockY() != y) {
             world.setSpawnLocation(x, y, z);

@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
@@ -25,20 +27,17 @@ public class BeachGeoPackageService implements GeoPackageService {
 
     private final FeatureIndexManager indexer;
 
-    public static BeachGeoPackageService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<BeachGeoPackageService> INSTANCES = new PerTerritory<>(BeachGeoPackageService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final BeachGeoPackageService INSTANCE = new BeachGeoPackageService();
+    public static BeachGeoPackageService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private BeachGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("zone_d_estran.gpkg").toFile());
+    private BeachGeoPackageService(Territory territory) {
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("zone_d_estran.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("zone_d_estran");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);

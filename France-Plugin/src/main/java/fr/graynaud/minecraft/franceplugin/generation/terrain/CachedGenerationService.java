@@ -1,10 +1,10 @@
 package fr.graynaud.minecraft.franceplugin.generation.terrain;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
@@ -58,11 +58,17 @@ public abstract class CachedGenerationService<C, D> {
 
     protected final D defaultValue;
 
+    /**
+     * Value of every block outside the territories: the deep ocean between them, made here without a tile.
+     */
+    private final D oceanValue;
+
     protected final TriFunction<C, Pair<Integer, Integer>, Pair<Integer, Integer>, D> mapper;
 
-    protected CachedGenerationService(String path, D defaultValue, TriFunction<C, Pair<Integer, Integer>, Pair<Integer, Integer>, D> mapper) {
+    protected CachedGenerationService(String path, D defaultValue, D oceanValue, TriFunction<C, Pair<Integer, Integer>, Pair<Integer, Integer>, D> mapper) {
         this.path = path;
         this.defaultValue = defaultValue;
+        this.oceanValue = oceanValue;
         this.mapper = mapper;
     }
 
@@ -78,11 +84,12 @@ public abstract class CachedGenerationService<C, D> {
 
     /**
      * Whether the tile of a block can be read: false while the tile server cannot give it (an external service down),
-     * when {@link #getData} answers the default value for now only. Outside France the default is the answer: true.
+     * when {@link #getData} answers the default value for now only. In the ocean between the
+     * territories there is no tile to read: true.
      */
     public boolean isAvailable(BlockPos pos) {
         Pair<Integer, Integer> region = region(ChunkPos.containing(pos));
-        if (!Lambert93Utils.isRegionValid(region)) {
+        if (territory(region) == null) {
             return true;
         }
         try {
@@ -99,7 +106,7 @@ public abstract class CachedGenerationService<C, D> {
      */
     public void prepare(BlockPos pos) {
         Pair<Integer, Integer> region = region(ChunkPos.containing(pos));
-        if (!Lambert93Utils.isRegionValid(region) || this.cache.getIfPresent(region) != null) {
+        if (territory(region) == null || this.cache.getIfPresent(region) != null) {
             return;
         }
         try {
@@ -118,17 +125,24 @@ public abstract class CachedGenerationService<C, D> {
         return Pair.of(regionX % 2 == 0 ? regionX : regionX - 1, regionZ % 2 == 0 ? regionZ : regionZ - 1);
     }
 
+    /**
+     * The territory of a tile, {@code null} in the ocean between them.
+     */
+    private static Territory territory(Pair<Integer, Integer> region) {
+        ChunkPos corner = ChunkPos.minFromRegion(region.getKey(), region.getValue());
+        return Territory.ofTile(corner.getMinBlockX(), corner.getMinBlockZ(), IMAGE_SIZE);
+    }
+
     public D getData(ChunkPos chunkPos, int x, int z) {
         Pair<Integer, Integer> region = region(chunkPos);
-
-        if (!Lambert93Utils.isRegionValid(region)) {
-            return this.defaultValue;
-        }
 
         try {
             long key = ((long) region.getKey() << 32) ^ (region.getValue() & 0xFFFFFFFFL);
             Last<C> last = this.last.get();
             if (last.key != key || last.value == null) {
+                if (territory(region) == null) {
+                    return this.oceanValue;
+                }
                 last.value = this.cache.get(region);
                 last.key = key;
             }
@@ -140,14 +154,14 @@ public abstract class CachedGenerationService<C, D> {
     }
 
     private C fetchRegion(Pair<Integer, Integer> region) throws IOException {
-        ChunkPos minRegion = ChunkPos.minFromRegion(region.getKey(), region.getValue());
-        ChunkPos maxRegion = ChunkPos.maxFromRegion(region.getKey() + 1, region.getValue() + 1);
+        Territory territory = territory(region);
+        ChunkPos corner = ChunkPos.minFromRegion(region.getKey(), region.getValue());
+        int west = territory.toProjectedX(corner.getMinBlockX());
+        int north = territory.toProjectedY(corner.getMinBlockZ()) + 1; // the northern edge of the first row of blocks
 
         return HTTP_CLIENT.execute(
-                new HttpGet(ROOT_URL + this.path + "?lonMin=" + Lambert93Utils.blockToLambertX(minRegion.getMinBlockX()) + "&lonMax=" +
-                            (Lambert93Utils.blockToLambertX(maxRegion.getMaxBlockX()) + 1) + "&latMin=" +
-                            Lambert93Utils.blockToLambertZ(maxRegion.getMaxBlockZ()) + "&latMax=" +
-                            (Lambert93Utils.blockToLambertZ(minRegion.getMinBlockZ()) + 1)),
+                new HttpGet(ROOT_URL + this.path + "?territory=" + territory + "&lonMin=" + west + "&lonMax=" + (west + IMAGE_SIZE) + "&latMin=" +
+                            (north - IMAGE_SIZE) + "&latMax=" + north),
                 response -> {
                     if (response.getCode() != 200) {
                         throw new IOException("Tile server returned HTTP " + response.getCode() + " for " + this.path);

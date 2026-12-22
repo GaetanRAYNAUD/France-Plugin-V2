@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
 import mil.nga.geopackage.BoundingBox;
@@ -55,10 +56,10 @@ class TileRegressionTest {
     private static final Map<CacheLayer, String> RAW_EXTENSIONS = Map.of(CacheLayer.ELEVATION_RAW, "tif", CacheLayer.CORINE_RAW, "png",
                                                                          CacheLayer.SOIL_RAW, "json", CacheLayer.BATHYMETRY_RAW, "tif");
 
-    private static final Map<String, Function<BoundingBox, Path>> LAYERS = Map.of("ground", GenerationManager.getInstance()::ground,
-                                                                                  "elevation", IgnElevationService.getInstance()::paint,
-                                                                                  "biome", GenerationManager.getInstance()::biome,
-                                                                                  "geology", GenerationManager.getInstance()::geology);
+    private static final Map<String, Function<BoundingBox, Path>> LAYERS = Map.of("ground", GenerationManager.of(Territory.FXX)::ground,
+                                                                                  "elevation", IgnElevationService.of(Territory.FXX)::paint,
+                                                                                  "biome", GenerationManager.of(Territory.FXX)::biome,
+                                                                                  "geology", GenerationManager.of(Territory.FXX)::geology);
 
     private static final Path REFERENCES = Path.of(System.getProperty("basedir", "."), "src", "test", "resources", "regression");
 
@@ -86,7 +87,7 @@ class TileRegressionTest {
         for (int[] corner : PLACES.values()) {
             BoundingBox boundingBox = boundingBox(corner);
             for (CacheLayer raw : RAW) {
-                Path target = raw.tile(boundingBox, RAW_EXTENSIONS.get(raw));
+                Path target = raw.tile(Territory.FXX, boundingBox, RAW_EXTENSIONS.get(raw));
                 Path source = dataCache.resolve(testCache.relativize(target));
                 if (!Files.exists(target) && Files.exists(source)) {
                     Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);

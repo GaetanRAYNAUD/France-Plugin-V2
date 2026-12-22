@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.lake.LakeBedService;
@@ -162,20 +164,20 @@ public class WaterGeoPackageService implements GeoPackageService {
         }
     }
 
-    public static WaterGeoPackageService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<WaterGeoPackageService> INSTANCES = new PerTerritory<>(WaterGeoPackageService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final WaterGeoPackageService INSTANCE = new WaterGeoPackageService();
+    public static WaterGeoPackageService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private WaterGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("surface_hydrographique.gpkg").toFile());
+    private final LakeBedService lakeBeds;
+
+    private WaterGeoPackageService(Territory territory) {
+        this.lakeBeds = LakeBedService.of(territory);
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("surface_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("surface_hydrographique");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
@@ -246,7 +248,7 @@ public class WaterGeoPackageService implements GeoPackageService {
                     int depth = Math.clamp(Math.round(distances[index] * DEPTH_PER_BLOCK), 1, Math.min(surface.maxDepth(), MAX_DEPTH));
                     if (surface.level() != null && !surface.marsh()) {
                         // Measured bed (roadmap 6.2): the real depth, beyond the cap of the model
-                        double bed = LakeBedService.getInstance().bed(boundingBox.getMinLongitude() + x + 0.5, boundingBox.getMaxLatitude() - y - 0.5);
+                        double bed = this.lakeBeds.bed(boundingBox.getMinLongitude() + x + 0.5, boundingBox.getMaxLatitude() - y - 0.5);
                         if (!Double.isNaN(bed)) {
                             depth = (int) Math.clamp(Math.round(surface.level() / 10.0 - bed), 1, MAX_DEPTH);
                         }

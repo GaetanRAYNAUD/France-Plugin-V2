@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -32,12 +33,12 @@ public final class PointGeoPackageService {
     private final Set<String> natures;
 
     /**
-     * @param layer   BD TOPO layer, read from {@code <layer>.gpkg} in {@code DATA_PATH}
+     * @param layer   BD TOPO layer, read from {@code <layer>.gpkg} in the data folder of the territory
      * @param natures values of {@code nature} kept
      */
-    public PointGeoPackageService(String layer, Set<String> natures) {
+    public PointGeoPackageService(Territory territory, String layer, Set<String> natures) {
         this.natures = natures;
-        Path file = DataPaths.getDataPath().resolve(layer + ".gpkg");
+        Path file = DataPaths.getDataPath(territory).resolve(layer + ".gpkg");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no {} (BD TOPO layer {}, optional)", file, natures, layer);
             this.indexer = null;
@@ -50,7 +51,7 @@ public final class PointGeoPackageService {
     }
 
     /**
-     * Lambert 93 coordinates {x, y} of the points of the kept natures in {@code boundingBox}.
+     * Coordinates {x, y}, in the projection of the territory, of the points of the kept natures in {@code boundingBox}.
      */
     public List<double[]> points(BoundingBox boundingBox) {
         List<double[]> points = new ArrayList<>();

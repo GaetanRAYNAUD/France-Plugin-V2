@@ -94,7 +94,7 @@ public class GeologyService extends CachedGenerationService<int[][], Integer> {
     }
 
     private GeologyService() {
-        super("geology", 0, GeologyService::getGeology);
+        super("geology", 0, 0, GeologyService::getGeology);
     }
 
     public static Material rock(int geology) {

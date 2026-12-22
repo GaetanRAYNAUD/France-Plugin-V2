@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.places;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.GeoPackage;
@@ -108,19 +110,19 @@ public final class PlaceService {
 
     private final FeatureIndexManager lakes;
 
-    public static PlaceService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<PlaceService> INSTANCES = new PerTerritory<>(PlaceService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final PlaceService INSTANCE = new PlaceService();
+    public static PlaceService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private PlaceService() {
+    private final Territory territory;
+
+    private PlaceService(Territory territory) {
+        this.territory = territory;
         long start = System.currentTimeMillis();
         readPoints("lieu_dit_non_habite");
         readPoints("detail_orographique");
@@ -243,7 +245,7 @@ public final class PlaceService {
             return null;
         }
 
-        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve(layer + ".gpkg").toFile());
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(this.territory).resolve(layer + ".gpkg").toFile());
         FeatureIndexManager indexer = new FeatureIndexManager(geoPackage, geoPackage.getFeatureDao(layer), false);
         indexer.index(FeatureIndexType.RTREE);
         return indexer;
@@ -258,8 +260,8 @@ public final class PlaceService {
      *
      * @return false when the file is missing
      */
-    private static boolean read(String layer, RowConsumer consumer) {
-        Path file = DataPaths.getDataPath().resolve(layer + ".gpkg");
+    private boolean read(String layer, RowConsumer consumer) {
+        Path file = DataPaths.getDataPath(this.territory).resolve(layer + ".gpkg");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no place names from it (BD TOPO layer {}, optional)", file, layer);
             return false;

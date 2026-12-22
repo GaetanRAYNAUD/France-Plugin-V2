@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.sea;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import mil.nga.geopackage.BoundingBox;
 import org.slf4j.Logger;
@@ -96,17 +98,20 @@ public final class CoastalDemService {
 
     private final List<Grid> grids = new ArrayList<>();
 
-    public static CoastalDemService getInstance() {
-        return Holder.INSTANCE;
+    private static final PerTerritory<CoastalDemService> INSTANCES = new PerTerritory<>(CoastalDemService::new);
+
+    /**
+     * The service of a territory, created on first use.
+     */
+    public static CoastalDemService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private static final class Holder {
+    private final Territory territory;
 
-        private static final CoastalDemService INSTANCE = new CoastalDemService();
-    }
-
-    private CoastalDemService() {
-        Path folder = DataPaths.getDataPath().resolve("coastal_dems");
+    private CoastalDemService(Territory territory) {
+        this.territory = territory;
+        Path folder = DataPaths.getDataPath(territory).resolve("coastal_dems");
         if (!Files.isDirectory(folder)) {
             LOGGER.warn("No {}: EMODnet alone for the sea floor (python -I tools/fetch_coastal_dems.py, optional)", folder);
             return;
@@ -189,7 +194,7 @@ public final class CoastalDemService {
         double east = -Double.MAX_VALUE;
         for (int j = 0; j < nodesY; j++) {
             for (int i = 0; i < nodesX; i++) {
-                double[] wgs84 = Lambert93.toWgs84(minX + i * STEP + 0.5, maxY - j * STEP - 0.5);
+                double[] wgs84 = this.territory.projection().toWgs84(minX + i * STEP + 0.5, maxY - j * STEP - 0.5);
                 latitudes[j * nodesX + i] = wgs84[0];
                 longitudes[j * nodesX + i] = wgs84[1];
                 south = Math.min(south, wgs84[0]);

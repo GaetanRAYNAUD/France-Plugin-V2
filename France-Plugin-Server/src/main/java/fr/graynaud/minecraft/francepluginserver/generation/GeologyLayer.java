@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
@@ -23,17 +24,17 @@ public final class GeologyLayer {
     private GeologyLayer() {
     }
 
-    public static void paint(BoundingBox boundingBox, Path target) throws IOException {
+    public static void paint(Territory territory, BoundingBox boundingBox, Path target) throws IOException {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude());
 
         int[] rock = draw(width, height, graphics -> {
             // The 1:50,000 maps over the 1:1,000,000 one, which shows where they have nothing
-            LithologyService.getInstance().paint(boundingBox, graphics);
-            Charm50Service.getInstance().paint(boundingBox, graphics);
+            LithologyService.of(territory).paint(boundingBox, graphics);
+            Charm50Service.of(territory).paint(boundingBox, graphics);
         });
-        int[] soil = draw(width, height, graphics -> SoilService.getInstance().paint(boundingBox, graphics));
-        int[] ores = DepositService.getInstance().ores(boundingBox, width, height);
+        int[] soil = draw(width, height, graphics -> SoilService.of(territory).paint(boundingBox, graphics));
+        int[] ores = DepositService.of(territory).ores(boundingBox, width, height);
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         for (int i = 0; i < rock.length; i++) {

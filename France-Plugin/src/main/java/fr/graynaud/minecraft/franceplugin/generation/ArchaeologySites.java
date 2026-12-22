@@ -2,7 +2,7 @@ package fr.graynaud.minecraft.franceplugin.generation;
 
 import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -197,22 +197,24 @@ public final class ArchaeologySites {
             lastAttempt = System.currentTimeMillis();
 
             try {
-                Response response = HTTP_CLIENT.execute(new HttpGet(SITES_URL), r -> {
-                    if (r.getCode() != 200) {
-                        throw new IOException("Tile server returned HTTP " + r.getCode() + " for archaeology");
-                    }
-                    return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
-                });
-
                 Map<Long, List<Site>> index = new HashMap<>();
                 int count = 0;
-                if (response != null && response.sites() != null) {
+                for (Territory territory : Territory.ready()) {
+                    Response response = HTTP_CLIENT.execute(new HttpGet(SITES_URL + "?territory=" + territory), r -> {
+                        if (r.getCode() != 200) {
+                            throw new IOException("Tile server returned HTTP " + r.getCode() + " for archaeology");
+                        }
+                        return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
+                    });
+                    if (response == null || response.sites() == null) {
+                        continue;
+                    }
                     for (int[] values : response.sites()) {
                         if (values.length != 3) {
                             continue;
                         }
-                        int x = Lambert93Utils.lambertToBlockX(values[0]);
-                        int z = Lambert93Utils.lambertToBlockZ(values[1]);
+                        int x = territory.toBlockX(values[0]);
+                        int z = territory.toBlockZ(values[1]);
                         long seed = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
                         index.computeIfAbsent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)), _ -> new ArrayList<>())
                              .add(new Site(x, z, values[2], seed));

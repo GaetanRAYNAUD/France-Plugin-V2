@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geology;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
@@ -49,7 +51,7 @@ public final class SoilService {
 
     private static final String ROOT_URL = "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature" +
                                            "&TYPENAMES=INRAE_CARTE-SOLS:sols_dominants_france_metropolitaine&OUTPUTFORMAT=application/json" +
-                                           "&SRSNAME=EPSG:2154&PROPERTYNAME=nom_sol_dominant,the_geom_l93&COUNT=5000&BBOX=";
+                                           "&PROPERTYNAME=nom_sol_dominant,the_geom_l93&COUNT=5000";
 
     private static final Map<String, Soil> SOILS = new HashMap<>();
 
@@ -85,30 +87,35 @@ public final class SoilService {
     }
 
 
-    public static SoilService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<SoilService> INSTANCES = new PerTerritory<>(SoilService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final SoilService INSTANCE = new SoilService();
+    public static SoilService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private SoilService() {
+    private final Territory territory;
+
+    private SoilService(Territory territory) {
+        this.territory = territory;
     }
 
     /**
-     * Paints each soil polygon crossing the tile with the colour whose RGB is its {@link Soil} id.
+     * Paints each soil polygon crossing the tile with the colour whose RGB is its {@link Soil} id; nothing overseas, which the
+     * map leaves out.
      */
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) throws IOException {
+        if (!this.territory.hasMetropolitanMaps()) {
+            return;
+        }
+
         Path raw = TileCacheUtils.getOrCreate(
-                CacheLayer.SOIL_RAW.tile(boundingBox, "json"),
-                tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + (int) boundingBox.getMinLongitude() + "," + (int) boundingBox.getMinLatitude() + "," +
+                CacheLayer.SOIL_RAW.tile(this.territory, boundingBox, "json"),
+                tempFile -> HTTP_CLIENT.execute(new HttpGet(ROOT_URL + "&SRSNAME=" + this.territory.epsg() + "&BBOX=" + (int) boundingBox.getMinLongitude() + "," + (int) boundingBox.getMinLatitude() + "," +
                                                             (int) boundingBox.getMaxLongitude() + "," + (int) boundingBox.getMaxLatitude() +
-                                                            ",EPSG:2154"), response -> {
+                                                            "," + this.territory.epsg()), response -> {
                     String type = response.getEntity().getContentType();
                     if (response.getCode() != 200 || type == null || !type.startsWith("application/json")) {
                         throw new IOException("Géoplateforme WFS returned HTTP " + response.getCode() + " " + type);

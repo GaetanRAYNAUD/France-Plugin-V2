@@ -2,13 +2,13 @@ package fr.graynaud.minecraft.franceplugin.common.commands;
 
 public class AddressResponseFeature {
 
-    private AddressResponseFeatureProperties properties;
+    private AddressResponseFeatureGeometry geometry;
 
-    public AddressResponseFeatureProperties getProperties() {
-        return properties;
+    public AddressResponseFeatureGeometry getGeometry() {
+        return geometry;
     }
 
-    public void setProperties(AddressResponseFeatureProperties properties) {
-        this.properties = properties;
+    public void setGeometry(AddressResponseFeatureGeometry geometry) {
+        this.geometry = geometry;
     }
 }

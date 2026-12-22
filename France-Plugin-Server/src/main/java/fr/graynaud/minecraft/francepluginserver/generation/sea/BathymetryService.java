@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.sea;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
@@ -43,8 +45,8 @@ public final class BathymetryService {
     private static final double NORTH_EDGE = 90;
 
     /**
-     * Pixels between two exact coordinate conversions: in between, the grid position is interpolated (Lambert 93 is
-     * smooth, the error is far below a cell).
+     * Pixels between two exact coordinate conversions: in between, the grid position is interpolated (the projections
+     * are smooth, the error is far below a cell).
      */
     private static final int STEP = 16;
 
@@ -62,16 +64,19 @@ public final class BathymetryService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
-    public static BathymetryService getInstance() {
-        return Holder.INSTANCE;
+    private static final PerTerritory<BathymetryService> INSTANCES = new PerTerritory<>(BathymetryService::new);
+
+    /**
+     * The service of a territory, created on first use.
+     */
+    public static BathymetryService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private static final class Holder {
+    private final Territory territory;
 
-        private static final BathymetryService INSTANCE = new BathymetryService();
-    }
-
-    private BathymetryService() {
+    private BathymetryService(Territory territory) {
+        this.territory = territory;
     }
 
     /**
@@ -110,7 +115,7 @@ public final class BathymetryService {
         double[] rows = new double[nodesX * nodesY];
         for (int j = 0; j < nodesY; j++) {
             for (int i = 0; i < nodesX; i++) {
-                double[] wgs84 = Lambert93.toWgs84(minX + i * STEP + 0.5, maxY - j * STEP - 0.5);
+                double[] wgs84 = this.territory.projection().toWgs84(minX + i * STEP + 0.5, maxY - j * STEP - 0.5);
                 columns[j * nodesX + i] = (wgs84[1] - WEST_EDGE) * CELLS_PER_DEGREE - cells.west() - 0.5;
                 rows[j * nodesX + i] = (NORTH_EDGE - wgs84[0]) * CELLS_PER_DEGREE - cells.north() - 0.5;
             }
@@ -155,10 +160,10 @@ public final class BathymetryService {
     }
 
     /**
-     * EMODnet cells covering a Lambert 93 rectangle, with one cell more on each side for the interpolation. The corners
-     * and the middle of the edges are converted: the meridians and parallels are curves in Lambert 93.
+     * EMODnet cells covering a rectangle of the projection, with one cell more on each side for the interpolation. The corners
+     * and the middle of the edges are converted: the meridians and parallels are curves there.
      */
-    private static Cells cells(double minX, double minY, double maxX, double maxY) {
+    private Cells cells(double minX, double minY, double maxX, double maxY) {
         double west = Double.MAX_VALUE;
         double east = -Double.MAX_VALUE;
         double south = Double.MAX_VALUE;
@@ -166,7 +171,7 @@ public final class BathymetryService {
 
         for (double x : new double[]{minX, (minX + maxX) / 2, maxX}) {
             for (double y : new double[]{minY, (minY + maxY) / 2, maxY}) {
-                double[] wgs84 = Lambert93.toWgs84(x, y);
+                double[] wgs84 = this.territory.projection().toWgs84(x, y);
                 west = Math.min(west, wgs84[1]);
                 east = Math.max(east, wgs84[1]);
                 south = Math.min(south, wgs84[0]);
@@ -178,8 +183,8 @@ public final class BathymetryService {
                          (int) Math.floor((NORTH_EDGE - north) * CELLS_PER_DEGREE) - 1, (int) Math.ceil((NORTH_EDGE - south) * CELLS_PER_DEGREE) + 1);
     }
 
-    private static Raster download(BoundingBox boundingBox, Cells cells) throws IOException {
-        Path raw = TileCacheUtils.getOrCreate(CacheLayer.BATHYMETRY_RAW.tile(boundingBox, "tif"), tempFile -> {
+    private Raster download(BoundingBox boundingBox, Cells cells) throws IOException {
+        Path raw = TileCacheUtils.getOrCreate(CacheLayer.BATHYMETRY_RAW.tile(this.territory, boundingBox, "tif"), tempFile -> {
             // A hair inside the cell edges, so that the server returns exactly these cells
             double epsilon = 1e-7;
             String url = URL + String.format(Locale.ROOT, "&subset=Long(%.9f,%.9f)&subset=Lat(%.9f,%.9f)",

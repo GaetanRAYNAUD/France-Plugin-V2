@@ -1,5 +1,9 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geology;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
@@ -28,25 +32,29 @@ import java.util.List;
  */
 public final class LithologyService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(LithologyService.class);
+
     private final List<Unit> units = new ArrayList<>();
 
     private record Unit(int code, Geometry geometry, double minX, double minY, double maxX, double maxY) {
     }
 
-    public static LithologyService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<LithologyService> INSTANCES = new PerTerritory<>(LithologyService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final LithologyService INSTANCE = new LithologyService();
+    public static LithologyService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private LithologyService() {
-        Path file = DataPaths.getDataPath().resolve("geology.json");
+    private LithologyService(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("geology.json");
+        if (!territory.hasMetropolitanMaps() && !Files.exists(file)) {
+            LOGGER.warn("No {}: unknown rock everywhere in {}", file, territory);
+            return;
+        }
+
         String json;
         try {
             json = Files.readString(file);

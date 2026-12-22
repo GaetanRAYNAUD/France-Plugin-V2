@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.karst;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,21 +30,18 @@ public final class KarstService {
 
     private final String json;
 
-    public static KarstService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<KarstService> INSTANCES = new PerTerritory<>(KarstService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final KarstService INSTANCE = new KarstService();
+    public static KarstService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private KarstService() {
-        String rivers = rivers();
-        String entrances = entrances();
+    private KarstService(Territory territory) {
+        String rivers = rivers(territory);
+        String entrances = entrances(territory);
         this.json = "{\"rivers\":[" + rivers + "],\"entrances\":[" + entrances + "]}";
     }
 
@@ -50,8 +49,8 @@ public final class KarstService {
      * The rivers of {@code karst.csv}, one JSON array each: {@code [lossX, lossY, lossZ, resurgenceX, resurgenceY,
      * resurgenceZ]}.
      */
-    private static String rivers() {
-        Path file = DataPaths.getDataPath().resolve("karst.csv");
+    private static String rivers(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("karst.csv");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no underground river (run tools/fetch_karst.py <data folder>)", file);
             return "";
@@ -78,8 +77,8 @@ public final class KarstService {
      * kind 0 for a cave (« Grotte »), 1 for a pothole (« Gouffre », « Aven »). The cellars and mushroom farms
      * (« Cave ») are man-made, the natural arches (« Fenêtre ») are no entrance: both left out.
      */
-    private static String entrances() {
-        Path file = DataPaths.getDataPath().resolve("detail_orographique.gpkg");
+    private static String entrances(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("detail_orographique.gpkg");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no cave entrance (BD TOPO layer detail_orographique, optional)", file);
             return "";
@@ -104,7 +103,7 @@ public final class KarstService {
 
     /**
      * {@code {"rivers":[[lossX, lossY, lossZ, resurgenceX, resurgenceY, resurgenceZ], ...], "entrances":[[x, y, kind], ...]}},
-     * Lambert 93 and metres.
+     * in the projection of the territory, metres.
      */
     public String json() {
         return this.json;

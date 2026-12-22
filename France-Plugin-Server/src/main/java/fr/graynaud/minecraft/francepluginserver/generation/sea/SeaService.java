@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.sea;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevationService;
@@ -109,9 +111,9 @@ public final class SeaService {
 
     private final FeatureIndexManager coast;
 
-    private final PointGeoPackageService reefs = new PointGeoPackageService("detail_orographique", Set.of("Récif"));
+    private final PointGeoPackageService reefs;
 
-    private final PointGeoPackageService banks = new PointGeoPackageService("detail_hydrographique", Set.of("Banc"));
+    private final PointGeoPackageService banks;
 
     /**
      * Sea pixels and their depth in blocks over a tile widened by {@link IgnElevationService#FILTER_SIZE} pixels, row-major
@@ -144,17 +146,22 @@ public final class SeaService {
         }
     }
 
-    public static SeaService getInstance() {
-        return Holder.INSTANCE;
+    private static final PerTerritory<SeaService> INSTANCES = new PerTerritory<>(SeaService::new);
+
+    /**
+     * The service of a territory, created on first use.
+     */
+    public static SeaService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private static final class Holder {
+    private final Territory territory;
 
-        private static final SeaService INSTANCE = new SeaService();
-    }
-
-    private SeaService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("limite_terre_mer.gpkg").toFile());
+    private SeaService(Territory territory) {
+        this.territory = territory;
+        this.reefs = new PointGeoPackageService(territory, "detail_orographique", Set.of("Récif"));
+        this.banks = new PointGeoPackageService(territory, "detail_hydrographique", Set.of("Banc"));
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("limite_terre_mer.gpkg").toFile());
         this.coast = new FeatureIndexManager(geoPackage, geoPackage.getFeatureDao("limite_terre_mer"), false);
         this.coast.index(FeatureIndexType.RTREE);
     }
@@ -190,8 +197,8 @@ public final class SeaService {
             return new Sea(new boolean[width * height], new int[width * height], width, height);
         }
 
-        float[] bathymetry = BathymetryService.getInstance().elevations(boundingBox);
-        boolean[] measured = CoastalDemService.getInstance().overlay(boundingBox, bathymetry);
+        float[] bathymetry = BathymetryService.of(this.territory).elevations(boundingBox);
+        boolean[] measured = CoastalDemService.of(this.territory).overlay(boundingBox, bathymetry);
         boolean[] coastline = coastline(area, width, height);
 
         boolean[] low = new boolean[width * height];
@@ -261,7 +268,7 @@ public final class SeaService {
      * The sea of a tile, from its RGE ALTI.
      */
     public Sea sea(BoundingBox boundingBox) throws IOException {
-        return sea(boundingBox, IgnElevationService.getInstance().raw(boundingBox));
+        return sea(boundingBox, IgnElevationService.of(this.territory).raw(boundingBox));
     }
 
     /**

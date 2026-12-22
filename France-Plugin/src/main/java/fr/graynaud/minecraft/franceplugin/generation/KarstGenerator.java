@@ -1,8 +1,9 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
+import java.util.ArrayList;
 import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
@@ -435,23 +436,31 @@ public final class KarstGenerator {
             lastAttempt = System.currentTimeMillis();
 
             try {
-                Response response = HTTP_CLIENT.execute(new HttpGet(KARST_URL), r -> {
-                    if (r.getCode() != 200) {
-                        throw new IOException("Tile server returned HTTP " + r.getCode() + " for karst");
+                List<River> rivers = new ArrayList<>();
+                List<CaveEntrances.Entrance> entrances = new ArrayList<>();
+                for (Territory territory : Territory.ready()) {
+                    Response response = HTTP_CLIENT.execute(new HttpGet(KARST_URL + "?territory=" + territory), r -> {
+                        if (r.getCode() != 200) {
+                            throw new IOException("Tile server returned HTTP " + r.getCode() + " for karst");
+                        }
+                        return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
+                    });
+                    // Metres cut to whole ones, not rounded: the caves already dug were placed so
+                    if (response != null && response.rivers() != null) {
+                        Arrays.stream(response.rivers())
+                              .filter(values -> values.length == 6)
+                              .map(values -> new River(territory.toBlockX((int) values[0]), territory.toBlockZ((int) values[1]), values[2],
+                                                       territory.toBlockX((int) values[3]), territory.toBlockZ((int) values[4]), values[5]))
+                              .forEach(rivers::add);
                     }
-                    return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
-                });
-
-                List<River> rivers = response == null || response.rivers() == null ? List.of() : Arrays.stream(response.rivers())
-                        .filter(values -> values.length == 6)
-                        .map(values -> new River(Lambert93Utils.lambertToBlockX((int) values[0]), Lambert93Utils.lambertToBlockZ((int) values[1]), values[2],
-                                                 Lambert93Utils.lambertToBlockX((int) values[3]), Lambert93Utils.lambertToBlockZ((int) values[4]), values[5]))
-                        .toList();
-                List<CaveEntrances.Entrance> entrances = response == null || response.entrances() == null ? List.of() : Arrays.stream(response.entrances())
-                        .filter(values -> values.length == 3)
-                        .map(values -> new CaveEntrances.Entrance(Lambert93Utils.lambertToBlockX((int) values[0]), Lambert93Utils.lambertToBlockZ((int) values[1]),
-                                                                  values[2] == 1))
-                        .toList();
+                    if (response != null && response.entrances() != null) {
+                        Arrays.stream(response.entrances())
+                              .filter(values -> values.length == 3)
+                              .map(values -> new CaveEntrances.Entrance(territory.toBlockX((int) values[0]), territory.toBlockZ((int) values[1]),
+                                                                        values[2] == 1))
+                              .forEach(entrances::add);
+                    }
+                }
                 karst = new Karst(rivers, CaveEntrances.index(entrances));
                 LOGGER.info("{} underground rivers, {} cave entrances", rivers.size(), entrances.size());
                 return karst;

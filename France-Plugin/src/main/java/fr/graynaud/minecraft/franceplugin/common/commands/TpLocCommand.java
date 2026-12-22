@@ -1,7 +1,7 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.context.CommandContext;
-import fr.graynaud.minecraft.franceplugin.common.Lambert93Utils;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.Component;
@@ -15,6 +15,9 @@ import org.bukkit.command.CommandException;
 
 import java.lang.reflect.Field;
 
+/**
+ * {@code /tploc <x> <altitude> <y>}: teleports to Lambert 93 coordinates, metropolitan France only.
+ */
 public class TpLocCommand {
 
     private static final CommandException INVALID_POSITION = new CommandException(Component.translatable("commands.teleport.invalidPosition").toString());
@@ -48,9 +51,9 @@ public class TpLocCommand {
             WorldCoordinates coordinates = context.getArgument("location", WorldCoordinates.class);
             Location sourceLocation = context.getSource().getLocation();
             Location location = new Location(sourceLocation.getWorld(),
-                                             Lambert93Utils.lambertToBlockX((int) ((WorldCoordinate) X_FIELD.get(coordinates)).get(sourceLocation.getX())),
+                                             Territory.FXX.toBlockX((int) ((WorldCoordinate) X_FIELD.get(coordinates)).get(sourceLocation.getX())),
                                              (int) ((WorldCoordinate) Y_FIELD.get(coordinates)).get(sourceLocation.getY()),
-                                             Lambert93Utils.lambertToBlockZ((int) ((WorldCoordinate) Z_FIELD.get(coordinates)).get(sourceLocation.getZ())));
+                                             Territory.FXX.toBlockZ((int) ((WorldCoordinate) Z_FIELD.get(coordinates)).get(sourceLocation.getZ())));
 
             BlockPos blockpos = BlockPos.containing(location.getX(), location.getY(), location.getZ());
             if (!Level.isInSpawnableBounds(blockpos)) {

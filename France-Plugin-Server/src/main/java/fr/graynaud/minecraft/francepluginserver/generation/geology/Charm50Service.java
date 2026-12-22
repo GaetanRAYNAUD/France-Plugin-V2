@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geology;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
@@ -93,17 +95,17 @@ public final class Charm50Service {
      */
     private final Map<Long, Integer> formations = new HashMap<>();
 
-    public static Charm50Service getInstance() {
-        return Holder.INSTANCE;
+    private static final PerTerritory<Charm50Service> INSTANCES = new PerTerritory<>(Charm50Service::new);
+
+    /**
+     * The service of a territory, created on first use.
+     */
+    public static Charm50Service of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private static final class Holder {
-
-        private static final Charm50Service INSTANCE = new Charm50Service();
-    }
-
-    private Charm50Service() {
-        Path file = DataPaths.getDataPath().resolve("charm50.gpkg");
+    private Charm50Service(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("charm50.gpkg");
         if (!Files.exists(file)) {
             log.warn("No {}: geology from the 1:1,000,000 map only (tools/fetch_charm50.py downloads the 1:50,000 maps)", file);
             this.indexer = null;

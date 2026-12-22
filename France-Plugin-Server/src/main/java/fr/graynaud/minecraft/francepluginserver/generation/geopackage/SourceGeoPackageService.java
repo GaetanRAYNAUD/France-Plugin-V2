@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import mil.nga.geopackage.BoundingBox;
@@ -40,20 +42,17 @@ public final class SourceGeoPackageService implements GeoPackageService {
 
     private final FeatureIndexManager indexer;
 
-    public static SourceGeoPackageService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<SourceGeoPackageService> INSTANCES = new PerTerritory<>(SourceGeoPackageService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final SourceGeoPackageService INSTANCE = new SourceGeoPackageService();
+    public static SourceGeoPackageService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private SourceGeoPackageService() {
-        Path file = DataPaths.getDataPath().resolve("detail_hydrographique.gpkg");
+    private SourceGeoPackageService(Territory territory) {
+        Path file = DataPaths.getDataPath(territory).resolve("detail_hydrographique.gpkg");
         if (!Files.exists(file)) {
             LOGGER.warn("No {}: no springs (BD TOPO layer detail_hydrographique, optional)", file);
             this.indexer = null;

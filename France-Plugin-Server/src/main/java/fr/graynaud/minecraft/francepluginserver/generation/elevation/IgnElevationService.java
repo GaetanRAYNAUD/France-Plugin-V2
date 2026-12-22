@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.TileCacheUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.StreamGeoPackageService;
@@ -36,14 +38,9 @@ public class IgnElevationService {
 
     private static final Random RANDOM = new Random();
 
-    private static final String ROOT_URL =
-            "https://data.geopf.fr/wms-r?LAYERS=RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS&FORMAT=image/geotiff&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&CRS=IGNF:LAMB93&WIDTH=";
+    private static final String ROOT_URL = "https://data.geopf.fr/wms-r?FORMAT=image/geotiff&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=";
 
     private static final CloseableHttpClient HTTP_CLIENT;
-
-    private static final WaterGeoPackageService WATER_SERVICE = WaterGeoPackageService.getInstance();
-
-    private static final StreamGeoPackageService STREAM_SERVICE = StreamGeoPackageService.getInstance();
 
     public static final int FILTER_SIZE = 2;
 
@@ -89,16 +86,13 @@ public class IgnElevationService {
 
 
 
-    public static IgnElevationService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<IgnElevationService> INSTANCES = new PerTerritory<>(IgnElevationService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final IgnElevationService INSTANCE = new IgnElevationService();
+    public static IgnElevationService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
     static {
@@ -109,18 +103,27 @@ public class IgnElevationService {
         HTTP_CLIENT = HttpClientBuilder.create().setConnectionManager(connectionManager).build();
     }
 
-    private IgnElevationService() {
+    private final Territory territory;
+
+    private final WaterGeoPackageService water;
+
+    private final StreamGeoPackageService streams;
+
+    private IgnElevationService(Territory territory) {
+        this.territory = territory;
+        this.water = WaterGeoPackageService.of(territory);
+        this.streams = StreamGeoPackageService.of(territory);
     }
 
     public Path paint(BoundingBox boundingBox) {
-        Path cacheFile = CacheLayer.ELEVATION.tile(boundingBox, "png");
+        Path cacheFile = CacheLayer.ELEVATION.tile(this.territory, boundingBox, "png");
 
         return TileCacheUtils.getOrCreate(cacheFile, tempFile -> {
             int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
             int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
             float[][] data = raw(boundingBox);
-            Sea sea = SeaService.getInstance().sea(boundingBox, data);
+            Sea sea = SeaService.of(this.territory).sea(boundingBox, data);
 
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
@@ -135,7 +138,7 @@ public class IgnElevationService {
             // Same extent as the raw data, margin included, so that water pixels line up with elevation pixels.
             // Drawn with the margin of the ground tile, then cut down: Java2D does not always fill the same pixels for a
             // polygon drawn on a canvas shifted by a few pixels, and both tiles must agree on every water pixel.
-            WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, WaterGeoPackageService.DEPTH_MARGIN)
+            WaterGeoPackageService.Surfaces water = this.water.draw(boundingBox, WaterGeoPackageService.DEPTH_MARGIN)
                                                                  .shrink(WaterGeoPackageService.DEPTH_MARGIN - FILTER_SIZE);
 
             for (int y = 0; y < height; y++) {
@@ -188,7 +191,7 @@ public class IgnElevationService {
             });
 
             levelWater(smoothed, water, riverLevels(boundingBox));
-            sinkStreams(smoothed, water, STREAM_SERVICE.draw(boundingBox, FILTER_SIZE));
+            sinkStreams(smoothed, water, this.streams.draw(boundingBox, FILTER_SIZE));
             levelSea(smoothed, sea);
 
             BufferedImage image = new BufferedImage(width - FILTER_SIZE * 2, height - FILTER_SIZE * 2, BufferedImage.TYPE_INT_RGB);
@@ -221,11 +224,11 @@ public class IgnElevationService {
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
         Path rawCacheFile = TileCacheUtils.getOrCreate(
-                CacheLayer.ELEVATION_RAW.tile(boundingBox, "tif"),
+                CacheLayer.ELEVATION_RAW.tile(this.territory, boundingBox, "tif"),
                 rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
                         // One pixel per metre: the BBOX spans exactly width × height metres, so that each pixel is sampled at
                         // the centre of its block, like the vector layers drawn with Java2D.
-                        ROOT_URL + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
+                        ROOT_URL + "&LAYERS=" + this.territory.elevationLayers() + "&CRS=" + this.territory.elevationCrs() + "&WIDTH=" + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
                         (boundingBox.getMinLatitude() - FILTER_SIZE) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE) + "," +
                         (boundingBox.getMaxLatitude() + FILTER_SIZE)), response -> {
                     if (response.getCode() != 200) {
@@ -484,8 +487,8 @@ public class IgnElevationService {
      * the level of another one across the land). Centre line Z is interpolated between vertices. {@code NaN} where no
      * centre line is in reach.
      */
-    private static double[][] riverLevels(BoundingBox boundingBox) {
-        WaterGeoPackageService.Surfaces water = WATER_SERVICE.draw(boundingBox, RIVER_MARGIN);
+    private double[][] riverLevels(BoundingBox boundingBox) {
+        WaterGeoPackageService.Surfaces water = this.water.draw(boundingBox, RIVER_MARGIN);
         int width = water.width();
         int height = water.height();
         BoundingBox area = new BoundingBox(boundingBox.getMinLongitude() - RIVER_MARGIN, boundingBox.getMinLatitude() - RIVER_MARGIN,
@@ -496,7 +499,7 @@ public class IgnElevationService {
         java.util.Arrays.fill(distances, infinity);
         java.util.Arrays.fill(levels, Double.NaN);
 
-        for (FeatureRow row : STREAM_SERVICE.centerLines(area)) {
+        for (FeatureRow row : this.streams.centerLines(area)) {
             GeoPackageGeometryData geometryData = row.getGeometry();
             Geometry geometry = geometryData == null ? null : geometryData.getGeometry();
             List<LineString> lines = geometry instanceof LineString line ? List.of(line)

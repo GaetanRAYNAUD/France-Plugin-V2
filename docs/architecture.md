@@ -17,12 +17,20 @@
 
 ## Système de coordonnées
 
-- Projection : **Lambert 93** (EPSG:2154), en mètres. 1 bloc = 1 m.
-- Conversion (`France-Plugin/.../common/Lambert93Utils.java`) :
+- 1 bloc = 1 m. Le monde contient plusieurs **territoires**, chacun dans son rectangle de blocs avec sa
+  projection en mètres (`Territory`, un par dépôt ; cadres et codes dans [dom-tom.md](dom-tom.md)). La position d'un
+  bloc suffit à savoir son territoire (`Territory.at`). Les codes et les emprises font partie du contrat entre
+  les deux dépôts. Seule la métropole (`FXX`) est générée aujourd'hui.
+- Entre les territoires, dans ceux qui ne sont pas encore prêts et sur une tuile à cheval sur un bord : océan
+  profond de 60 blocs, fabriqué par le plugin sans appel au serveur (`oceanValue` de `CachedGenerationService`).
+- Métropole : **Lambert 93** (EPSG:2154). Outre-mer : UTM sur l'ellipsoïde GRS80 (`UtmProjection` dans le plugin,
+  `projection/Utm` sur le serveur). Conversion de la métropole :
   - `lambertX = blockX + 700 000`
   - `lambertY = 6 600 000 - blockZ` (Z Minecraft vers le sud, Y Lambert vers le nord)
-- Emprise valide côté plugin : X ∈ [100 000 ; 1 250 000], Y ∈ [6 000 000 ; 7 100 000].
-  Côté serveur : `FULL_BOUNDING_BOX` = X [99 000 ; 1 250 000], Y [6 000 000 ; 7 110 000] → sinon HTTP 400.
+- Emprise de la métropole côté plugin : X ∈ [100 000 ; 1 250 000], Y ∈ [6 000 000 ; 7 100 000].
+  Côté serveur (`Territory.bounds()`) : X [99 000 ; 1 250 000], Y [6 000 000 ; 7 110 000] → sinon HTTP 400.
+- Toutes les routes du serveur acceptent `territory=<code>`, `FXX` par défaut. Code inconnu : HTTP 400 ; territoire
+  sans dossier de données : HTTP 404.
 - Hauteur du monde : le datapack redéfinit `dimension_type/overworld` avec `min_y = -2000`,
   `height = 4000`. Le sol est posé à `y = altitude + min_y + 64` (`NEGATIVE_MARGIN`), donc
   altitude 0 m → y = -1936, le Mont Blanc (~4 800 m) dépasse la hauteur max (2000).
@@ -35,7 +43,8 @@
   dans un cache Guava (max 5 zones, expiration 5 min d'inactivité) **par couche**.
 - Côté serveur, chaque réponse est écrite dans
   `$DATA_PATH/cache/<couche>/<version>/<latMin>_<lonMin>.png` et resservie telle quelle ensuite. Le
-  MNT brut est dans `$DATA_PATH/cache/elevation_raw/v1/*.tif`.
+  MNT brut est dans `$DATA_PATH/cache/elevation_raw/v1/*.tif`. Outre-mer, un dossier de plus :
+  `cache/<couche>/<version>/<territoire>/`, et les données dans `$DATA_PATH/<territoire>/`.
 - **Versions** (`CacheLayer`, 10.1) : chaque couche a un numéro de version de rendu, à monter après
   tout changement de ce qu'elle écrit. Le nom du dossier reprend aussi les versions des couches
   dont elle est tirée (`biome/v1_corine_raw-1_elevation-1_elevation_raw-1_ground-1`) : monter
@@ -853,13 +862,13 @@ Le monde créé à ce premier lancement l'est avant que le datapack et le géné
 Un monde qui existait déjà, généré sans le plugin, n'est pas effacé : le supprimer à la main.
 
 Commandes (permission `minecraft.command.teleport`) :
-- `/tploc <x> <y> <z>` : x et z en Lambert 93, y en coordonnée Minecraft.
-- `/tpaddr <adresse>` : géocode via la Géoplateforme `data.geopf.fr/geocodage` (renvoie du Lambert 93) puis TP au
-  bloc le plus haut.
+- `/tploc <x> <y> <z>` : x et z en Lambert 93 (métropole seulement), y en coordonnée Minecraft.
+- `/tpaddr <adresse>` : géocode via la Géoplateforme `data.geopf.fr/geocodage` puis TP au
+  bloc le plus haut. Les coordonnées GPS de la réponse donnent le territoire (son x, y change de projection).
 - `/tpgps <latitude>, <longitude>` : TP au sol au point GPS (WGS84), au format copié depuis Google
   Maps (`48.94299418792617, 2.157406220198982` ; un espace seul suffit aussi). Depuis la console :
   `execute as <entité> run tpgps ...`.
-- `/posinfo [<x> <y> <z>]` : coordonnées Minecraft (`x y z`, prêtes pour `/tp`), Lambert 93 et GPS,
+- `/posinfo [<x> <y> <z>]` : coordonnées Minecraft (`x y z`, prêtes pour `/tp`), territoire, coordonnées projetées et GPS,
   chacune copiable d'un clic, altitude et type de sol décodés.
 - `/tplieu <nom>` (9.3) : TP au sol au lieu nommé le plus proche du nom, accents et casse ignorés ;
   les 9 suivants sont listés, chacun à un clic (`/tpgps`). Un parc ou un lac est atteint au
@@ -920,7 +929,8 @@ Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlu
   `target/regression/`. Changement voulu : `./mvnw test -Dregression.update=true` réécrit les
   références, à commiter avec lui. Une nouvelle édition des données sources change aussi les
   tuiles.
-- `./gradlew test` dans `France-Plugin/` : conversions Lambert 93 (`Lambert93UtilsTest`). Le reste
+- `./gradlew test` dans `France-Plugin/` : conversions Lambert 93 (`Lambert93UtilsTest`), UTM et cadres des
+  territoires (`TerritoryTest`). Le reste
   du plugin a besoin d'un serveur Minecraft (registres de blocs et de biomes) : il se teste en
   jeu, ci-dessous.
 
@@ -1063,7 +1073,8 @@ Pour vérifier un changement sans lancer le jeu :
 
 1. **Tuiles** : lancer le serveur de tuiles (config IntelliJ « Serveur de tuiles », `DATA_PATH`
    défini) et ouvrir `http://localhost:7070/ground?lonMin=..&lonMax=..&latMin=..&latMax=..`
-   (Lambert 93 ; zones de 1024 m alignées comme le demande le plugin). Monter d'abord la version
+   (Lambert 93 ; zones de 1024 m alignées comme le demande le plugin ; `&territory=<code>` et la projection
+   du territoire outre-mer). Monter d'abord la version
    des couches changées dans `CacheLayer` (ou vider `$DATA_PATH/cache/<couche>/`).
 2. **Blocs** : `./gradlew runServer` dans `France-Plugin/`. La tâche active **RCON** dans
    `run/server.properties` (`enableDevRcon` dans `build.gradle.kts` : `enable-rcon=true`, port
@@ -1076,7 +1087,7 @@ Pour vérifier un changement sans lancer le jeu :
      (1 pixel = 1 bloc, couleur de carte du bloc le plus haut, ombrage façon carte vanilla, eau plus
      sombre quand elle est profonde) dans `run/plugins/FrancePlugin/rendermap/`. Rayon ≤ 512. La
      réponse RCON donne le chemin ; la fin du rendu est écrite dans le log du serveur.
-   - `posinfo <x> <y> <z>` : coordonnées Lambert 93 et GPS, altitude et sol décodés à ce bloc.
+   - `posinfo <x> <y> <z>` : territoire, coordonnées projetées et GPS, altitude et sol décodés à ce bloc.
 4. Comparer l'image `rendermap` avec le PNG `ground` de la même zone, et avec l'orthophoto IGN :
    `rendermap` écrit aussi `*_compare.png`, le rendu à gauche et l'orthophoto de la Géoplateforme
    (WMS `ORTHOIMAGERY.ORTHOPHOTOS`, même emprise, 1 pixel par mètre) à droite (10.5). Forêts, eau
@@ -1085,9 +1096,8 @@ Pour vérifier un changement sans lancer le jeu :
 ## Points faibles connus (revu le 16 décembre 2026)
 
 - Les services d'accès aux données (GeoPackage, cache Guava du plugin) n'ont pas été audités pour
-  l'accès concurrent ; seuls les singletons sont sûrs (holder).
-- Aucune gestion des DOM-TOM (projection et emprise propres à la métropole), malgré la couleur
-  canne à sucre (roadmap 9.4).
+  l'accès concurrent ; seule leur création est sûre (`PerTerritory`, une instance par territoire).
+- Outre-mer (roadmap 9.4) : le socle existe, aucun territoire n'est encore généré ([dom-tom.md](dom-tom.md)).
 
 Réglés en décembre 2026 : `DATA_PATH` absent (message clair au démarrage), code de debug
 (requête `fid = 132984`, méthodes mortes, log sur une coordonnée en dur), singletons non

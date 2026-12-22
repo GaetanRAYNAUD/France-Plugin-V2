@@ -1,9 +1,9 @@
-package fr.graynaud.minecraft.francepluginserver.generation.sea;
+package fr.graynaud.minecraft.francepluginserver.projection;
 
 /**
  * Lambert 93 (EPSG:2154) to geographic coordinates, the same formulas as the plugin's {@code Lambert93Utils}.
  */
-final class Lambert93 {
+public final class Lambert93 {
 
     private static final double GRS80_E = 0.0818191910428158;
 
@@ -26,7 +26,7 @@ final class Lambert93 {
      *
      * @return {latitude, longitude} in decimal degrees
      */
-    static double[] toWgs84(double x, double y) {
+    public static double[] toWgs84(double x, double y) {
         double dx = x - XS;
         double dy = y - YS;
         double r = Math.hypot(dx, dy);

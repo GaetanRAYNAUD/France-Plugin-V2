@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.geopackage;
 
+import fr.graynaud.minecraft.francepluginserver.PerTerritory;
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
@@ -35,20 +37,17 @@ public class VegetationGeoPackageService implements GeoPackageService {
 
     private final FeatureIndexManager indexer;
 
-    public static VegetationGeoPackageService getInstance() {
-        return Holder.INSTANCE;
-    }
+    private static final PerTerritory<VegetationGeoPackageService> INSTANCES = new PerTerritory<>(VegetationGeoPackageService::new);
 
     /**
-     * Created on first use, once, even when several threads ask at the same time (chunk generation, HTTP requests).
+     * The service of a territory, created on first use.
      */
-    private static final class Holder {
-
-        private static final VegetationGeoPackageService INSTANCE = new VegetationGeoPackageService();
+    public static VegetationGeoPackageService of(Territory territory) {
+        return INSTANCES.get(territory);
     }
 
-    private VegetationGeoPackageService() {
-        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath().resolve("zone_de_vegetation.gpkg").toFile());
+    private VegetationGeoPackageService(Territory territory) {
+        GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("zone_de_vegetation.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("zone_de_vegetation");
 
         this.indexer = new FeatureIndexManager(geoPackage, featureDao, false);
