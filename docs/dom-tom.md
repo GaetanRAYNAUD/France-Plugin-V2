@@ -1,0 +1,151 @@
+# Conception : l'outre-mer (roadmap 9.4 et 11.8)
+
+État au 22/12/2026 : conception validée, rien n'est codé. Les données marquées « vérifié » ont été interrogées ce
+jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
+
+## Ce qu'on veut
+
+- Le relief, l'eau et la végétation réels de La Réunion, de la Guadeloupe, de la Martinique, de
+  Saint-Martin, de Saint-Barthélemy, de Mayotte, de la Guyane et de Saint-Pierre-et-Miquelon, à l'échelle 1:1.
+- La jungle, la mangrove, le corail et le cacao à l'état naturel (11.8).
+- La même règle qu'en métropole : la nature seule. Canne, bananeraies et vergers deviennent de la savane ou
+  des fourrés.
+
+Hors sujet : Nouvelle-Calédonie, Polynésie, Wallis-et-Futuna et TAAF. Le service de relief utilisé ici
+(RGE ALTI) ne les couvre pas ; il faudrait d'autres sources pour chacun.
+
+## Un seul monde, les territoires posés au loin
+
+La roadmap 9.4 prévoyait des mondes séparés. Les territoires sont plutôt posés dans le monde
+actuel, loin de la métropole, chacun dans son rectangle. **Décidé** le 22/12/2026.
+
+| | Un seul monde (retenu) | Mondes séparés |
+|---|---|---|
+| Portails du Nether | Marchent, une seule carte du Nether | Le retour mène toujours au monde principal (vérifié dans `NetherPortalBlock` : Nether vers `OVERWORLD`) : à réécrire |
+| Code du plugin | La position du bloc suffit à savoir le territoire. Les services gardent leur `getData(BlockPos)` | Il faut passer le monde à tous les services, qui sont des singletons sans monde |
+| Datapack, réglages, BlueMap, LOD | Rien à dupliquer | Un jeu par monde |
+| Coût mémoire | Aucun | Un monde de plus chargé par territoire |
+| Aller d'un territoire à l'autre | Commande, bateau (très long), Nether | Commande seulement |
+| Supprimer un territoire | Effacer ses fichiers de région | Effacer un dossier |
+| Heure et météo | Communes à tous | Propres à chaque monde |
+
+L'heure commune est le seul vrai regret : il fera nuit en même temps à Paris et à Saint-Denis.
+
+### Emplacements
+
+Direction réelle depuis la métropole, distance raccourcie. La métropole occupe x de -600 000 à 550 000 et z de
+-500 000 à 600 000.
+
+| Cadre | Centre (x, z) | Projection | Contenu |
+|---|---|---|---|
+| Saint-Pierre-et-Miquelon | -1 500 000, -300 000 | EPSG:4467 (UTM 21 N) | L'archipel |
+| Antilles | -1 500 000, 300 000 | EPSG:5490 (UTM 20 N) | Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy, à leur vraie distance |
+| Guyane | -1 500 000, 1 200 000 | EPSG:2972 (UTM 22 N) | Le département, environ 340 × 410 km |
+| Mayotte | 1 500 000, 600 000 | EPSG:4471 (UTM 38 S) | L'archipel et son lagon |
+| La Réunion | 1 500 000, 1 200 000 | EPSG:2975 (UTM 40 S) | L'île |
+
+Les quatre îles des Antilles partagent la même projection : un seul cadre suffit. Entre les cadres, de l'océan profond
+fabriqué par le plugin, sans appel au serveur. Aujourd'hui, hors emprise, le plugin pose de la plaine à -1 m.
+
+Le relief tient : le Piton des Neiges (3 071 m) arrive à Y 1135, sous le plafond de 2000.
+
+## Données
+
+| Donnée | Réunion | Guadeloupe | Martinique | Mayotte | Guyane | St-Pierre-et-M. |
+|---|---|---|---|---|---|---|
+| Relief RGE ALTI (WMS) | vérifié | vérifié, avec St-Martin et St-Barth | vérifié | vérifié | vérifié, côte et intérieur | vérifié |
+| BD TOPO 2026-09-15 (Mo) | 184 | 110, plus 4 et 5 | 94 | 30 | 100 | 7 |
+| Hauteur des arbres LiDAR | vérifié | vérifié, sauf St-Martin | rien | rien | rien | rien |
+| Végétation détaillée (WFS IGN) | CarHab, 67 671 polygones | carte 2024, 7 758 | carte 2022, 7 451 | carte 2023, 3 989 | non trouvée | non trouvée |
+| CORINE 2018 | vérifié | vérifié | vérifié | vérifié | image vide à l'intérieur | image vide |
+| Stations Météo-France proches | 40 | 2 | 13 | 5 | 10 | 1 |
+| Fonds marins | SHOM 100 m | EMODnet, SHOM 100 m | EMODnet, SHOM 100 m | SHOM 100 m | SHOM 100 m | EMODnet |
+
+- Toute la BD TOPO d'outre-mer pèse environ 0,5 Go à télécharger, contre 23,5 Gio pour la métropole.
+- Les MNT SHOM « HOMONIM » sont sous Licence Ouverte, en version `NM` (niveau moyen), la même que nos grilles
+  côtières : `fetch_coastal_dems.py` s'étend. EMODnet répond 404 en Guyane et à La Réunion.
+- Les stations sont comptées autour d'un point de la côte (1° de rayon, 3° en Guyane) ; il reste à voir lesquelles ont
+  une température et une pluie.
+
+### Ce qui manque
+
+- **Géologie.** Le BRGM n'offre pour l'outre-mer que des cartes imprimées en image. La lithologie au 1/1 000 000 est
+  vide là-bas et les archives 1/50 000 n'existent pas (404). Retenu : une petite table écrite à la main, par île
+  ou partie d'île : basalte et andésite pour les volcans, calcaire pour Grande-Terre et Marie-Galante, socle
+  granitique et schistes pour la Guyane. Les cartes imprimées servent de contrôle.
+- **Sols.** La carte INRAE ne couvre que la métropole. Sol déduit de la roche et de la pluie (terre rouge tropicale).
+- **Essences d'arbres.** La BD Forêt V2 est vide. L'essence vient du biome et de la carte de végétation.
+- **Corail.** Pas de source confirmée. L'Allen Coral Atlas (5 m) paraît le meilleur candidat ; sa licence et son
+  téléchargement restent à vérifier. À défaut, une règle : mer chaude, moins de 15 m de fond réel, près de la côte,
+  jamais en Guyane (eaux boueuses), et sur la seule côte ouest à La Réunion.
+
+## Du terrain au jeu
+
+Les pixels de biome gardent leur format : 18 identifiants sur 32 sont pris, il en reste 14.
+
+| Terrain | Source | Biome Minecraft |
+|---|---|---|
+| Forêt humide | formations végétales, CarHab, forêt BD TOPO | `jungle` ; `sparse_jungle` si ouverte ou en lisière |
+| Bambouseraies (Réunion) | CarHab « Bambou » | `bamboo_jungle` |
+| Mangrove | BD TOPO « Mangrove », formations « Mangrove » | `mangrove_swamp` |
+| Forêt sèche, savane, champs | formations, CORINE | `savanna` |
+| Forêt de montagne, fourrés d'altitude | altitude et pluie | `forest`, `windswept_hills` |
+| Laves récentes de la Fournaise | CORINE roche nue et position | sol en basalte, poches de lave |
+| Mer chaude peu profonde | profondeur | `warm_ocean`, coraux |
+| Mer chaude profonde | profondeur | `deep_lukewarm_ocean` |
+| Saint-Pierre-et-Miquelon | règles actuelles | biomes actuels, climat froid |
+
+- Les seuils de température actuels (étages de montagne) valent pour la métropole ; il faut une table de seuils par
+  zone climatique. Sous les tropiques, pas d'été sec méditerranéen, ni d'eau gelée.
+- Une variante de couleurs « tropicale » s'ajoute à `BiomeVariants`, avec la faune du lieu : perroquets et ocelots en
+  Guyane, tortues à Mayotte. Pas de panda.
+- Paper ne lance pas les décorations vanilla ici : arbres de jungle, palétuviers, lianes, cacao, bambou et coraux
+  sont à poser par `FranceBlockPopulator`, comme les arbres actuels. C'est le plus gros du travail en jeu.
+- Épaves et ruines (11.10) : ajouter `warm_ocean` à leurs mers.
+
+## Code
+
+### Plugin
+
+- `Territory` (nouveau) : code, projection, rectangle en blocs, origine. `Territory.at(x, z)` remplace les constantes
+  de `Lambert93Utils`, dont la conversion reste celle de la métropole. S'ajoute une conversion UTM (GRS 80), testée
+  contre des points connus.
+- `CachedGenerationService` : la requête porte `territory=<code>` ; hors de tout cadre, valeur « océan profond ».
+- `/tpgps`, `/tplieu`, `/posinfo`, `/ou`, `/rendermap` et le spawn : le territoire se déduit de la position ou des
+  coordonnées GPS. `/tpaddr` doit partir des coordonnées GPS de la réponse et non de son x, y.
+
+### Serveur
+
+- Paramètre `territory`, `FXX` par défaut : les appels actuels restent valables.
+- Données dans `$DATA_PATH/<code>/`, cache dans `cache/<couche>/<version>/<code>/`. La métropole ne bouge pas, donc
+  aucune tuile à refaire.
+- Les services sont des singletons liés à un dossier et à EPSG:2154 : ils deviennent une instance par territoire,
+  ouverte à la première demande. C'est la partie la plus risquée ; les tests de non-régression de la métropole
+  doivent rester identiques au pixel près.
+- Un territoire déclare ce qui lui manque (LiDAR, sols, géologie) et la couche prend sa valeur de repli, au lieu
+  d'empêcher le démarrage.
+- `fetch_bdtopo.py` accepte déjà `--zone D974`, mais cherche des archives `LAMB93` : lui apprendre `RGR92UTM40S`,
+  `RGAF09UTM20`, `UTM22RGFG95`, `RGM04UTM38S`, `RGSPM06U21`.
+
+## Étapes
+
+Chaque étape se teste et se publie seule.
+
+| Étape | Contenu | Effort |
+|---|---|---|
+| 1. Socle | `Territory`, UTM, paramètre serveur, océan entre les cadres. Seule la métropole existe, tuiles identiques | L |
+| 2. La Réunion | Relief, eau, mer, puis jungle et savane, Fournaise. Pilote : c'est le territoire le mieux couvert | L |
+| 3. Antilles | Mangrove, coraux, les quatre îles d'un coup | M |
+| 4. Mayotte | Lagon et barrière | S |
+| 5. Saint-Pierre-et-Miquelon | Presque aucune règle nouvelle | S |
+| 6. Guyane | Grande forêt, sans LiDAR : hauteur d'arbres tirée au sort de façon crédible, fleuves larges | M |
+
+L'étape 1 touche les deux dossiers et ne montre rien en jeu, mais tout le reste en dépend.
+
+## Décisions (22/12/2026)
+
+1. **Un seul monde**, les territoires posés au loin.
+2. **Terres voisines** : la mer à la place des îles étrangères (Dominique, Sainte-Lucie, partie néerlandaise de
+   Saint-Martin), une forêt plate de repli autour de la Guyane (Suriname, Brésil). Pas de relief mondial.
+3. **Géologie** : la table écrite à la main suffit.
+4. **Ordre** : La Réunion en premier ; la suite importe peu, celle du tableau ci-dessus convient.
