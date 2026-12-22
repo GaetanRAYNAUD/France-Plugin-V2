@@ -119,6 +119,15 @@ public enum Territory {
     }
 
     /**
+     * Whether a point without RGE ALTI lies in a neighbouring country to fill with forest rather than sea: Suriname west of the
+     * mouth of the Maroni, Brazil east and south of the Oyapock. Along the French coast the world model, too coarse, would
+     * leave strips of land in the sea.
+     */
+    public boolean isAbroad(double x, double y) {
+        return this == GUF && (x < 167_500 || x > 431_000 || y < 456_000);
+    }
+
+    /**
      * Whether the EMODnet bathymetry reaches the territory: metropolitan France and the Antilles only. At Saint-Pierre-et-Miquelon its
      * service answers, but with zeros.
      */

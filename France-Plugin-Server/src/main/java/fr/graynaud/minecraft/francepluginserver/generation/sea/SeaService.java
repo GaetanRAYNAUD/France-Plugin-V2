@@ -223,7 +223,9 @@ public final class SeaService {
                 // Overseas a whole tile can lie in a lagoon a metre or two deep, without any open sea to start from. No polder there:
                 // ground that low is the bed of the sea
                 boolean lagoon = this.territory != Territory.FXX && rge <= SURVEYED_SEA && bathymetry[i] <= 0
-                                 || this.territory == Territory.SPM && isFlat(elevation, x, y);
+                                 || this.territory == Territory.SPM && isFlat(elevation, x, y)
+                                 // The mouths of the great rivers of French Guiana, at exactly 0 m over whole tiles
+                                 || this.territory == Territory.GUF && rge == 0 && isFlat(elevation, x, y);
                 // Without EMODnet, the cells of 100 m of the SHOM model reach over the shore: not enough to call low ground sea
                 boolean openSea = bathymetry[i] <= OPEN_SEA && (this.territory.hasEmodnet() || rge < 0);
                 if (low[i] && (noData || openSea || lagoon)) {

@@ -112,7 +112,7 @@ public class WaterGeoPackageService implements GeoPackageService {
     private static final int DEFAULT_MAX_DEPTH = 3;
 
     /**
-     * Same for the « Retenue » of Saint-Pierre-et-Miquelon: the thousands of natural ponds of its peat bogs.
+     * Same for the « Retenue » of Saint-Pierre-et-Miquelon and French Guiana: thousands of natural ponds.
      */
     private static final int POND_MAX_DEPTH = 5;
 
@@ -197,7 +197,7 @@ public class WaterGeoPackageService implements GeoPackageService {
     private WaterGeoPackageService(Territory territory) {
         this.lakeBeds = LakeBedService.of(territory);
         this.overseas = territory != Territory.FXX;
-        this.ponds = territory == Territory.SPM;
+        this.ponds = territory == Territory.SPM || territory == Territory.GUF;
         GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("surface_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("surface_hydrographique");
 

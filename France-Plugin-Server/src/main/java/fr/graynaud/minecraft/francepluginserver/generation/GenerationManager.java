@@ -98,6 +98,7 @@ public class GenerationManager {
     }
 
     private void ground(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        IgnElevationService.of(this.territory).paintAbroad(boundingBox, graphics);
         this.vegetation.paint(boundingBox, graphics);
         this.sources.paint(boundingBox, graphics); //Before streams and water: a spring on them is covered
         this.streams.paint(boundingBox, graphics); //Before water: rivers keep their computed depth

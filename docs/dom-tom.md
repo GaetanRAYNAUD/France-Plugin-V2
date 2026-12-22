@@ -1,6 +1,6 @@
 # Conception : l'outre-mer (roadmap 9.4 et 11.8)
 
-État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion), 3 (Antilles), 4 (Mayotte) et 5 (Saint-Pierre-et-Miquelon) faites. Les données marquées « vérifié » ont été interrogées ce
+État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion), 3 (Antilles), 4 (Mayotte), 5 (Saint-Pierre-et-Miquelon) et 6 (Guyane) faites. Les données marquées « vérifié » ont été interrogées ce
 jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
 
 ## Ce qu'on veut
@@ -213,10 +213,24 @@ Le dernier n'existe pas pour Saint-Pierre-et-Miquelon. Les cartes de végétatio
 - **Biomes** : règles de la métropole, landes en `meadow`, sapins bas en `taiga` ; `cold_ocean` et `deep_cold_ocean`
   (identifiants 24 et 25). Variante `_cold` des biomes : herbe terne, lièvres et renards seulement.
 
+### Étape 6 : Guyane (faite le 22/12/2026)
+
+- **Pays voisins** : le RGE ALTI s'arrête à la frontière. Au Suriname et au Brésil (`Territory.isAbroad`), la forêt
+  continue sur le relief du modèle mondial de la NOAA, lisse, rehaussé d'au plus 20 m pour rejoindre le RGE ALTI, qui suit la
+  canopée ; la marche à la frontière atteint 8 blocs par endroits. Le WMS interpole entre le sol et l'absence de donnée : les
+  5 pixels du bord sont effacés avant (`IgnElevationService.trimBorder`).
+- **Cours d'eau** : un tronçon sur cinq est une « Retenue » ; sans eux, les criques étaient coupées. Les surfaces de même
+  nature ont 5 blocs de fond au plus.
+- **Embouchures** : les estuaires sont à exactement 0 m dans le RGE ALTI ; toute surface plate à 0 est de la mer
+  (`SeaService`), sinon la limite entre mer et rivière suivait les tuiles.
+- **Végétation** : jungle sans LiDAR (arbres de 14 à 36 m tirés au sort), savane sur les terrains ouverts, marais (rizières
+  et landes humides), mangrove de la côte, pas de coraux.
+- Reste visible : bancs de vase dessinés en escalier au bord de la mangrove (maille grossière du RGE ALTI).
+
 ## Décisions (22/12/2026)
 
 1. **Un seul monde**, les territoires posés au loin.
 2. **Terres voisines** : la mer à la place des îles étrangères (Dominique, Sainte-Lucie, partie néerlandaise de
-   Saint-Martin), une forêt plate de repli autour de la Guyane (Suriname, Brésil). Pas de relief mondial.
+   Saint-Martin), une forêt de repli autour de la Guyane (Suriname, Brésil), sur le relief grossier de la NOAA.
 3. **Géologie** : la table écrite à la main suffit.
 4. **Ordre** : La Réunion en premier ; la suite importe peu, celle du tableau ci-dessus convient.

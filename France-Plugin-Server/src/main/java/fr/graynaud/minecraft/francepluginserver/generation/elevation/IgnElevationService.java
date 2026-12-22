@@ -1,5 +1,9 @@
 package fr.graynaud.minecraft.francepluginserver.generation.elevation;
 
+import java.io.UncheckedIOException;
+import java.awt.Color;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.CoastalDemService;
+import fr.graynaud.minecraft.francepluginserver.generation.sea.BathymetryService;
 import fr.graynaud.minecraft.francepluginserver.PerTerritory;
 import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
@@ -109,6 +113,23 @@ public class IgnElevationService {
 
     private final StreamGeoPackageService streams;
 
+    /**
+     * Elevation (m) in the world model from which the ground of the neighbouring countries is land.
+     */
+    private static final float ABROAD_SHORE = 0.6f;
+
+    private static final float ABROAD_CANOPY = 20;
+
+    /**
+     * No ground of French Guiana reaches it (851 m).
+     */
+    private static final float MAX_GUIANA_ELEVATION = 1_000;
+
+    /**
+     * Pixels spoilt by the interpolation of the WMS around those without data.
+     */
+    private static final int BORDER_WIDTH = 5;
+
     private IgnElevationService(Territory territory) {
         this.territory = territory;
         this.water = WaterGeoPackageService.of(territory);
@@ -217,9 +238,78 @@ public class IgnElevationService {
     /**
      * The RGE ALTI elevation of {@code boundingBox} widened by {@link #FILTER_SIZE} pixels, in metres, rows from the north,
      * downloaded once into {@code cache/elevation_raw/}. Values below {@value #NO_DATA} are the RGE ALTI no-data value
-     * (far out at sea).
+     * (far out at sea). The land of the neighbours of French Guiana is filled in ({@link #fillAbroad}).
      */
     public float[][] raw(BoundingBox boundingBox) throws IOException {
+        float[][] data = download(boundingBox);
+        if (this.territory == Territory.GUF) {
+            fillAbroad(boundingBox, data);
+        }
+        return data;
+    }
+
+    /**
+     * Gives Suriname and Brazil, where the RGE ALTI has nothing, the relief of the world model of NOAA (coarse and smooth,
+     * {@link CoastalDemService}), so that the forest goes on beyond the border rivers.
+     *
+     * @return the pixels filled, laid out as the elevation; {@code null} when there is none
+     */
+    private boolean[][] fillAbroad(BoundingBox boundingBox, float[][] data) throws IOException {
+        int height = data.length;
+        int width = data[0].length;
+        double minX = boundingBox.getMinLongitude() - FILTER_SIZE;
+        double maxY = boundingBox.getMaxLatitude() + FILTER_SIZE;
+        float[] world = null;
+        boolean[][] filled = null;
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (data[y][x] > NO_DATA || !this.territory.isAbroad(minX + x, maxY - y)) {
+                    continue;
+                }
+                if (world == null) {
+                    world = BathymetryService.of(this.territory).elevations(boundingBox);
+                    CoastalDemService.of(this.territory).overlay(boundingBox, world);
+                    filled = new boolean[height][width];
+                }
+                float metres = world[y * width + x];
+                if (metres > ABROAD_SHORE) {
+                    // The RGE ALTI follows the top of the canopy there, some 20 m above the world model
+                    data[y][x] = metres + Math.min(ABROAD_CANOPY, metres / 2);
+                    filled[y][x] = true;
+                }
+            }
+        }
+        return filled;
+    }
+
+    /**
+     * Paints in forest the land of the neighbouring countries, before the layers of the BD TOPO, which stop at the border.
+     */
+    public void paintAbroad(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        if (this.territory != Territory.GUF) {
+            return;
+        }
+        boolean[][] filled;
+        try {
+            filled = fillAbroad(boundingBox, download(boundingBox));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (filled == null) {
+            return;
+        }
+        BufferedImage image = graphics.getPolygonImage();
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if (filled[y + FILTER_SIZE][x + FILTER_SIZE]) {
+                    image.setRGB(x, y, Color.GREEN.getRGB());
+                }
+            }
+        }
+    }
+
+    private float[][] download(BoundingBox boundingBox) throws IOException {
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * FILTER_SIZE;
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * FILTER_SIZE;
 
@@ -249,7 +339,43 @@ public class IgnElevationService {
         for (int y = 0; y < height; y++) {
             System.arraycopy(rawData, y * width, data[y], 0, width);
         }
+        if (this.territory == Territory.GUF) {
+            trimBorder(data);
+        }
         return data;
+    }
+
+    /**
+     * Clears the pixels next to those without data: the WMS interpolates between the ground and the no-data value there, which
+     * gives heights of thousands of metres either way.
+     */
+    private static void trimBorder(float[][] data) {
+        int height = data.length;
+        int width = data[0].length;
+        boolean[][] missing = new boolean[height][width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                missing[y][x] = !(data[y][x] > NO_DATA && data[y][x] < MAX_GUIANA_ELEVATION);
+            }
+        }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                boolean border = missing[y][x] && !(y > 0 && missing[y - 1][x] && y < height - 1 && missing[y + 1][x]
+                                                    && x > 0 && missing[y][x - 1] && x < width - 1 && missing[y][x + 1]);
+                if (!missing[y][x]) {
+                    continue;
+                }
+                data[y][x] = 10 * NO_DATA;
+                if (!border) {
+                    continue;
+                }
+                for (int j = Math.max(0, y - BORDER_WIDTH); j <= Math.min(height - 1, y + BORDER_WIDTH); j++) {
+                    for (int i = Math.max(0, x - BORDER_WIDTH); i <= Math.min(width - 1, x + BORDER_WIDTH); i++) {
+                        data[j][i] = 10 * NO_DATA;
+                    }
+                }
+            }
+        }
     }
 
     /**

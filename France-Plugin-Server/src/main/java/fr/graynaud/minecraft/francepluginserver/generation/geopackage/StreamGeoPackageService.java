@@ -34,6 +34,12 @@ public class StreamGeoPackageService implements GeoPackageService {
                                         + "AND persistance = 'Permanent' "
                                         + "AND nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé', 'Ravine')";
 
+    /**
+     * In French Guiana and Saint-Pierre-et-Miquelon, « Retenue » is also the nature of one natural reach in five: without
+     * them the streams are cut in pieces.
+     */
+    private static final String WHERE_WITH_POOLS = WHERE.replace("'Ravine'", "'Ravine', 'Retenue'");
+
     private static final String CENTER_LINES = "nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé', 'Ravine')";
 
     private static final Map<String, Paint> PAINTS = Map.of("Entre 5 et 15 m", paint(5),
@@ -42,6 +48,8 @@ public class StreamGeoPackageService implements GeoPackageService {
     private static final Paint DEFAULT_PAINT = paint(2);
 
     private final FeatureIndexManager indexer;
+
+    private final String where;
 
     private static final PerTerritory<StreamGeoPackageService> INSTANCES = new PerTerritory<>(StreamGeoPackageService::new);
 
@@ -53,6 +61,7 @@ public class StreamGeoPackageService implements GeoPackageService {
     }
 
     private StreamGeoPackageService(Territory territory) {
+        this.where = territory == Territory.GUF || territory == Territory.SPM ? WHERE_WITH_POOLS : WHERE;
         GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("troncon_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("troncon_hydrographique");
 
@@ -120,6 +129,6 @@ public class StreamGeoPackageService implements GeoPackageService {
 
     @Override
     public FeatureIndexResults search(BoundingBox boundingBox) {
-        return this.indexer.query(boundingBox, WHERE);
+        return this.indexer.query(boundingBox, this.where);
     }
 }
