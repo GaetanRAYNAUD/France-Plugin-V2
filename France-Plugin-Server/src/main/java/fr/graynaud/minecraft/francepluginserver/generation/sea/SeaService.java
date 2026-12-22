@@ -222,7 +222,8 @@ public final class SeaService {
                 low[i] = !coastline[i] && !green[i] && (noData || rge <= LOW || moved[i]);
                 // Overseas a whole tile can lie in a lagoon a metre or two deep, without any open sea to start from. No polder there:
                 // ground that low is the bed of the sea
-                boolean lagoon = this.territory != Territory.FXX && rge <= SURVEYED_SEA && bathymetry[i] <= 0;
+                boolean lagoon = this.territory != Territory.FXX && rge <= SURVEYED_SEA && bathymetry[i] <= 0
+                                 || this.territory == Territory.SPM && isFlat(elevation, x, y);
                 // Without EMODnet, the cells of 100 m of the SHOM model reach over the shore: not enough to call low ground sea
                 boolean openSea = bathymetry[i] <= OPEN_SEA && (this.territory.hasEmodnet() || rge < 0);
                 if (low[i] && (noData || openSea || lagoon)) {
@@ -340,6 +341,21 @@ public final class SeaService {
                 }
             }
         }
+    }
+
+    /**
+     * Whether the elevation is exactly the same all around: the RGE ALTI of Saint-Pierre-et-Miquelon draws the sea that way, at
+     * 0 or 0.3 m, harbours included.
+     */
+    private static boolean isFlat(float[][] elevation, int x, int y) {
+        float rge = elevation[y][x];
+        for (int step = 2; step <= 8; step += 3) {
+            if (x < step || y < step || x + step >= elevation[0].length || y + step >= elevation.length || elevation[y][x - step] != rge
+                || elevation[y][x + step] != rge || elevation[y - step][x] != rge || elevation[y + step][x] != rge) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

@@ -11,7 +11,11 @@ deleted (--keep keeps them). Only the ASCII grid is extracted from each archive,
 (7z on the PATH, or C:\\Program Files\\7-Zip\\7z.exe).
 
 --territory ANT, GUF, MYT or REU: the 100 m HOMONIM model of an overseas territory instead, written into
-<data folder>/<code>/coastal_dems/ (20 to 80 MB to download). There is none for Saint-Pierre-et-Miquelon.
+<data folder>/<code>/coastal_dems/ (20 to 80 MB to download).
+
+--territory SPM or GUF: also ocean.png, the NOAA mosaic of world elevation models (public domain), about 280 m, as EMODnet
+has nothing there: the whole sea of Saint-Pierre-et-Miquelon, which has no SHOM model, and in French Guiana the sea
+beyond the SHOM model and the land of Suriname and Brazil.
 
 Litto3D, the 1 m model of the same coasts, is not used: the SHOM serves it only as coloured WMS
 images, or as 1 km² tiles whose total is hundreds of GB.
@@ -52,6 +56,10 @@ OVERSEAS = {
     'MYT': {'mayotte': 'MNT_MAY100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_MAYOTTE_HOMONIM_NM'},
     'REU': {'reunion': 'MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM'},
 }
+OCEAN_URL = ('https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_all/ImageServer/exportImage?bbox={},{},{},{}'
+             '&bboxSR=4326&imageSR=4326&size={},{}&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&f=image')
+OCEAN_CELL = 0.0025
+OCEANS = {'SPM': (-57.2, 46.3, -55.4, 47.55), 'GUF': (-55.2, 1.6, -51.0, 6.3)}  # west, south, east, north
 OFFSET = 20000  # Stored value = decimetres + OFFSET: from -1,999.9 m to +4,553.5 m, 0 for no data
 
 
@@ -153,14 +161,57 @@ def convert(grid, target):
     print(f'  {target.stem}: {width}×{height} cells of {cell}°, {valid} with data')
 
 
+def read_tiff(content):
+    """Width, height and rows of an uncompressed 32-bit float TIFF, in strips or tiles."""
+    order = '<' if content[:2] == b'II' else '>'
+    start = struct.unpack(order + 'I', content[4:8])[0]
+    tags = {}
+    for i in range(struct.unpack(order + 'H', content[start:start + 2])[0]):
+        entry = start + 2 + 12 * i
+        tag, kind, count = struct.unpack(order + 'HHI', content[entry:entry + 8])
+        if kind in (3, 4):  # 16 or 32-bit integers
+            size = count * (2 if kind == 3 else 4)
+            offset = entry + 8 if size <= 4 else struct.unpack(order + 'I', content[entry + 8:entry + 12])[0]
+            tags[tag] = struct.unpack(f'{order}{count}{"H" if kind == 3 else "I"}', content[offset:offset + size])
+    if tags.get(259, (1,))[0] != 1 or tags[258][0] != 32:
+        sys.exit('The NOAA server did not send an uncompressed 32-bit TIFF')
+    width, height = tags[256][0], tags[257][0]
+    tiled = 322 in tags
+    block_width, block_height = (tags[322][0], tags[323][0]) if tiled else (width, tags[278][0])
+    offsets = tags[324 if tiled else 273]
+    rows = [array('f', bytes(4 * width)) for _ in range(height)]
+    index = 0
+    for top in range(0, height, block_height):
+        for left in range(0, width, block_width):
+            for y in range(min(block_height, height - top)):
+                offset = offsets[index] + 4 * y * block_width
+                values = struct.unpack(f'{order}{block_width}f', content[offset:offset + 4 * block_width])
+                rows[top + y][left:left + block_width] = array('f', values[:width - left])
+            index += 1
+    return width, height, rows
+
+
+def fetch_ocean(bounds, target):
+    west, south, east, north = bounds
+    size = round((east - west) / OCEAN_CELL), round((north - south) / OCEAN_CELL)
+    source = OCEAN_URL.format(*bounds, *size)
+    print('Downloading', source)
+    # curl checks the certificate against the system's own store: that of Python, out of date on Windows, refuses it
+    answer = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time', '120', source], check=True, stdout=subprocess.PIPE)
+    width, height, rows = read_tiff(answer.stdout)
+    if (width, height) != size:
+        sys.exit(f'The NOAA server sent {width}×{height} cells instead of {size[0]}×{size[1]}')
+    write_png(target.with_suffix('.png'), width, height,
+              [array('H', (0 if abs(v) > 12000 else min(65535, max(1, round(v * 10) + OFFSET)) for v in row)) for row in rows])
+    target.with_suffix('.json').write_text(json.dumps({'west': west, 'north': north, 'cell': OCEAN_CELL, 'width': width, 'height': height}))
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1].startswith('--'):
         sys.exit(__doc__)
     territories = tool('territories')
     code = territories.territory(sys.argv[2:])
-    if code and code not in OVERSEAS:
-        sys.exit(f'No SHOM model for {code}: EMODnet alone')
-    zones = OVERSEAS[code] if code else ZONES
+    zones = OVERSEAS.get(code, {}) if code else ZONES
     data = territories.folder(sys.argv[1], code)
     keep = '--keep' in sys.argv[2:]
     downloads = data / 'downloads' / 'shom_coastal'
@@ -178,10 +229,13 @@ def main():
         convert(extract_grid(archive, extracted), output / zone)
         shutil.rmtree(extracted)
 
+    if code in OCEANS and not (output / 'ocean.json').exists():
+        fetch_ocean(OCEANS[code], output / 'ocean')
+
     if not keep:
-        shutil.rmtree(downloads)
+        shutil.rmtree(downloads, ignore_errors=True)
     size = sum(f.stat().st_size for f in output.iterdir())
-    print(f'Done: {len(zones)} zones in {output}, {size / 1e6:.0f} MB')
+    print(f'Done: {len(list(output.glob("*.json")))} zones in {output}, {size / 1e6:.0f} MB')
 
 
 if __name__ == '__main__':

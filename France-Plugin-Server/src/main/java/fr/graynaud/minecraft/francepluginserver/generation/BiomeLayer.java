@@ -35,7 +35,7 @@ public final class BiomeLayer {
         PLAINS(0), RIVER(1), SWAMP(2), BEACH(3), STONY_SHORE(4), FOREST(5), TAIGA(6), MEADOW(7), GROVE(8), STONY_PEAKS(9),
         JAGGED_PEAKS(10), FROZEN_PEAKS(11), WINDSWEPT_HILLS(12), OCEAN(13), DEEP_OCEAN(14), LUKEWARM_OCEAN(15),
         DEEP_LUKEWARM_OCEAN(16), FROZEN_RIVER(17), JUNGLE(18), SPARSE_JUNGLE(19), BAMBOO_JUNGLE(20), MANGROVE_SWAMP(21), SAVANNA(22),
-        WARM_OCEAN(23);
+        WARM_OCEAN(23), COLD_OCEAN(24), DEEP_COLD_OCEAN(25);
 
         private final int id;
 
@@ -173,6 +173,9 @@ public final class BiomeLayer {
                     biome = TropicalBiomes.biome(territory, rgb, corine[y][x], celsius, rain, formations[y][x], reefs);
                 } else {
                     biome = biome(rgb, corine[y][x], celsius + exposure(elevation, x, y), mediterranean);
+                    if (territory == Territory.SPM) { // The Labrador Current
+                        biome = biome == Biome.OCEAN ? Biome.COLD_OCEAN : biome == Biome.DEEP_OCEAN ? Biome.DEEP_COLD_OCEAN : biome;
+                    }
                 }
                 image.setRGB(x, y, red << 16 | green << 8 | essences[y][x] << 5 | biome.id());
             }

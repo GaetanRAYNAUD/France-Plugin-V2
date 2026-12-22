@@ -100,6 +100,10 @@ public final class BiomeVariants {
         DRY("_dry", "#aeb25e", "#8c9b48"),
         MOUNTAIN("_mountain", "#6a9a50", "#4b7a33"),
         /**
+         * Saint-Pierre-et-Miquelon: subarctic heaths, bogs and stunted firs.
+         */
+        COLD("_cold", "#8a9a5b", "#5f7a4a"),
+        /**
          * The tropical islands: Antilles, Réunion, Mayotte.
          */
         TROPICAL("_tropical", "#5fc03a", "#3fa82a"),
@@ -127,6 +131,9 @@ public final class BiomeVariants {
         public static Climate of(Territory territory, float altitude, int vegetation) {
             if (territory != null && territory.isTropical()) {
                 return territory == Territory.GUF ? AMAZON : TROPICAL;
+            }
+            if (territory == Territory.SPM) {
+                return COLD;
             }
             if (altitude >= BiomeVariants.MOUNTAIN) {
                 return MOUNTAIN;
@@ -355,7 +362,7 @@ public final class BiomeVariants {
         boolean changed = false;
         for (String tagName : List.of("spawns_warm_variant_farm_animals", "spawns_cold_variant_farm_animals", "spawns_warm_variant_frogs",
                                       "spawns_cold_variant_frogs")) {
-            List<Climate> climates = tagName.contains("warm") ? List.of(Climate.DRY, Climate.TROPICAL, Climate.AMAZON) : List.of(Climate.MOUNTAIN);
+            List<Climate> climates = tagName.contains("warm") ? List.of(Climate.DRY, Climate.TROPICAL, Climate.AMAZON) : List.of(Climate.MOUNTAIN, Climate.COLD);
             Path file = tags.resolve(tagName + ".json");
             if (!wildlife) {
                 changed |= Files.deleteIfExists(file);
@@ -485,7 +492,9 @@ public final class BiomeVariants {
             animals.addAll((climate == Climate.AMAZON ? AMAZON_ANIMALS : TROPICAL_ANIMALS).getOrDefault(base, List.of()));
         } else {
             animals.addAll(Objects.requireNonNull(ANIMALS.get(base)));
-            animals.addAll(WILD_FARM_ANIMALS.getOrDefault(base, List.of()));
+            if (climate != Climate.COLD) { // No wild boar nor pheasant there: hares and foxes
+                animals.addAll(WILD_FARM_ANIMALS.getOrDefault(base, List.of()));
+            }
         }
         if (climate == Climate.MOUNTAIN) {
             animals.addAll(MOUNTAIN_ANIMALS.getOrDefault(base, List.of()));

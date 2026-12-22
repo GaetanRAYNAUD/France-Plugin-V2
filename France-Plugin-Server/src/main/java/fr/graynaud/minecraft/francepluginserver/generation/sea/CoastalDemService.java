@@ -269,10 +269,10 @@ public final class CoastalDemService {
     }
 
     /**
-     * Lays the grid where there is no other bathymetry to fade into: in full up to the last cell with data, from those of the
-     * four cells around the point that have some.
+     * Lays the grid where there is no EMODnet to fade into: in full up to the last cell with data, from those of the four cells
+     * around the point that have some. It only fades at the border of its rectangle, into the coarser grid below.
      *
-     * @return 1 where the grid has data, 0 elsewhere
+     * @return the weight of the grid, 0 where it has no data, 1 away from its border
      */
     private static double lay(Grid grid, double latitude, double longitude, float[] elevations, int pixel) {
         Header header = grid.header();
@@ -288,16 +288,18 @@ public final class CoastalDemService {
         for (int i = 0; i < 4; i++) {
             int value = grid.value(column + i % 2, row + i / 2);
             if (value != 0) {
-                double weight = (i % 2 == 0 ? 1 - tx : tx) * (i / 2 == 0 ? 1 - ty : ty);
-                sum += weight * (value - OFFSET) / 10.0;
-                weights += weight;
+                double share = (i % 2 == 0 ? 1 - tx : tx) * (i / 2 == 0 ? 1 - ty : ty);
+                sum += share * (value - OFFSET) / 10.0;
+                weights += share;
             }
         }
         if (weights <= 0) {
             return 0;
         }
-        elevations[pixel] = (float) (sum / weights);
-        return 1;
+        double border = Math.min(Math.min(fx, header.width() - 1 - fx), Math.min(fy, header.height() - 1 - fy));
+        double weight = Math.clamp(border / BLEND, 0, 1);
+        elevations[pixel] = (float) (sum / weights * weight + elevations[pixel] * (1 - weight));
+        return weight;
     }
 
     private static double lerp(double[] values, int node, int nodesX, double u, double v) {

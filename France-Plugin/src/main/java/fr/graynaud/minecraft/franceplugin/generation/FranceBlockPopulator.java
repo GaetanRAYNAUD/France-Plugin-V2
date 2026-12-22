@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
@@ -268,7 +269,7 @@ public class FranceBlockPopulator extends BlockPopulator {
                     }
 
                     int vegetation = VEGETATION_SERVICE.getData(blockPos);
-                    int canopy = VegetationService.canopy(vegetation);
+                    int canopy = canopy(blockPos, vegetation);
                     int essence = VegetationService.essence(vegetation);
                     TreeType treeType = canopy >= 0 && canopy < MIN_CANOPY ? null : getTreeType(ground, random, canopy);
                     if (treeType == null) {
@@ -810,6 +811,15 @@ public class FranceBlockPopulator extends BlockPopulator {
     /**
      * Tree species for a ground colour, or {@code null} when that ground has no tree.
      */
+    /**
+     * Height of the vegetation in metres, -1 when unknown. The firs of Saint-Pierre-et-Miquelon, that no LiDAR has measured, are
+     * stunted by the wind.
+     */
+    static int canopy(BlockPos pos, int vegetation) {
+        int measured = VegetationService.canopy(vegetation);
+        return measured < 0 && Territory.at(pos.getX(), pos.getZ()) == Territory.SPM ? LOW_CANOPY - 1 : measured;
+    }
+
     /**
      * @param canopy measured height of the vegetation in metres, -1 without data (roadmap 7.2)
      */

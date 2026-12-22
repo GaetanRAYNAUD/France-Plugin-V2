@@ -225,7 +225,7 @@ final class LodTile {
                     continue;
                 }
                 int vegetation = VegetationService.getInstance().getData(pos);
-                int canopy = VegetationService.canopy(vegetation);
+                int canopy = FranceBlockPopulator.canopy(pos, vegetation);
                 if (canopy < 0 || canopy >= FranceBlockPopulator.MIN_CANOPY) {
                     tree(x, z, ground, VegetationService.essence(vegetation), canopy, random);
                 }

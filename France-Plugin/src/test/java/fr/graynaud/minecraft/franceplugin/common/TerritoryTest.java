@@ -66,5 +66,6 @@ class TerritoryTest {
         assertEquals(Territory.REU, Territory.ofTile(1_499_136, 1_199_104, 1024));
         assertEquals(Territory.ANT, Territory.ofTile(-1_500_160, 299_008, 1024));
         assertEquals(Territory.MYT, Territory.ofTile(1_499_136, 599_040, 1024));
+        assertEquals(Territory.SPM, Territory.ofTile(-1_500_160, -300_032, 1024));
     }
 }

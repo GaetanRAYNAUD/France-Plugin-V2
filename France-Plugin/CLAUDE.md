@@ -24,7 +24,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/terrain/GeologyService` — roche et sol par bloc (couche `geology`).
 - `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4),
   remplacés par leur variante régionale de `generation/BiomeVariants` (couleurs de l'herbe et des feuilles par climat,
-  faune sauvage) : variantes écrites au démarrage dans le datapack (`france:<biome>[_rainy|_dry|_mountain|_tropical|_amazon]`), copiées des
+  faune sauvage) : variantes écrites au démarrage dans le datapack (`france:<biome>[_rainy|_dry|_mountain|_cold|_tropical|_amazon]`), copiées des
   biomes vanilla du jar du serveur.
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
   nombre de filons selon la roche), posés par `generateSurface`.

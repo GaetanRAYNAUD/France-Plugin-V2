@@ -92,7 +92,7 @@ public final class UndergroundStructures {
 
     private static final int RUIN_SEPARATION = 32;
 
-    private static final List<String> COLD_SEAS = List.of("minecraft:ocean", "minecraft:deep_ocean");
+    private static final List<String> COLD_SEAS = List.of("minecraft:ocean", "minecraft:deep_ocean", "minecraft:cold_ocean", "minecraft:deep_cold_ocean");
 
     private static final List<String> WARM_SEAS = List.of("minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:warm_ocean");
 

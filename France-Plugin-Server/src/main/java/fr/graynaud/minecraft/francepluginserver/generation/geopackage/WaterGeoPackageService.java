@@ -111,6 +111,11 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     private static final int DEFAULT_MAX_DEPTH = 3;
 
+    /**
+     * Same for the « Retenue » of Saint-Pierre-et-Miquelon: the thousands of natural ponds of its peat bogs.
+     */
+    private static final int POND_MAX_DEPTH = 5;
+
     private static final double DEPTH_PER_BLOCK = 0.3;
 
     /**
@@ -187,9 +192,12 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     private final boolean overseas;
 
+    private final boolean ponds;
+
     private WaterGeoPackageService(Territory territory) {
         this.lakeBeds = LakeBedService.of(territory);
         this.overseas = territory != Territory.FXX;
+        this.ponds = territory == Territory.SPM;
         GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("surface_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("surface_hydrographique");
 
@@ -220,7 +228,7 @@ public class WaterGeoPackageService implements GeoPackageService {
 
             String nature = (String) row.getValue("nature");
             boolean flowing = nature != null && FLOWING_NATURES.contains(nature);
-            Surface surface = new Surface(flowing ? null : medianLevel(multiPolygon, "Lac".equals(nature) ? MAX_LAKE_SPREAD : MAX_FLAT_SPREAD), nature == null ? DEFAULT_MAX_DEPTH : MAX_DEPTHS.getOrDefault(nature, DEFAULT_MAX_DEPTH),
+            Surface surface = new Surface(flowing ? null : medianLevel(multiPolygon, "Lac".equals(nature) ? MAX_LAKE_SPREAD : MAX_FLAT_SPREAD), maxDepth(nature),
                                           MARSH_NATURE.equals(nature));
 
             int id = nextId++;
@@ -242,6 +250,13 @@ public class WaterGeoPackageService implements GeoPackageService {
         }
 
         return new Surfaces(pixels, width, height, surfaces);
+    }
+
+    private int maxDepth(String nature) {
+        if (nature == null) {
+            return DEFAULT_MAX_DEPTH;
+        }
+        return this.ponds && "Retenue".equals(nature) ? POND_MAX_DEPTH : MAX_DEPTHS.getOrDefault(nature, DEFAULT_MAX_DEPTH);
     }
 
     /**

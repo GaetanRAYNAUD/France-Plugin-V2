@@ -24,7 +24,7 @@ public enum Territory {
             return Lambert93Utils.wgs84ToLambert(latitude, longitude);
         }
     }),
-    SPM("Saint-Pierre-et-Miquelon", "UTM 21 N", 4467, -1_500_000, -300_000, 555_000, 5_199_000, 51_200, 51_200, false, new UtmProjection(-57, false)),
+    SPM("Saint-Pierre-et-Miquelon", "UTM 21 N", 4467, -1_500_000, -300_000, 555_000, 5_199_000, 51_200, 51_200, true, new UtmProjection(-57, false)),
     ANT("Antilles", "UTM 20 N", 5490, -1_500_000, 300_000, 610_000, 1_798_000, 160_000, 240_000, true, new UtmProjection(-63, false)),
     GUF("Guyane", "UTM 22 N", 2972, -1_500_000, 1_200_000, 265_000, 440_000, 200_000, 230_000, false, new UtmProjection(-51, false)),
     MYT("Mayotte", "UTM 38 S", 4471, 1_500_000, 600_000, 516_000, 8_585_000, 51_200, 51_200, true, new UtmProjection(45, true)),

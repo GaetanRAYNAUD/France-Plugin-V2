@@ -119,10 +119,11 @@ public enum Territory {
     }
 
     /**
-     * Whether the EMODnet bathymetry reaches the territory: neither the Indian Ocean nor French Guiana.
+     * Whether the EMODnet bathymetry reaches the territory: metropolitan France and the Antilles only. At Saint-Pierre-et-Miquelon its
+     * service answers, but with zeros.
      */
     public boolean hasEmodnet() {
-        return this != REU && this != MYT && this != GUF;
+        return this == FXX || this == ANT;
     }
 
     /**

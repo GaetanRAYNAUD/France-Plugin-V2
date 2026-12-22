@@ -1,6 +1,6 @@
 # Conception : l'outre-mer (roadmap 9.4 et 11.8)
 
-État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion), 3 (Antilles) et 4 (Mayotte) faites. Les données marquées « vérifié » ont été interrogées ce
+État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion), 3 (Antilles), 4 (Mayotte) et 5 (Saint-Pierre-et-Miquelon) faites. Les données marquées « vérifié » ont été interrogées ce
 jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
 
 ## Ce qu'on veut
@@ -62,7 +62,7 @@ Le relief tient : le Piton des Neiges (3 071 m) arrive à Y 1135, sous le plafon
 | Végétation détaillée (WFS IGN) | CarHab, 67 671 polygones | carte 2024, 7 758 | carte 2022, 7 451 | carte 2023, 3 989 | non trouvée | non trouvée |
 | CORINE 2018 | vérifié | vérifié | vérifié | vérifié | image vide à l'intérieur | image vide |
 | Stations Météo-France proches | 40 | 2 | 13 | 5 | 10 | 1 |
-| Fonds marins | SHOM 100 m | EMODnet, SHOM 100 m | EMODnet, SHOM 100 m | SHOM 100 m | SHOM 100 m | EMODnet |
+| Fonds marins | SHOM 100 m | EMODnet, SHOM 100 m | EMODnet, SHOM 100 m | SHOM 100 m | SHOM 100 m, NOAA | NOAA |
 
 - Toute la BD TOPO d'outre-mer pèse environ 0,5 Go à télécharger, contre 23,5 Gio pour la métropole.
 - Les MNT SHOM « HOMONIM » sont sous Licence Ouverte, en version `NM` (niveau moyen), la même que nos grilles
@@ -201,6 +201,17 @@ Le dernier n'existe pas pour Saint-Pierre-et-Miquelon. Les cartes de végétatio
 - **Limite** : là où le LiDAR s'arrête, le passage à la grille de 100 m peut laisser une petite marche au fond du lagon.
 - **Biomes** : savane sur les terrains ouverts (moins de 1 800 mm de pluie), jungle en forêt, `windswept_hills` sur les
   padzas (sols nus).
+
+### Étape 5 : Saint-Pierre-et-Miquelon (faite le 22/12/2026)
+
+- **Fonds marins** : EMODnet y répond, mais ne renvoie que des zéros. Modèle mondial de la NOAA (domaine public, environ
+  280 m) dans `coastal_dems/ocean.png`, écrit par `fetch_coastal_dems.py --territory SPM`. Le fond reste grossier près des
+  côtes : un bloc d'eau là où la maille déborde sur la terre.
+- **Mer** : le RGE ALTI la dessine parfaitement plate, à 0 ou 0,3 m. Toute surface plate à 0,5 m ou moins est de la mer
+  (`SeaService.isFlat`), sinon le port restait à sec ; quelques étangs au bord de l'eau deviennent aussi de la mer.
+- **Étangs** : les « Retenue » de la BD TOPO sont ici les étangs naturels des tourbières, 5 blocs de fond au plus.
+- **Biomes** : règles de la métropole, landes en `meadow`, sapins bas en `taiga` ; `cold_ocean` et `deep_cold_ocean`
+  (identifiants 24 et 25). Variante `_cold` des biomes : herbe terne, lièvres et renards seulement.
 
 ## Décisions (22/12/2026)
 
