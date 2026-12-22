@@ -228,7 +228,7 @@ public class IgnElevationService {
                 rawTempFile -> HTTP_CLIENT.execute(new HttpGet(
                         // One pixel per metre: the BBOX spans exactly width × height metres, so that each pixel is sampled at
                         // the centre of its block, like the vector layers drawn with Java2D.
-                        ROOT_URL + "&LAYERS=" + this.territory.elevationLayers() + "&CRS=" + this.territory.elevationCrs() + "&WIDTH=" + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
+                        ROOT_URL + "&LAYERS=" + this.territory.elevationLayer(boundingBox) + "&CRS=" + this.territory.elevationCrs() + "&WIDTH=" + width + "&HEIGHT=" + height + "&BBOX=" + (boundingBox.getMinLongitude() - FILTER_SIZE) + "," +
                         (boundingBox.getMinLatitude() - FILTER_SIZE) + "," + (boundingBox.getMaxLongitude() + FILTER_SIZE) + "," +
                         (boundingBox.getMaxLatitude() + FILTER_SIZE)), response -> {
                     if (response.getCode() != 200) {

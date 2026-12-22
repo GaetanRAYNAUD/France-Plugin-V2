@@ -17,6 +17,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TerritoryTest {
 
+    @Test
+    void oneElevationLayerPerIsland() {
+        assertTrue(Territory.ANT.elevationLayer(new BoundingBox(700_000, 1_620_000, 701_024, 1_621_024)).contains("MTQ"));
+        assertTrue(Territory.ANT.elevationLayer(new BoundingBox(655_000, 1_795_000, 656_024, 1_796_024)).contains("GLP"));
+    }
+
     @ParameterizedTest
     @CsvSource(textBlock = """
             FXX, 46.5,       3,          700000,    6600000

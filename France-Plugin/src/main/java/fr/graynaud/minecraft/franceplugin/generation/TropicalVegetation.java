@@ -40,7 +40,7 @@ final class TropicalVegetation {
 
     private static final int DRY_FOREST_RARITY = 50;
 
-    private static final int MANGROVE_RARITY = 30;
+    private static final int MANGROVE_RARITY = 18;
 
     /**
      * Same in an open forest.

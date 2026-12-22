@@ -42,7 +42,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/FranceBlockPopulator` — arbres (essence de la BD Forêt V2, sinon selon la nature de forêt, taille selon la hauteur LiDAR de
   `terrain/VegetationService`), nids d'abeilles, sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,
   lacs gelés, dunes, buissons,
-  canne à sucre selon la couleur de sol, herbes, fleurs et fougères selon le biome.
+  canne à sucre au bord de l'eau douce, herbes, fleurs et fougères selon le biome.
 - `generation/TropicalVegetation` et `CoralReefs` — arbres, herbes et coraux des territoires tropicaux, à la place des
   plantes de `FranceBlockPopulator` ; `generation/TerritoryData` — listes lues une fois par territoire (grottes, arbres, sites).
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le

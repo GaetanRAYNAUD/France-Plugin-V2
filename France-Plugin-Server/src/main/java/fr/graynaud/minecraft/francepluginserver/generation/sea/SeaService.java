@@ -1,5 +1,7 @@
 package fr.graynaud.minecraft.francepluginserver.generation.sea;
 
+import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.geopackage.VegetationGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.PerTerritory;
 import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
@@ -200,6 +202,7 @@ public final class SeaService {
         float[] bathymetry = BathymetryService.of(this.territory).elevations(boundingBox);
         boolean[] measured = CoastalDemService.of(this.territory).overlay(boundingBox, bathymetry);
         boolean[] coastline = coastline(area, width, height);
+        boolean[] green = this.territory == Territory.FXX ? new boolean[width * height] : green(area, width, height);
 
         boolean[] low = new boolean[width * height];
         boolean[] moved = new boolean[width * height];
@@ -215,7 +218,7 @@ public final class SeaService {
                 boolean noData = !(rge > IgnElevationService.NO_DATA);
                 // A bank of the RGE ALTI that the SHOM coastal model finds under water has moved since (Arcachon passes)
                 moved[i] = measured != null && measured[i] && bathymetry[i] <= SURVEYED_SEA && rge <= MOVED_BANK;
-                low[i] = !coastline[i] && (noData || rge <= LOW || moved[i]);
+                low[i] = !coastline[i] && !green[i] && (noData || rge <= LOW || moved[i]);
                 // Overseas a whole tile can lie in a lagoon a metre or two deep, without any open sea to start from. No polder there:
                 // ground that low is the bed of the sea
                 boolean lagoon = this.territory != Territory.FXX && rge <= SURVEYED_SEA && bathymetry[i] <= 0;
@@ -244,7 +247,7 @@ public final class SeaService {
             int x = i % width;
             int y = i / width;
             float rge = elevation[y][x];
-            if (coastline[i] && (!(rge > IgnElevationService.NO_DATA) || rge <= LOW || moved[i])) {
+            if (coastline[i] && !green[i] && (!(rge > IgnElevationService.NO_DATA) || rge <= LOW || moved[i])) {
                 for (int n : new int[]{x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1}) {
                     if (n >= 0 && sea[n]) {
                         line[i] = true;
@@ -332,6 +335,27 @@ public final class SeaService {
                 }
             }
         }
+    }
+
+    /**
+     * Overseas: the mangroves and the other vegetated ground. They lie at the level of the sea, which would drown them, and the
+     * coastline of the BD TOPO does not go around the mangroves.
+     */
+    private boolean[] green(BoundingBox area, int width, int height) {
+        FeatureTileGraphics graphics = new FeatureTileGraphics(width, height);
+        VegetationGeoPackageService.of(this.territory).paintCover(area, graphics);
+        WaterGeoPackageService.of(this.territory).paintMangroves(area, graphics);
+        BufferedImage image = graphics.createImage();
+        graphics.dispose();
+
+        boolean[] green = new boolean[width * height];
+        if (image != null) {
+            int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+            for (int i = 0; i < pixels.length; i++) {
+                green[i] = pixels[i] >>> 24 != 0;
+            }
+        }
+        return green;
     }
 
     /**

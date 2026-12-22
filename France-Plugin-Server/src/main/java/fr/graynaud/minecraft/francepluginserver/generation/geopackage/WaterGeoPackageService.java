@@ -244,12 +244,19 @@ public class WaterGeoPackageService implements GeoPackageService {
         return new Surfaces(pixels, width, height, surfaces);
     }
 
+    /**
+     * Draws the mangroves, which the BD TOPO overseas counts among the water surfaces too.
+     */
+    public void paintMangroves(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        GeopackageUtils.drawImage(boundingBox, this.indexer.query(true, boundingBox, MANGROVE_WHERE), graphics,
+                                  new Paint(VegetationGeoPackageService.MANGROVE_COLOR, 0));
+    }
+
     @Override
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         if (this.overseas) { // Before the water, which runs through them
             GeopackageUtils.drawImage(boundingBox, this.indexer.query(true, boundingBox, DRY_BED_WHERE), graphics, new Paint(Color.GRAY, 0));
-            GeopackageUtils.drawImage(boundingBox, this.indexer.query(true, boundingBox, MANGROVE_WHERE), graphics,
-                                      new Paint(VegetationGeoPackageService.MANGROVE_COLOR, 0));
+            paintMangroves(boundingBox, graphics);
         }
 
         Surfaces surfaces = draw(boundingBox, DEPTH_MARGIN);

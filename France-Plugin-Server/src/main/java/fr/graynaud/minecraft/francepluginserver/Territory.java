@@ -23,7 +23,7 @@ public enum Territory {
     SPM("EPSG:4467", around(555_000, 5_199_000, 51_200, 51_200), new Utm(-57, false), "RGEALTI-MNT_PYR-ZIP_SPM_RGSPM06U21_WMS", "EPSG:4467", null),
     /** Guadeloupe, Martinique, Saint-Martin and Saint-Barthélemy. */
     ANT("EPSG:5490", around(610_000, 1_798_000, 160_000, 240_000), new Utm(-63, false),
-        "RGEALTI-MNT_PYR-ZIP_GLP_WGS84UTM20_WMS,RGEALTI-MNT_PYR-ZIP_MTQ_WGS84UTM20_WMS", "EPSG:5490", "WGS84G"),
+        "RGEALTI-MNT_PYR-ZIP_GLP_WGS84UTM20_WMS", "EPSG:5490", "WGS84G"),
     /** French Guiana. */
     GUF("EPSG:2972", around(265_000, 440_000, 200_000, 230_000), new Utm(-51, false), "RGEALTI-MNT_PYR-ZIP_GUF_UTM22RGFG95_WMS", "EPSG:2972", null),
     /** Mayotte. */
@@ -37,17 +37,22 @@ public enum Territory {
 
     private final Projection projection;
 
-    private final String elevationLayers;
+    /**
+     * Northing between Martinique and Guadeloupe, in Dominica.
+     */
+    private static final double NORTH_OF_MARTINIQUE = 1_710_000;
+
+    private final String elevationLayer;
 
     private final String elevationCrs;
 
     private final String canopyGrid;
 
-    Territory(String epsg, BoundingBox bounds, Projection projection, String elevationLayers, String elevationCrs, String canopyGrid) {
+    Territory(String epsg, BoundingBox bounds, Projection projection, String elevationLayer, String elevationCrs, String canopyGrid) {
         this.epsg = epsg;
         this.bounds = bounds;
         this.projection = projection;
-        this.elevationLayers = elevationLayers;
+        this.elevationLayer = elevationLayer;
         this.elevationCrs = elevationCrs;
         this.canopyGrid = canopyGrid;
     }
@@ -87,10 +92,12 @@ public enum Territory {
     }
 
     /**
-     * RGE ALTI layers of the WMS-R, separated by commas, and the coordinate system to ask them in.
+     * RGE ALTI layer of the WMS-R that covers {@code boundingBox}, to ask for in {@link #elevationCrs()}.
      */
-    public String elevationLayers() {
-        return this.elevationLayers;
+    public String elevationLayer(BoundingBox boundingBox) {
+        // One layer for Martinique, one for the other islands. Never both in a request: the « no data » of the last one
+        // covers the land of the first
+        return this == ANT && boundingBox.getMaxLatitude() < NORTH_OF_MARTINIQUE ? "RGEALTI-MNT_PYR-ZIP_MTQ_WGS84UTM20_WMS" : this.elevationLayer;
     }
 
     public String elevationCrs() {

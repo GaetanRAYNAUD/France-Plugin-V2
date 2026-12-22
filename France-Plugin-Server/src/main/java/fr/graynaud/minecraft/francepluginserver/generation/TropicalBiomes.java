@@ -28,6 +28,16 @@ final class TropicalBiomes {
     static final double HEATH_LINE = 13.5;
 
     /**
+     * Same for the thickets and grasses of the wind-beaten tops of the Antilles: from about 900 m (La Soufrière, Pelée).
+     */
+    static final double WINDY_TOP = 20.5;
+
+    /**
+     * Annual mean temperature (°C) below which no open ground is a savanna, unless a map says that it is dry: from about 500 m.
+     */
+    static final double UPLAND = 22.5;
+
+    /**
      * Annual precipitation (mm) below which a forest that no map describes is a dry one.
      */
     static final double DRY_FOREST_RAIN = 1300;
@@ -135,11 +145,16 @@ final class TropicalBiomes {
         if (formation == Formation.BAMBOO) {
             return Biome.BAMBOO_JUNGLE;
         }
-        if (temperature < HEATH_LINE) {
+        boolean windyTop = territory == Territory.ANT && temperature < WINDY_TOP && (formation == Formation.THICKET || formation == Formation.GRASSLAND);
+        if (temperature < HEATH_LINE || windyTop) {
             return Biome.MEADOW;
         }
         if (territory == Territory.REU && (formation == Formation.THICKET || formation == Formation.GRASSLAND || formation == Formation.RAINFOREST)) {
             // CarHab tells the dry habitats apart (DRY_OPEN): the others are wet, whatever the interpolated rain
+            return Biome.SPARSE_JUNGLE;
+        }
+        if (formation != Formation.DRY_OPEN && formation != Formation.DRY_FOREST && temperature < UPLAND) {
+            // The stations are on the coast: the clouds that hang on the slopes rain more than they say
             return Biome.SPARSE_JUNGLE;
         }
         // The coastal savannas of French Guiana are real ones, whatever the rain: the sand there keeps no water

@@ -41,6 +41,8 @@ class TropicalBiomesTest {
         assertEquals(Biome.SPARSE_JUNGLE, land(Territory.REU, NOTHING, 24, 3500, Formation.NONE));
         assertEquals(Biome.SAVANNA, land(Territory.GUF, NOTHING, 26, 3500, Formation.NONE));
         assertEquals(Biome.MEADOW, land(Territory.REU, NOTHING, 12, 2500, Formation.THICKET));
+        assertEquals(Biome.SPARSE_JUNGLE, land(Territory.ANT, NOTHING, 21, 1500, Formation.NONE)); // uplands under the clouds
+        assertEquals(Biome.MEADOW, land(Territory.ANT, NOTHING, 18, 1500, Formation.THICKET)); // La Soufrière
         assertEquals(Biome.WINDSWEPT_HILLS, land(Territory.REU, NOTHING, 12, 2500, Formation.BARE));
     }
 

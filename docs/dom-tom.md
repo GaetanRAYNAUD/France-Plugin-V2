@@ -1,6 +1,6 @@
 # Conception : l'outre-mer (roadmap 9.4 et 11.8)
 
-État au 22/12/2026 : conception validée, étapes 1 (socle) et 2 (La Réunion) faites. Les données marquées « vérifié » ont été interrogées ce
+État au 22/12/2026 : conception validée, étapes 1 (socle), 2 (La Réunion) et 3 (Antilles) faites. Les données marquées « vérifié » ont été interrogées ce
 jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
 
 ## Ce qu'on veut
@@ -179,6 +179,18 @@ Le dernier n'existe pas pour Saint-Pierre-et-Miquelon. Les cartes de végétatio
 - **Coraux** (`CoralReefs`) : biome `warm_ocean`, moins de 15 m de fond, côte ouest seulement.
 - **Géologie** (`OverseasGeology`) : basalte, andésite dans les cirques, laves récentes dans l'Enclos.
 - Aucun gisement, grotte ou site archéologique : les fichiers correspondants n'existent pas pour l'île.
+
+### Étape 3 : les Antilles (faite le 22/12/2026)
+
+- **RGE ALTI** : une couche pour la Martinique, une pour les autres îles, jamais les deux dans une requête : le « sans
+  donnée » de la seconde efface la terre de la première. La limite est à 1 710 km de Y, en Dominique.
+- **Mangrove** : au niveau de la mer et hors du trait de côte de la BD TOPO, elle était noyée. Outre-mer, la mer ne prend
+  plus aucun sol végétalisé de la BD TOPO (`SeaService.green`). Boue, flaques et palétuviers, y compris dans les forêts
+  marécageuses de la carte des formations végétales.
+- **Biomes** : pas de savane sous 22,5 °C de moyenne (vers 500 m), sauf si la carte dit « sec » : les stations de la côte
+  sous-estiment la pluie des pentes. Fourrés et pelouses en `meadow` sous 20,5 °C (Soufrière, Pelée).
+- **LiDAR** : rien en Martinique, à Saint-Martin ni à Saint-Barthélemy, hauteurs des arbres tirées au sort.
+- Îles étrangères : aucune donnée, donc la mer.
 
 ## Décisions (22/12/2026)
 

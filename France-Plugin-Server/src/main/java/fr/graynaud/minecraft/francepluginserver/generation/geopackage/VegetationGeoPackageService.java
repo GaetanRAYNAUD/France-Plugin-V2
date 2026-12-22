@@ -83,6 +83,15 @@ public class VegetationGeoPackageService implements GeoPackageService {
         }
     }
 
+    /**
+     * Draws every vegetated surface, crops included: ground that the sea must not flood, however low it lies.
+     */
+    public void paintCover(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        for (FeatureRow row : search(boundingBox)) {
+            GeopackageUtils.drawFeature(boundingBox, graphics, row, Paint.GREEN);
+        }
+    }
+
     @Override
     public FeatureIndexResults search(BoundingBox boundingBox) {
         return this.indexer.query(new String[]{"nature", "geometrie"}, boundingBox);

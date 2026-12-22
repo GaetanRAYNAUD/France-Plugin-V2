@@ -261,9 +261,9 @@ public class FranceChunkGenerator extends ChunkGenerator {
         if (GroundService.SAND_COLOR.equals(ground)) {
             return Material.SAND;
         }
-        if (GroundService.MANGROVE_COLOR.equals(ground)) {
+        if (isMangrove(ground, biome)) {
             // The mud of the mangrove, with puddles wherever they cannot run away
-            boolean puddle = TropicalVegetation.patches(x, z, 7, 0x4D554453L) > 0.6 && heights.applyAsInt(x + 1, z) >= top && heights.applyAsInt(x - 1, z) >= top
+            boolean puddle = TropicalVegetation.patches(x, z, 7, 0x4D554453L) > 0.68 && heights.applyAsInt(x + 1, z) >= top && heights.applyAsInt(x - 1, z) >= top
                              && heights.applyAsInt(x, z + 1) >= top && heights.applyAsInt(x, z - 1) >= top;
             return puddle ? Material.WATER : Material.MUD;
         }
@@ -293,6 +293,13 @@ public class FranceChunkGenerator extends ChunkGenerator {
     }
 
     /**
+     * A mangrove of the BD TOPO, or a forest that the vegetation maps give as mangrove or swamp forest.
+     */
+    private static boolean isMangrove(Color ground, Biome biome) {
+        return GroundService.MANGROVE_COLOR.equals(ground) || Biome.MANGROVE_SWAMP.equals(biome) && FranceBlockPopulator.isForest(ground);
+    }
+
+    /**
      * Surface of the recent lava flows of a volcano: rough and smooth basalt and black slag, flow by flow, with a few
      * embers.
      */
@@ -312,7 +319,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
         if (surface == Material.GRASS_BLOCK || surface == Material.PODZOL) {
             return GeologyService.soil(geology).layers();
         }
-        if (GroundService.MANGROVE_COLOR.equals(ground)) {
+        if (isMangrove(ground, biome)) {
             return MANGROVE;
         }
         return surface == Material.SAND && Biome.BEACH.equals(biome) && !GroundService.SAND_COLOR.equals(ground) ? DUNE : null;
