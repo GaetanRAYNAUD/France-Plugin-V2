@@ -28,7 +28,7 @@ public enum Territory {
     ANT("Antilles", "UTM 20 N", 5490, -1_500_000, 300_000, 610_000, 1_798_000, 160_000, 240_000, false, new UtmProjection(-63, false)),
     GUF("Guyane", "UTM 22 N", 2972, -1_500_000, 1_200_000, 265_000, 440_000, 200_000, 230_000, false, new UtmProjection(-51, false)),
     MYT("Mayotte", "UTM 38 S", 4471, 1_500_000, 600_000, 516_000, 8_585_000, 51_200, 51_200, false, new UtmProjection(45, true)),
-    REU("La Réunion", "UTM 40 S", 2975, 1_500_000, 1_200_000, 347_000, 7_663_000, 51_200, 51_200, false, new UtmProjection(57, true));
+    REU("La Réunion", "UTM 40 S", 2975, 1_500_000, 1_200_000, 347_000, 7_663_000, 51_200, 51_200, true, new UtmProjection(57, true));
 
     /**
      * Conversion between projected coordinates in metres and GPS coordinates in decimal degrees.
@@ -140,6 +140,13 @@ public enum Territory {
 
     public boolean isReady() {
         return this.ready;
+    }
+
+    /**
+     * Whether the climate is tropical, with its own plants, animals and colours.
+     */
+    public boolean isTropical() {
+        return this != FXX && this != SPM;
     }
 
     public String label() {

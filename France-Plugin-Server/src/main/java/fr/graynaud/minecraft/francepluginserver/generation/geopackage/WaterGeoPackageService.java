@@ -54,12 +54,14 @@ public class WaterGeoPackageService implements GeoPackageService {
     /**
      * Leaves out surfaces that are not water in the landscape: storm basins, buried culverts, intermittent artificial
      * basins (fountains, ornamental ponds, drained reservoirs), intermittent reservoirs and dry or ephemeral surfaces.
+     * Overseas, the mangroves and the beds of the ravines that run only after the rain are drawn on their own ({@link #paint}).
      * NULL attributes are kept.
      */
     private static final String WHERE = "coalesce(nature, '') NOT IN ('Réservoir-bassin d''orage', 'Conduit buse') "
                                         + "AND NOT (coalesce(persistance, '') = 'Intermittent' AND coalesce(nature, '') IN ('Réservoir-bassin', 'Retenue')) "
                                         + "AND coalesce(persistance, '') NOT IN ('Sec', 'Ephémère') "
-                                        + "AND coalesce(nature, '') <> 'Glacier, névé'";
+                                        + "AND coalesce(nature, '') NOT IN ('Glacier, névé', 'Mangrove') "
+                                        + "AND NOT (nature = 'Ravine' AND coalesce(persistance, '') = 'Intermittent')";
 
     /**
      * Glaciers are not water: they follow the elevation model and are painted {@link #GLACIER_COLOR} (roadmap 6.1). As
@@ -73,10 +75,17 @@ public class WaterGeoPackageService implements GeoPackageService {
     public static final Color GLACIER_COLOR = Color.WHITE;
 
     /**
+     * Overseas: the wide bed of a ravine of Réunion, boulders and gravel most of the year.
+     */
+    private static final String DRY_BED_WHERE = "nature = 'Ravine' AND persistance = 'Intermittent'";
+
+    private static final String MANGROVE_WHERE = "nature = 'Mangrove'";
+
+    /**
      * Natures whose surface slopes and follows the elevation model: rivers, canals (locks), estuaries. Every other nature is
      * still water, flattened to one level.
      */
-    private static final Set<String> FLOWING_NATURES = Set.of("Ecoulement naturel", "Ecoulement canalisé", "Canal", "Estuaire");
+    private static final Set<String> FLOWING_NATURES = Set.of("Ecoulement naturel", "Ecoulement canalisé", "Canal", "Estuaire", "Ravine");
 
     /**
      * Deepest bed in blocks for each nature, reached far enough from the shore. Real depths are not in the BD TOPO
@@ -84,6 +93,7 @@ public class WaterGeoPackageService implements GeoPackageService {
      */
     private static final Map<String, Integer> MAX_DEPTHS = Map.ofEntries(Map.entry("Marais", 1),
                                                                          Map.entry("Mare", 2),
+                                                                         Map.entry("Ravine", 2),
                                                                          Map.entry("Ecoulement canalisé", 2),
                                                                          Map.entry("Lagune", 3),
                                                                          Map.entry("Canal", 3),
@@ -175,8 +185,11 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     private final LakeBedService lakeBeds;
 
+    private final boolean overseas;
+
     private WaterGeoPackageService(Territory territory) {
         this.lakeBeds = LakeBedService.of(territory);
+        this.overseas = territory != Territory.FXX;
         GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("surface_hydrographique.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("surface_hydrographique");
 
@@ -233,6 +246,12 @@ public class WaterGeoPackageService implements GeoPackageService {
 
     @Override
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
+        if (this.overseas) { // Before the water, which runs through them
+            GeopackageUtils.drawImage(boundingBox, this.indexer.query(true, boundingBox, DRY_BED_WHERE), graphics, new Paint(Color.GRAY, 0));
+            GeopackageUtils.drawImage(boundingBox, this.indexer.query(true, boundingBox, MANGROVE_WHERE), graphics,
+                                      new Paint(VegetationGeoPackageService.MANGROVE_COLOR, 0));
+        }
+
         Surfaces surfaces = draw(boundingBox, DEPTH_MARGIN);
         int[] distances = distanceToShore(surfaces);
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude());

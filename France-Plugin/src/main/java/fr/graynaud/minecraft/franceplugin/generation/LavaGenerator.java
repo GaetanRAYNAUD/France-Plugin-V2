@@ -26,11 +26,6 @@ public final class LavaGenerator {
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
     /**
-     * Code of the volcanic rocks in the geology tile ({@link GeologyService#ROCKS}).
-     */
-    private static final int VOLCANIC = 7;
-
-    /**
      * Side of the cells of the deep pockets, in blocks, and the chance (out of 100) that a cell has one.
      */
     private static final int DEEP_CELL = 48;
@@ -43,6 +38,11 @@ public final class LavaGenerator {
     private static final int VOLCANIC_CELL = 64;
 
     private static final int VOLCANIC_CHANCE = 50;
+
+    /**
+     * The same under the recent flows of an active volcano (Piton de la Fournaise).
+     */
+    private static final int ACTIVE_CHANCE = 90;
 
     static final int VOLCANIC_MIN_DEPTH = 25;
 
@@ -84,12 +84,14 @@ public final class LavaGenerator {
 
         forEachCell(chunkX, chunkZ, VOLCANIC_CELL, (cellX, cellZ) -> {
             Random random = random(seed, VOLCANIC_SALT, cellX, cellZ);
-            if (random.nextInt(100) >= VOLCANIC_CHANCE) {
+            int chance = random.nextInt(100);
+            if (chance >= ACTIVE_CHANCE) {
                 return;
             }
             Pocket pocket = pocket(random, cellX, cellZ, VOLCANIC_CELL);
             BlockPos centre = new BlockPos(pocket.x, 0, pocket.z);
-            if (GeologyService.rockCode(GEOLOGY_SERVICE.getData(centre)) != VOLCANIC
+            int rock = GeologyService.rockCode(GEOLOGY_SERVICE.getData(centre));
+            if (!GeologyService.isVolcanic(rock) || rock != GeologyService.RECENT_LAVA && chance >= VOLCANIC_CHANCE
                 || GroundService.isWater(GROUND_SERVICE.getData(centre))) {
                 return;
             }

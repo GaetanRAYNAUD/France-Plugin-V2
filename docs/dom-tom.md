@@ -1,6 +1,6 @@
 # Conception : l'outre-mer (roadmap 9.4 et 11.8)
 
-État au 22/12/2026 : conception validée, étape 1 (socle) codée, aucun territoire d'outre-mer généré. Les données marquées « vérifié » ont été interrogées ce
+État au 22/12/2026 : conception validée, étapes 1 (socle) et 2 (La Réunion) faites. Les données marquées « vérifié » ont été interrogées ce
 jour-là, sur un ou quelques points par territoire : la présence est sûre, la couverture complète ne l'est pas.
 
 ## Ce qu'on veut
@@ -149,11 +149,36 @@ tuiles de non-régression identiques, océan vérifié entre les cadres.
 Pour ouvrir un territoire (étapes 2 à 6) :
 
 - le passer à `ready = true` dans le `Territory` du plugin, une fois ses données dans `$DATA_PATH/<code>/` ;
-- `/karst`, `/trees` et `/archaeology` sont lus pour tous les territoires prêts à la fois : si l'un d'eux répond en
-  erreur (dossier absent, 404), la métropole perd aussi ses grottes, arbres remarquables et sites. À rendre
-  indépendants à l'étape 2 ;
-- EMODnet n'a pas encore de repli pour La Réunion et la Guyane, où il répond 404 ;
 - supprimer les chunks déjà générés dans son cadre.
+
+`/karst`, `/trees` et `/archaeology` sont lus territoire par territoire (`TerritoryData`) : celui qui échoue ne prive pas
+les autres et il est redemandé une minute plus tard.
+
+### Données à télécharger
+
+Pour chaque territoire, depuis la racine du dépôt :
+
+```
+python -I tools/fetch_bdtopo.py data --territory REU
+python -I tools/fetch_climate.py data --territory REU
+python -I tools/fetch_coastal_dems.py data --territory REU
+```
+
+Le dernier n'existe pas pour Saint-Pierre-et-Miquelon. Les cartes de végétation sont lues au fil des tuiles.
+
+### Étape 2 : La Réunion (faite le 22/12/2026)
+
+- **Biomes** (`TropicalBiomes`) : forêt nuageuse (`forest`) sous 16 °C de moyenne, vers 1 400 m ; landes d'altitude
+  (`meadow`) sous 13,5 °C, vers 1 800 m ; `savanna` là où CarHab dit « sec » ou sous 1 800 mm de pluie ; `sparse_jungle`
+  ailleurs, cultures comprises ; `windswept_hills` sur les laves et les parois.
+- **CarHab** compte routes et pistes parmi les surfaces minérales : les surfaces nues de moins de 14 m de large sont
+  écartées. Les grands terrains défrichés restent en roche nue.
+- **Ravines** (BD TOPO) : eau si elles sont permanentes, lit de graviers si elles sont intermittentes.
+- **Lagon** : le RGE ALTI donne le platier, le plus souvent à un bloc de fond. Une tuile entière peut y tomber sans mer
+  ouverte : outre-mer, tout sol à -1 m ou plus bas est de la mer.
+- **Coraux** (`CoralReefs`) : biome `warm_ocean`, moins de 15 m de fond, côte ouest seulement.
+- **Géologie** (`OverseasGeology`) : basalte, andésite dans les cirques, laves récentes dans l'Enclos.
+- Aucun gisement, grotte ou site archéologique : les fichiers correspondants n'existent pas pour l'île.
 
 ## Décisions (22/12/2026)
 

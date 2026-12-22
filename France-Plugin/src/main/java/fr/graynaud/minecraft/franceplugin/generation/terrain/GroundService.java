@@ -26,7 +26,10 @@ public class GroundService extends CachedGenerationService<Color[][], Color> {
 
     public static final Color OPEN_FOREST_COLOR = new Color(0, 80, 0);
 
-    public static final Color SUGAR_COLOR = new Color(0, 150, 0);
+    /**
+     * Mangrove, overseas: trees rooted in mud. Must match {@code VegetationGeoPackageService.MANGROVE_COLOR} on the server.
+     */
+    public static final Color MANGROVE_COLOR = new Color(0, 60, 0);
 
     /**
      * Glacier or permanent snowfield, as written by the server's {@code WaterGeoPackageService.GLACIER_COLOR}.

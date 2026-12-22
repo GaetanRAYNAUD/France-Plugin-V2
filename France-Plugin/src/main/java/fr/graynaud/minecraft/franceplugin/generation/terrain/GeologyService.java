@@ -36,11 +36,18 @@ public class GeologyService extends CachedGenerationService<int[][], Integer> {
                                                        Material.TUFF, // 9 ophiolites
                                                        Material.DIORITE, // 10 gneiss
                                                        Material.ANDESITE, // 11 micaschists
-                                                       Material.DEEPSLATE); // 12 schists and sandstones
+                                                       Material.DEEPSLATE, // 12 schists and sandstones
+                                                       Material.ANDESITE, // 13 andesites (overseas)
+                                                       Material.BASALT); // 14 recent lava (Piton de la Fournaise)
+
+    /**
+     * Code of the bare lava flows of an active volcano.
+     */
+    public static final int RECENT_LAVA = 14;
 
     public static final List<String> ROCK_NAMES = List.of("Inconnue", "Argiles", "Calcaires, marnes et gypse", "Craie", "?", "Grès", "Sables",
                                                           "Basaltes et rhyolites", "Granites", "Ophiolites", "Gneiss", "Micaschistes",
-                                                          "Schistes et grès");
+                                                          "Schistes et grès", "Andésites", "Laves récentes");
 
     /**
      * Soil classes, the ordinal being the id written by the server ({@code SoilService.Soil}), with the blocks laid under
@@ -57,7 +64,8 @@ public class GeologyService extends CachedGenerationService<int[][], Integer> {
         PEAT("Tourbe (histosol)", Material.MUD, Material.MUD, Material.MUD),
         CLAY("Argileux (pélosol, vertisol)", Material.DIRT, Material.CLAY, Material.CLAY),
         WET("Engorgé (rédoxisol, réductisol)", Material.DIRT, Material.DIRT, Material.MUD),
-        COASTAL("Littoral salé (thalassosol)", Material.MUD, Material.MUD);
+        COASTAL("Littoral salé (thalassosol)", Material.MUD, Material.MUD),
+        FERRALLITIC("Sol rouge tropical (ferralsol)", Material.DIRT, Material.TERRACOTTA, Material.TERRACOTTA, Material.TERRACOTTA);
 
         private final String label;
 
@@ -100,6 +108,13 @@ public class GeologyService extends CachedGenerationService<int[][], Integer> {
     public static Material rock(int geology) {
         int code = rockCode(geology);
         return code >= 0 && code < ROCKS.size() ? ROCKS.get(code) : Material.STONE;
+    }
+
+    /**
+     * Whether a rock is volcanic: basalts, andesites, recent lava.
+     */
+    public static boolean isVolcanic(int code) {
+        return code == 7 || code == 13 || code == RECENT_LAVA;
     }
 
     public static int rockCode(int geology) {

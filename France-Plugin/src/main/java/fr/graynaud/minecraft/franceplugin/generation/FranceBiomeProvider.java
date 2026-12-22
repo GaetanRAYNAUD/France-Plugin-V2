@@ -3,6 +3,7 @@ package fr.graynaud.minecraft.franceplugin.generation;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.VegetationService;
@@ -92,7 +93,7 @@ public class FranceBiomeProvider extends BiomeProvider {
         }
 
         BlockPos centre = new BlockPos(x + 2, 0, z + 2);
-        return BiomeVariants.variant(best, BiomeVariants.Climate.of(ELEVATION_SERVICE.getData(centre), VEGETATION_SERVICE.getData(centre)));
+        return BiomeVariants.variant(best, BiomeVariants.Climate.of(Territory.at(centre.getX(), centre.getZ()), ELEVATION_SERVICE.getData(centre), VEGETATION_SERVICE.getData(centre)));
     }
 
     @Override

@@ -216,7 +216,10 @@ public final class SeaService {
                 // A bank of the RGE ALTI that the SHOM coastal model finds under water has moved since (Arcachon passes)
                 moved[i] = measured != null && measured[i] && bathymetry[i] <= SURVEYED_SEA && rge <= MOVED_BANK;
                 low[i] = !coastline[i] && (noData || rge <= LOW || moved[i]);
-                if (low[i] && (noData || bathymetry[i] <= OPEN_SEA)) {
+                // Overseas a whole tile can lie in a lagoon a metre or two deep, without any open sea to start from. No polder there:
+                // ground that low is the bed of the sea
+                boolean lagoon = this.territory != Territory.FXX && rge <= SURVEYED_SEA && bathymetry[i] <= 0;
+                if (low[i] && (noData || bathymetry[i] <= OPEN_SEA || lagoon)) {
                     sea[i] = true;
                     queue[tail++] = i;
                 }

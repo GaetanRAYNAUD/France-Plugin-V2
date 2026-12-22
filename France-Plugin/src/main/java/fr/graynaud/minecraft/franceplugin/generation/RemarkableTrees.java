@@ -1,11 +1,8 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
-import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.bukkit.Material;
@@ -15,9 +12,6 @@ import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
 import org.slf4j.Logger;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,6 +83,11 @@ public final class RemarkableTrees {
     }
 
     private static volatile Map<Long, List<Tree>> trees;
+
+    /**
+     * What the territories that answered gave, while others are still missing.
+     */
+    private static volatile Map<Long, List<Tree>> partial = Map.of();
 
     private static volatile long lastAttempt;
 
@@ -249,41 +248,31 @@ public final class RemarkableTrees {
                 return trees;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return Map.of();
+                return partial;
             }
             lastAttempt = System.currentTimeMillis();
 
-            try {
-                Map<Long, List<Tree>> index = new HashMap<>();
-                int count = 0;
-                for (Territory territory : Territory.ready()) {
-                    Response response = HTTP_CLIENT.execute(new HttpGet(TREES_URL + "?territory=" + territory), r -> {
-                        if (r.getCode() != 200) {
-                            throw new IOException("Tile server returned HTTP " + r.getCode() + " for trees");
-                        }
-                        return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
-                    });
-                    if (response == null || response.trees() == null) {
-                        continue;
-                    }
-                    for (Place place : response.trees()) {
-                        int x = territory.toBlockX(place.x());
-                        int z = territory.toBlockZ(place.y());
-                        Kind kind = kind(place.name());
-                        long seed = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
-                        int height = (kind == Kind.CONIFER ? 30 : 18) + (int) Math.floorMod(seed, 7L);
-                        index.computeIfAbsent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)), _ -> new ArrayList<>())
-                             .add(new Tree(x, z, kind, height, seed));
-                        count++;
-                    }
+            Map<Long, List<Tree>> index = new HashMap<>();
+            boolean complete = TerritoryData.read(HTTP_CLIENT, TREES_URL, Response.class, (territory, response) -> {
+                if (response.trees() == null) {
+                    return;
                 }
+                for (Place place : response.trees()) {
+                    int x = territory.toBlockX(place.x());
+                    int z = territory.toBlockZ(place.y());
+                    Kind kind = kind(place.name());
+                    long seed = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
+                    int height = (kind == Kind.CONIFER ? 30 : 18) + (int) Math.floorMod(seed, 7L);
+                    index.computeIfAbsent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)), _ -> new ArrayList<>())
+                         .add(new Tree(x, z, kind, height, seed));
+                }
+            });
+            LOGGER.info("{} remarkable trees", index.values().stream().mapToInt(List::size).sum());
+            partial = index;
+            if (complete) {
                 trees = index;
-                LOGGER.info("{} remarkable trees", count);
-                return index;
-            } catch (Exception e) {
-                LOGGER.warn("Remarkable trees unavailable: {}", e.getMessage());
-                return Map.of();
             }
+            return index;
         }
     }
 }

@@ -36,7 +36,13 @@ public class BiomeService extends CachedGenerationService<byte[][], Biome> {
                                                      Biome.DEEP_OCEAN, // 14
                                                      Biome.LUKEWARM_OCEAN, // 15
                                                      Biome.DEEP_LUKEWARM_OCEAN, // 16
-                                                     Biome.FROZEN_RIVER); // 17
+                                                     Biome.FROZEN_RIVER, // 17
+                                                     Biome.JUNGLE, // 18
+                                                     Biome.SPARSE_JUNGLE, // 19
+                                                     Biome.BAMBOO_JUNGLE, // 20
+                                                     Biome.MANGROVE_SWAMP, // 21
+                                                     Biome.SAVANNA, // 22
+                                                     Biome.WARM_OCEAN); // 23
 
     public static BiomeService getInstance() {
         return Holder.INSTANCE;

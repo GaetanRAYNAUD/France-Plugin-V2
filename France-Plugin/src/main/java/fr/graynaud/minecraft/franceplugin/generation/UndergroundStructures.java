@@ -94,7 +94,7 @@ public final class UndergroundStructures {
 
     private static final List<String> COLD_SEAS = List.of("minecraft:ocean", "minecraft:deep_ocean");
 
-    private static final List<String> WARM_SEAS = List.of("minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean");
+    private static final List<String> WARM_SEAS = List.of("minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:warm_ocean");
 
     private static final List<String> SEAS = Stream.concat(COLD_SEAS.stream(), WARM_SEAS.stream()).toList();
 

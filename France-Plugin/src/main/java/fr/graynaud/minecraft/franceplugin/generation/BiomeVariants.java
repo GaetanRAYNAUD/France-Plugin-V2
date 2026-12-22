@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.VegetationService;
 import io.papermc.paper.registry.RegistryAccess;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Regional variants of the land biomes, written into the plugin's datapack (namespace {@value #NAMESPACE}).
@@ -41,6 +43,8 @@ import java.util.Objects;
  * <li>Roadmap 11.3: the farm animals come back as their real wild counterparts, so that feathers, eggs, wool, milk and
  * leather can be had: wild boars (pigs), pheasants (chickens), mouflons (sheep), the horses and bulls of the Camargue,
  * donkeys, sea turtles. No llamas.</li>
+ * <li>Roadmap 11.8: overseas, one tropical climate whatever the altitude, of the islands or of French Guiana, with its own
+ * colours and animals.</li>
  * </ul>
  * Each variant is the vanilla biome of the running server, read from its jar, with only these values changed: the
  * file follows the format of the Minecraft version.
@@ -68,7 +72,24 @@ public final class BiomeVariants {
      */
     private static final List<Biome> BASES = List.of(Biome.PLAINS, Biome.RIVER, Biome.SWAMP, Biome.BEACH, Biome.STONY_SHORE, Biome.FOREST,
                                                      Biome.TAIGA, Biome.MEADOW, Biome.GROVE, Biome.STONY_PEAKS, Biome.JAGGED_PEAKS,
-                                                     Biome.FROZEN_PEAKS, Biome.WINDSWEPT_HILLS, Biome.FROZEN_RIVER);
+                                                     Biome.FROZEN_PEAKS, Biome.WINDSWEPT_HILLS, Biome.FROZEN_RIVER, Biome.JUNGLE,
+                                                     Biome.SPARSE_JUNGLE, Biome.BAMBOO_JUNGLE, Biome.MANGROVE_SWAMP, Biome.SAVANNA);
+
+    /**
+     * Those only found in the tropical territories, which keep their vanilla colours.
+     */
+    private static final Set<Biome> TROPICAL_ONLY = Set.of(Biome.JUNGLE, Biome.SPARSE_JUNGLE, Biome.BAMBOO_JUNGLE, Biome.MANGROVE_SWAMP, Biome.SAVANNA);
+
+    /**
+     * Those never found there: snow and ice.
+     */
+    private static final Set<Biome> NEVER_TROPICAL = Set.of(Biome.GROVE, Biome.JAGGED_PEAKS, Biome.FROZEN_PEAKS, Biome.FROZEN_RIVER);
+
+    /**
+     * Temperature of the tropical variants of the temperate biomes: high enough for rain, never snow, at the top of the
+     * Piton des Neiges (3,071 m).
+     */
+    private static final float TROPICAL_TEMPERATURE = 1.5f;
 
     /**
      * Climate of a variant, with its grass and leaf colours ({@code null}: the vanilla colours).
@@ -77,7 +98,15 @@ public final class BiomeVariants {
         TEMPERATE("", null, null),
         RAINY("_rainy", "#6fbf44", "#4fa52c"),
         DRY("_dry", "#aeb25e", "#8c9b48"),
-        MOUNTAIN("_mountain", "#6a9a50", "#4b7a33");
+        MOUNTAIN("_mountain", "#6a9a50", "#4b7a33"),
+        /**
+         * The tropical islands: Antilles, Réunion, Mayotte.
+         */
+        TROPICAL("_tropical", "#5fc03a", "#3fa82a"),
+        /**
+         * French Guiana.
+         */
+        AMAZON("_amazon", "#59c93c", "#30bb0b");
 
         private final String suffix;
 
@@ -92,9 +121,13 @@ public final class BiomeVariants {
         }
 
         /**
-         * Climate of a column, from its altitude in metres and the packed value of {@link VegetationService}.
+         * Climate of a column, from its territory ({@code null} in the ocean between them), its altitude in metres and the
+         * packed value of {@link VegetationService}.
          */
-        public static Climate of(float altitude, int vegetation) {
+        public static Climate of(Territory territory, float altitude, int vegetation) {
+            if (territory != null && territory.isTropical()) {
+                return territory == Territory.GUF ? AMAZON : TROPICAL;
+            }
             if (altitude >= BiomeVariants.MOUNTAIN) {
                 return MOUNTAIN;
             }
@@ -102,6 +135,19 @@ public final class BiomeVariants {
                 return DRY;
             }
             return VegetationService.rain(vegetation) >= BiomeVariants.RAINY ? RAINY : TEMPERATE;
+        }
+
+        boolean isTropical() {
+            return this == TROPICAL || this == AMAZON;
+        }
+
+        /**
+         * The climates in which a base biome is found.
+         */
+        static List<Climate> of(Biome base) {
+            return Arrays.stream(values())
+                         .filter(climate -> climate.isTropical() ? !NEVER_TROPICAL.contains(base) : !TROPICAL_ONLY.contains(base))
+                         .toList();
         }
     }
 
@@ -193,6 +239,45 @@ public final class BiomeVariants {
                                                                       Biome.MEADOW, List.of(new Spawn("donkey", 2, 1, 2)),
                                                                       Biome.BEACH, List.of(new Spawn("turtle", 5, 2, 5)));
 
+    private static final Spawn TURTLE = new Spawn("turtle", 5, 2, 5);
+
+    /**
+     * Roadmap 11.8: the animals of the tropical islands, in place of all the others. Few wild ones: parakeets, frogs,
+     * sea turtles, and the goats, pigs, chickens and cattle gone wild or grazing on the savannas and the high plains.
+     */
+    private static final Map<Biome, List<Spawn>> TROPICAL_ANIMALS = Map.ofEntries(
+            Map.entry(Biome.JUNGLE, List.of(new Spawn("parrot", 10, 1, 2), new Spawn("chicken", 6, 1, 3), new Spawn("pig", 4, 2, 3))),
+            Map.entry(Biome.SPARSE_JUNGLE, List.of(new Spawn("parrot", 6, 1, 2), new Spawn("chicken", 6, 1, 3), new Spawn("goat", 3, 1, 3),
+                                                   new Spawn("pig", 3, 2, 3), new Spawn("cow", 2, 2, 3))),
+            Map.entry(Biome.BAMBOO_JUNGLE, List.of(new Spawn("parrot", 8, 1, 2), new Spawn("chicken", 3, 1, 2))),
+            Map.entry(Biome.MANGROVE_SWAMP, List.of(FROG)),
+            Map.entry(Biome.SWAMP, List.of(FROG)),
+            Map.entry(Biome.RIVER, List.of(new Spawn("frog", 2, 1, 3))),
+            Map.entry(Biome.SAVANNA, List.of(new Spawn("goat", 5, 2, 4), new Spawn("cow", 4, 2, 4), new Spawn("chicken", 4, 1, 3), new Spawn("sheep", 2, 2, 3))),
+            Map.entry(Biome.PLAINS, List.of(new Spawn("cow", 5, 2, 4), new Spawn("chicken", 4, 1, 3), new Spawn("goat", 3, 1, 3), new Spawn("sheep", 2, 2, 3))),
+            Map.entry(Biome.FOREST, List.of(new Spawn("parrot", 5, 1, 2), new Spawn("chicken", 4, 1, 2), new Spawn("pig", 3, 2, 3))),
+            Map.entry(Biome.TAIGA, List.of(new Spawn("chicken", 4, 1, 2), new Spawn("pig", 3, 2, 3))),
+            Map.entry(Biome.MEADOW, List.of(new Spawn("cow", 5, 2, 4), new Spawn("goat", 3, 1, 3), new Spawn("sheep", 3, 2, 3))),
+            Map.entry(Biome.WINDSWEPT_HILLS, List.of(new Spawn("goat", 3, 1, 2))),
+            Map.entry(Biome.BEACH, List.of(TURTLE)));
+
+    /**
+     * The animals of French Guiana: macaws, ocelots, peccaries (pigs), armadillos, frogs, leatherback turtles.
+     */
+    private static final Map<Biome, List<Spawn>> AMAZON_ANIMALS = Map.ofEntries(
+            Map.entry(Biome.JUNGLE, List.of(new Spawn("parrot", 14, 1, 3), new Spawn("ocelot", 4, 1, 2), new Spawn("pig", 6, 2, 4),
+                                            new Spawn("armadillo", 3, 1, 2), new Spawn("frog", 3, 1, 3))),
+            Map.entry(Biome.SPARSE_JUNGLE, List.of(new Spawn("parrot", 10, 1, 3), new Spawn("ocelot", 2, 1, 1), new Spawn("pig", 4, 2, 4),
+                                                   new Spawn("armadillo", 4, 1, 2), new Spawn("chicken", 3, 1, 3))),
+            Map.entry(Biome.BAMBOO_JUNGLE, List.of(new Spawn("parrot", 10, 1, 2), new Spawn("pig", 4, 2, 4))),
+            Map.entry(Biome.MANGROVE_SWAMP, List.of(FROG, new Spawn("parrot", 3, 1, 2))),
+            Map.entry(Biome.SWAMP, List.of(FROG, new Spawn("parrot", 3, 1, 2))),
+            Map.entry(Biome.RIVER, List.of(new Spawn("frog", 3, 1, 3))),
+            Map.entry(Biome.SAVANNA, List.of(new Spawn("cow", 5, 2, 4), new Spawn("armadillo", 5, 1, 2), new Spawn("horse", 1, 2, 3), new Spawn("chicken", 3, 1, 3))),
+            Map.entry(Biome.PLAINS, List.of(new Spawn("cow", 5, 2, 4), new Spawn("armadillo", 4, 1, 2), new Spawn("chicken", 3, 1, 3), new Spawn("sheep", 2, 2, 3))),
+            Map.entry(Biome.FOREST, List.of(new Spawn("parrot", 10, 1, 2), new Spawn("pig", 4, 2, 4))),
+            Map.entry(Biome.BEACH, List.of(new Spawn("turtle", 8, 2, 5))));
+
     /**
      * Resolved variants, by base biome and climate. Filled on first use, once the datapack is loaded: a missing
      * variant (first start, before the datapack) falls back to the vanilla biome.
@@ -218,9 +303,16 @@ public final class BiomeVariants {
         for (Biome base : BASES) {
             JsonObject vanilla = readVanilla(base);
 
-            for (Climate climate : Climate.values()) {
+            for (Climate climate : Climate.of(base)) {
                 JsonObject variant = vanilla.deepCopy();
-                if (climate.grass != null && !Biome.SWAMP.equals(base)) {
+                if (climate.isTropical()) {
+                    // The savannas get real rain, unlike the vanilla one
+                    variant.addProperty("has_precipitation", true);
+                    if (!TROPICAL_ONLY.contains(base)) {
+                        variant.addProperty("temperature", TROPICAL_TEMPERATURE);
+                    }
+                }
+                if (climate.grass != null && !Biome.SWAMP.equals(base) && !TROPICAL_ONLY.contains(base)) {
                     JsonObject effects = variant.getAsJsonObject("effects");
                     effects.addProperty("grass_color", climate.grass);
                     effects.addProperty("foliage_color", climate.foliage);
@@ -255,7 +347,7 @@ public final class BiomeVariants {
 
     /**
      * Roadmap 11.5: the warm variants of the farm animals (brown eggs) and frogs (pearlescent froglight) under the
-     * Mediterranean climate, the cold ones (blue eggs, verdant froglight) in the mountains, through the vanilla biome
+     * Mediterranean and tropical climates, the cold ones (blue eggs, verdant froglight) in the mountains, through the vanilla biome
      * tags that choose them.
      */
     private static boolean writeFarmVariants(Path datapack, boolean wildlife) throws IOException {
@@ -263,14 +355,16 @@ public final class BiomeVariants {
         boolean changed = false;
         for (String tagName : List.of("spawns_warm_variant_farm_animals", "spawns_cold_variant_farm_animals", "spawns_warm_variant_frogs",
                                       "spawns_cold_variant_frogs")) {
-            Climate climate = tagName.contains("warm") ? Climate.DRY : Climate.MOUNTAIN;
+            List<Climate> climates = tagName.contains("warm") ? List.of(Climate.DRY, Climate.TROPICAL, Climate.AMAZON) : List.of(Climate.MOUNTAIN);
             Path file = tags.resolve(tagName + ".json");
             if (!wildlife) {
                 changed |= Files.deleteIfExists(file);
                 continue;
             }
             JsonArray values = new JsonArray();
-            BASES.forEach(base -> values.add(NAMESPACE + ":" + name(base, climate)));
+            for (Climate climate : climates) {
+                BASES.stream().filter(base -> Climate.of(base).contains(climate)).forEach(base -> values.add(NAMESPACE + ":" + name(base, climate)));
+            }
             JsonObject tag = new JsonObject();
             tag.addProperty("replace", false);
             tag.add("values", values);
@@ -305,7 +399,7 @@ public final class BiomeVariants {
     public static List<Biome> all() {
         List<Biome> biomes = new ArrayList<>(BiomeService.BIOMES);
         for (Biome base : BASES) {
-            for (Climate climate : Climate.values()) {
+            for (Climate climate : Climate.of(base)) {
                 Biome variant = variant(base, climate);
                 if (!biomes.contains(variant)) {
                     biomes.add(variant);
@@ -321,7 +415,7 @@ public final class BiomeVariants {
 
         for (Biome base : BASES) {
             Map<Climate, Biome> climates = new EnumMap<>(Climate.class);
-            for (Climate climate : Climate.values()) {
+            for (Climate climate : Climate.of(base)) {
                 Biome variant = registry.get(new NamespacedKey(NAMESPACE, name(base, climate)));
                 if (variant != null) {
                     climates.put(climate, variant);
@@ -343,7 +437,7 @@ public final class BiomeVariants {
     static List<String> variantIds(List<Biome> bases) {
         List<String> ids = new ArrayList<>();
         for (Biome base : bases) {
-            for (Climate climate : Climate.values()) {
+            for (Climate climate : Climate.of(base)) {
                 ids.add(NAMESPACE + ":" + name(base, climate));
             }
         }
@@ -386,8 +480,13 @@ public final class BiomeVariants {
 
         JsonObject categories = attributes.getAsJsonObject(SPAWNS).getAsJsonObject("argument").getAsJsonObject("spawns_by_category");
         JsonArray creatures = new JsonArray();
-        List<Spawn> animals = new ArrayList<>(Objects.requireNonNull(ANIMALS.get(base)));
-        animals.addAll(WILD_FARM_ANIMALS.getOrDefault(base, List.of()));
+        List<Spawn> animals = new ArrayList<>();
+        if (climate.isTropical()) {
+            animals.addAll((climate == Climate.AMAZON ? AMAZON_ANIMALS : TROPICAL_ANIMALS).getOrDefault(base, List.of()));
+        } else {
+            animals.addAll(Objects.requireNonNull(ANIMALS.get(base)));
+            animals.addAll(WILD_FARM_ANIMALS.getOrDefault(base, List.of()));
+        }
         if (climate == Climate.MOUNTAIN) {
             animals.addAll(MOUNTAIN_ANIMALS.getOrDefault(base, List.of()));
             animals.addAll(MOUNTAIN_FARM_ANIMALS.getOrDefault(base, List.of()));
@@ -398,14 +497,34 @@ public final class BiomeVariants {
         animals.forEach(spawn -> creatures.add(spawn.json()));
         categories.add("creature", creatures);
 
-        if (categories.has("water_creature")) {
-            JsonArray water = new JsonArray();
-            for (JsonElement entry : categories.getAsJsonArray("water_creature")) {
-                if (!"minecraft:squid".equals(entry.getAsJsonObject().get("type").getAsString())) {
-                    water.add(entry);
-                }
+        if (climate.isTropical()) {
+            // Vanilla lists the ocelots of the jungle among the monsters: only those of the list above
+            remove(categories, "monster", "ocelot");
+            if (remove(categories, "water_ambient", "salmon")) {
+                categories.getAsJsonArray("water_ambient").add(new Spawn("tropical_fish", 10, 2, 5).json());
             }
-            categories.add("water_creature", water);
         }
+
+        remove(categories, "water_creature", "squid");
+    }
+
+    /**
+     * Takes an animal out of a spawn category.
+     *
+     * @return whether it was there
+     */
+    private static boolean remove(JsonObject categories, String category, String type) {
+        if (!categories.has(category)) {
+            return false;
+        }
+        JsonArray kept = new JsonArray();
+        for (JsonElement entry : categories.getAsJsonArray(category)) {
+            if (!("minecraft:" + type).equals(entry.getAsJsonObject().get("type").getAsString())) {
+                kept.add(entry);
+            }
+        }
+        boolean removed = kept.size() < categories.getAsJsonArray(category).size();
+        categories.add(category, kept);
+        return removed;
     }
 }

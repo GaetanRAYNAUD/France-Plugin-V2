@@ -44,7 +44,7 @@ public final class OreGenerator {
         OTHER, SOFT, LIMESTONE, VOLCANIC, CRYSTALLINE, SCHIST;
 
         private static final Rock[] BY_CODE = {OTHER, SOFT, LIMESTONE, LIMESTONE, OTHER, SOFT, SOFT, VOLCANIC, CRYSTALLINE, CRYSTALLINE,
-                                               CRYSTALLINE, CRYSTALLINE, SCHIST};
+                                               CRYSTALLINE, CRYSTALLINE, SCHIST, VOLCANIC, VOLCANIC};
 
         static Rock of(int code) {
             return code >= 0 && code < BY_CODE.length ? BY_CODE[code] : OTHER;

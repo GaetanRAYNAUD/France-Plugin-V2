@@ -89,6 +89,8 @@ public class FranceChunkGenerator extends ChunkGenerator {
      * Slab laid on a surface block where the ground is half a block higher (roadmap 8.3), for the blocks that have one.
      * Grass, dirt, sand and most rocks of the map have none: they stay on whole blocks.
      */
+    private static final Material[] MANGROVE = {Material.MUD, Material.MUD, Material.MUD};
+
     private static final Map<Material, BlockData> HALF_BLOCKS = Map.of(Material.STONE, Material.STONE_SLAB.createBlockData(),
                                                                        Material.COBBLESTONE, Material.COBBLESTONE_SLAB.createBlockData(),
                                                                        Material.SANDSTONE, Material.SANDSTONE_SLAB.createBlockData(),
@@ -254,10 +256,16 @@ public class FranceChunkGenerator extends ChunkGenerator {
             return Material.GRAVEL;
         }
         if (GroundService.ROCHER_COLOR.equals(ground)) {
-            return Material.COBBLESTONE;
+            return GeologyService.rockCode(geology) == GeologyService.RECENT_LAVA ? lava(x, z, random) : Material.COBBLESTONE;
         }
         if (GroundService.SAND_COLOR.equals(ground)) {
             return Material.SAND;
+        }
+        if (GroundService.MANGROVE_COLOR.equals(ground)) {
+            // The mud of the mangrove, with puddles wherever they cannot run away
+            boolean puddle = TropicalVegetation.patches(x, z, 7, 0x4D554453L) > 0.6 && heights.applyAsInt(x + 1, z) >= top && heights.applyAsInt(x - 1, z) >= top
+                             && heights.applyAsInt(x, z + 1) >= top && heights.applyAsInt(x, z - 1) >= top;
+            return puddle ? Material.WATER : Material.MUD;
         }
         if (isCliff(x, z, top, heights)) {
             // Too steep to hold a soil, or snow: the rock shows
@@ -271,7 +279,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
         }
         if (Biome.STONY_PEAKS.equals(biome) || Biome.WINDSWEPT_HILLS.equals(biome)) {
             // Bare rock and scree (CORINE), or above the tree line: the rock shows
-            return rock;
+            return GeologyService.rockCode(geology) == GeologyService.RECENT_LAVA ? lava(x, z, random) : rock;
         }
         if (Biome.BEACH.equals(biome)) {
             // Dunes and sands (CORINE) away from the foreshore
@@ -285,12 +293,27 @@ public class FranceChunkGenerator extends ChunkGenerator {
     }
 
     /**
+     * Surface of the recent lava flows of a volcano: rough and smooth basalt and black slag, flow by flow, with a few
+     * embers.
+     */
+    private static Material lava(int x, int z, Random random) {
+        if (random.nextInt(1500) == 0) {
+            return Material.MAGMA_BLOCK;
+        }
+        double flow = TropicalVegetation.patches(x, z, 24, 0x4C415641L) + random.nextDouble() * 0.2 - 0.1;
+        return flow < 0.4 ? Material.BASALT : flow < 0.65 ? Material.SMOOTH_BASALT : Material.BLACKSTONE;
+    }
+
+    /**
      * Blocks laid under the surface block, from the top down: the soil under the grass, sand under the dunes, or
      * {@code null} where the rock comes right below.
      */
     static Material[] layersUnder(Material surface, Color ground, Biome biome, int geology) {
         if (surface == Material.GRASS_BLOCK || surface == Material.PODZOL) {
             return GeologyService.soil(geology).layers();
+        }
+        if (GroundService.MANGROVE_COLOR.equals(ground)) {
+            return MANGROVE;
         }
         return surface == Material.SAND && Biome.BEACH.equals(biome) && !GroundService.SAND_COLOR.equals(ground) ? DUNE : null;
     }
@@ -452,7 +475,7 @@ public class FranceChunkGenerator extends ChunkGenerator {
             return;
         }
 
-        boolean lukewarm = Biome.LUKEWARM_OCEAN.equals(biome) || Biome.DEEP_LUKEWARM_OCEAN.equals(biome);
+        boolean lukewarm = Biome.WARM_OCEAN.equals(biome) || Biome.LUKEWARM_OCEAN.equals(biome) || Biome.DEEP_LUKEWARM_OCEAN.equals(biome);
         int roll = random.nextInt(100);
 
         if (roll < 12) {

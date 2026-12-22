@@ -203,6 +203,7 @@ public class FranceBlockPopulator extends BlockPopulator {
     @Override
     public void populate(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull LimitedRegion limitedRegion) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+        boolean tropical = TropicalVegetation.covers(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ());
         // Roadmap 11.6: the buried structures first, as in vanilla, before the plants and trees
         StructurePlacer.place(limitedRegion, chunkX, chunkZ);
         if (this.monuments) {
@@ -234,6 +235,18 @@ public class FranceBlockPopulator extends BlockPopulator {
                     continue;
                 }
 
+                if (tropical) {
+                    int surface = FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight());
+                    if (GroundService.isSea(ground)) {
+                        if (Biome.WARM_OCEAN.equals(BIOME_SERVICE.getData(blockPos))) {
+                            CoralReefs.grow(random, limitedRegion, blockPos.getX(), surface - GroundService.waterDepth(ground), blockPos.getZ(), surface);
+                        }
+                    } else {
+                        TropicalVegetation.tree(random, limitedRegion, blockPos, surface, ground);
+                    }
+                    continue;
+                }
+
                 if (ground.getBlue() == 0 && ground.getRed() == 0 && ground.getGreen() > 0) {
                     if (GroundService.BUSH_COLOR.equals(ground)) {
                         int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ());
@@ -248,23 +261,6 @@ public class FranceBlockPopulator extends BlockPopulator {
                                 limitedRegion.setType(blockPos.getX(), y, blockPos.getZ(), Material.ROSE_BUSH);
                             } else if (rand == 3) {
                                 limitedRegion.setType(blockPos.getX(), y, blockPos.getZ(), random.nextBoolean() ? Material.FERN : Material.LARGE_FERN);
-                            }
-                        }
-
-                        continue;
-                    } else if (GroundService.SUGAR_COLOR.equals(ground)) {
-                        int y = limitedRegion.getHighestBlockYAt(blockPos.getX(), blockPos.getZ()) - 1;
-
-                        if (isWater(limitedRegion, blockPos.getX() - 1, y, blockPos.getZ()) ||
-                            isWater(limitedRegion, blockPos.getX() + 1, y, blockPos.getZ()) ||
-                            isWater(limitedRegion, blockPos.getX(), y, blockPos.getZ() - 1) ||
-                            isWater(limitedRegion, blockPos.getX(), y, blockPos.getZ() + 1)) {
-                            if (random.nextInt(5) == 1) {
-                                int size = random.nextInt(3) + 1;
-
-                                for (int i = 0; i < size; i++) {
-                                    limitedRegion.setType(blockPos.getX(), y + i, blockPos.getZ(), Material.SUGAR_CANE);
-                                }
                             }
                         }
 
@@ -333,6 +329,14 @@ public class FranceBlockPopulator extends BlockPopulator {
             for (int z = 0; z < 16; z++) {
                 BlockPos blockPos = new BlockPos(chunkPos.getBlockX(x), 0, chunkPos.getBlockZ(z));
                 Color ground = GROUND_SERVICE.getData(blockPos);
+                if (tropical) {
+                    if (!GroundService.isWater(ground)) {
+                        int surface = FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight());
+                        reeds(random, limitedRegion, blockPos, surface);
+                        TropicalVegetation.plant(random, limitedRegion, blockPos, surface, ground);
+                    }
+                    continue;
+                }
                 if (!GroundService.BUSH_COLOR.equals(ground) && !GroundService.isWater(ground)) {
                     int surface = FranceChunkGenerator.surfaceY(blockPos, worldInfo.getMinHeight());
                     if (isForest(ground)) {
@@ -700,7 +704,7 @@ public class FranceBlockPopulator extends BlockPopulator {
 
     static boolean isForest(Color ground) {
         return Color.GREEN.equals(ground) || GroundService.OPEN_FOREST_COLOR.equals(ground) || GroundService.PINE_TREE_COLOR.equals(ground)
-               || GroundService.MIXED_FOREST_COLOR.equals(ground);
+               || GroundService.MIXED_FOREST_COLOR.equals(ground) || GroundService.MANGROVE_COLOR.equals(ground);
     }
 
     /**

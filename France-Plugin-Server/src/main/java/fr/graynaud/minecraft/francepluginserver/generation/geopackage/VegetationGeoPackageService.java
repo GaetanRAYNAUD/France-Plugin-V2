@@ -21,19 +21,35 @@ import java.util.Map;
 public class VegetationGeoPackageService implements GeoPackageService {
 
     /**
+     * Ground colour of a mangrove (overseas), a forest rooted in mud and shallow water. Must match the plugin's
+     * {@code GroundService.MANGROVE_COLOR}.
+     */
+    public static final Color MANGROVE_COLOR = new Color(0, 60, 0);
+
+    private static final Paint CONIFERS = new Paint(new Color(0, 100, 0), 0); //Sapin
+
+    /**
      * Ground colour of each BD TOPO {@code nature}. Must match the constants of the plugin's {@code GroundService}.
-     * Natures missing from this map have no tree in the game (vineyard, orchard, hop field, rice field, grassy heath):
+     * Natures missing from this map have no tree in the game (vineyard, orchard, hop field, rice field, sugar cane, banana
+     * plantation, grassy heath):
      * they are not painted and become plain grass, like any pixel without data. Hedges ("Haie", formerly (0,30,0)) are
      * left out too: man-made, see "Éléments artificiels retirés" in docs/architecture.md.
      */
     private static final Map<String, Paint> PAINTS = Map.of("Forêt fermée de feuillus", Paint.GREEN, //Chêne, bouleau
                                                             "Bois", Paint.GREEN,
-                                                            "Forêt fermée de conifères", new Paint(new Color(0, 100, 0), 0), //Sapin
+                                                            "Forêt fermée de conifères", CONIFERS,
                                                             "Forêt fermée mixte", new Paint(new Color(0, 120, 0), 0), //Feuillus et sapins
                                                             "Forêt ouverte", new Paint(new Color(0, 80, 0), 0), //Feuillus clairsemés
                                                             "Peupleraie", new Paint(new Color(0, 80, 0), 0), //Plantation: open forest, not rows of poplars
                                                             "Lande ligneuse", new Paint(new Color(0, 200, 0), 0), //Buissons
-                                                            "Canne à sucre", new Paint(new Color(0, 150, 0), 0));
+                                                            "Mangrove", new Paint(MANGROVE_COLOR, 0));
+
+    /**
+     * Small woods of the overseas departments: firs in Saint-Pierre-et-Miquelon, broadleaves elsewhere.
+     */
+    private static final String WOODS = "Zone arborée";
+
+    private final Territory territory;
 
     private final FeatureIndexManager indexer;
 
@@ -47,6 +63,7 @@ public class VegetationGeoPackageService implements GeoPackageService {
     }
 
     private VegetationGeoPackageService(Territory territory) {
+        this.territory = territory;
         GeoPackage geoPackage = GeoPackageManager.open(false, DataPaths.getDataPath(territory).resolve("zone_de_vegetation.gpkg").toFile());
         FeatureDao featureDao = geoPackage.getFeatureDao("zone_de_vegetation");
 
@@ -58,7 +75,7 @@ public class VegetationGeoPackageService implements GeoPackageService {
     public void paint(BoundingBox boundingBox, FeatureTileGraphics graphics) {
         for (FeatureRow row : search(boundingBox)) {
             String nature = (String) row.getValue("nature");
-            Paint paint = nature != null ? PAINTS.get(nature) : null;
+            Paint paint = nature == null ? null : WOODS.equals(nature) ? this.territory == Territory.SPM ? CONIFERS : Paint.GREEN : PAINTS.get(nature);
 
             if (paint != null) {
                 GeopackageUtils.drawFeature(boundingBox, graphics, row, paint);

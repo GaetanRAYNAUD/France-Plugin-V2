@@ -105,6 +105,20 @@ public enum Territory {
     }
 
     /**
+     * Whether the climate is tropical: its own biome rules ({@code TropicalBiomes}), and warm seas with corals.
+     */
+    public boolean isTropical() {
+        return this != FXX && this != SPM;
+    }
+
+    /**
+     * Whether the EMODnet bathymetry reaches the territory: it stops at the Caribbean and at Mayotte.
+     */
+    public boolean hasEmodnet() {
+        return this != REU && this != GUF;
+    }
+
+    /**
      * Whether the maps that stop at metropolitan France cover this territory: the BRGM lithology (1:1,000,000), the INRAE
      * soils and the BD Forêt V2. Elsewhere those layers keep their « no data » value.
      */

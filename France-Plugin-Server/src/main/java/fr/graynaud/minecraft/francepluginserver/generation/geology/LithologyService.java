@@ -7,6 +7,7 @@ import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.DataPaths;
 import fr.graynaud.minecraft.francepluginserver.GeopackageUtils;
 import fr.graynaud.minecraft.francepluginserver.generation.Paint;
+import fr.graynaud.minecraft.francepluginserver.projection.Utm;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
 import mil.nga.sf.Geometry;
@@ -29,6 +30,7 @@ import java.util.List;
  * <p>
  * Codes ({@code CODE_GEOL}): 1 clays, 2 limestones, marls and gypsum, 3 chalk, 5 sandstones, 6 sands, 7 basalts and
  * rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschists, 12 schists and sandstones. 0 where the map says nothing.
+ * Overseas, a table written by hand takes its place ({@link OverseasGeology}), with two more codes: 13 andesites, 14 recent lava.
  */
 public final class LithologyService {
 
@@ -50,8 +52,10 @@ public final class LithologyService {
 
     private LithologyService(Territory territory) {
         Path file = DataPaths.getDataPath(territory).resolve("geology.json");
-        if (!territory.hasMetropolitanMaps() && !Files.exists(file)) {
-            LOGGER.warn("No {}: unknown rock everywhere in {}", file, territory);
+        if (!territory.hasMetropolitanMaps()) {
+            for (OverseasGeology.Area area : OverseasGeology.areas(territory)) {
+                add(area.code(), area.polygon((Utm) territory.projection()));
+            }
             return;
         }
 
@@ -67,20 +71,23 @@ public final class LithologyService {
             if (!(geometry instanceof Polygon polygon) || !(feature.getProperties().get("code") instanceof Number code)) {
                 continue;
             }
-
-            double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
-            for (Point point : polygon.getExteriorRing().getPoints()) {
-                minX = Math.min(minX, point.getX());
-                minY = Math.min(minY, point.getY());
-                maxX = Math.max(maxX, point.getX());
-                maxY = Math.max(maxY, point.getY());
-            }
-            this.units.add(new Unit(code.intValue(), polygon, minX, minY, maxX, maxY));
+            add(code.intValue(), polygon);
         }
 
         if (this.units.isEmpty()) {
             throw new IllegalStateException(file + " holds no polygon: rerun tools/fetch_geology.py");
         }
+    }
+
+    private void add(int code, Polygon polygon) {
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (Point point : polygon.getExteriorRing().getPoints()) {
+            minX = Math.min(minX, point.getX());
+            minY = Math.min(minY, point.getY());
+            maxX = Math.max(maxX, point.getX());
+            maxY = Math.max(maxY, point.getY());
+        }
+        this.units.add(new Unit(code, polygon, minX, minY, maxX, maxY));
     }
 
     /**

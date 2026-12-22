@@ -96,7 +96,7 @@ public final class BathymetryService {
 
     /**
      * Elevation in metres of each pixel of {@code boundingBox} widened by {@link #MARGIN} pixels, row-major from the
-     * north-west corner, sampled at the centre of each pixel.
+     * north-west corner, sampled at the centre of each pixel. 0 everywhere where EMODnet has nothing ({@link Territory#hasEmodnet}).
      */
     public float[] elevations(BoundingBox boundingBox) throws IOException {
         int margin = MARGIN;
@@ -104,6 +104,11 @@ public final class BathymetryService {
         double maxY = boundingBox.getMaxLatitude() + margin;
         int width = (int) (boundingBox.getMaxLongitude() - boundingBox.getMinLongitude()) + 2 * margin;
         int height = (int) (boundingBox.getMaxLatitude() - boundingBox.getMinLatitude()) + 2 * margin;
+
+        if (!this.territory.hasEmodnet()) {
+            // Sea level: neither open sea nor deep, until the SHOM coastal model is laid over it
+            return new float[width * height];
+        }
 
         Cells cells = cells(minX, maxY - height, minX + width, maxY);
         Raster raster = download(boundingBox, cells);

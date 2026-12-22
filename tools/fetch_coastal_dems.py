@@ -1,6 +1,6 @@
 """Build the coastal elevation grids read by the tile server (roadmap 5.2).
 
-Usage: python -I tools/fetch_coastal_dems.py <data folder> [--keep]
+Usage: python -I tools/fetch_coastal_dems.py <data folder> [--territory REU] [--keep]
 
 Downloads the SHOM coastal topo-bathymetric models of mainland France (HOMONIM, TANDEM and PAPI
 projects, Licence Ouverte Etalab): one continuous land-sea grid per zone, 20 m (5 or 10 m around some
@@ -9,6 +9,9 @@ RGE ALTI; the "PBMA" version is referred to the lowest tides and is not used). A
 archives in all, kept in <data folder>/downloads/shom_coastal/ until the grids are written, then
 deleted (--keep keeps them). Only the ASCII grid is extracted from each archive, with 7-Zip
 (7z on the PATH, or C:\\Program Files\\7-Zip\\7z.exe).
+
+--territory ANT, GUF, MYT or REU: the 100 m HOMONIM model of an overseas territory instead, written into
+<data folder>/<code>/coastal_dems/ (20 to 80 MB to download). There is none for Saint-Pierre-et-Miquelon.
 
 Litto3D, the 1 m model of the same coasts, is not used: the SHOM serves it only as coloured WMS
 images, or as 1 km² tiles whose total is hundreds of GB.
@@ -19,6 +22,7 @@ source, rows from the north: the elevation in decimetres plus OFFSET, 0 without 
 degrees. The ground and elevation tiles need clearing (a new cache version) after a rerun.
 """
 from array import array
+import importlib.util
 import json
 import pathlib
 import shutil
@@ -42,7 +46,21 @@ ZONES = {
     'arcachon': 'MNT_COTIER_ARCACHON_HOMONIM_20m_PACK_DL/prepackage/MNT_COTIER_ARCACHON_HOMONIM_NM',
     'saint_jean_de_luz': 'MNT_COTIER_BAIE_SJL_TANDEM_20m_PACK_DL/prepackage/MNT_COTIER_BAIE_SAINT_JEAN_DE_LUZ_TANDEM_NM',
 }
+OVERSEAS = {
+    'ANT': {'antilles': 'MNT_ANTS100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_ANTS_HOMONIM_NM'},
+    'GUF': {'guyane': 'MNT_GUY100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_GUYANE_HOMONIM_NM'},
+    'MYT': {'mayotte': 'MNT_MAY100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_MAYOTTE_HOMONIM_NM'},
+    'REU': {'reunion': 'MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM'},
+}
 OFFSET = 20000  # Stored value = decimetres + OFFSET: from -1,999.9 m to +4,553.5 m, 0 for no data
+
+
+def tool(name):
+    """Another module of this folder: with python -I the folder is not on the path."""
+    spec = importlib.util.spec_from_file_location(name, pathlib.Path(__file__).resolve().parent / (name + '.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def url(path):
@@ -136,15 +154,20 @@ def convert(grid, target):
 
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or sys.argv[1].startswith('--'):
         sys.exit(__doc__)
-    data = pathlib.Path(sys.argv[1])
+    territories = tool('territories')
+    code = territories.territory(sys.argv[2:])
+    if code and code not in OVERSEAS:
+        sys.exit(f'No SHOM model for {code}: EMODnet alone')
+    zones = OVERSEAS[code] if code else ZONES
+    data = territories.folder(sys.argv[1], code)
     keep = '--keep' in sys.argv[2:]
     downloads = data / 'downloads' / 'shom_coastal'
     output = data / 'coastal_dems'
     output.mkdir(parents=True, exist_ok=True)
 
-    for zone, path in ZONES.items():
+    for zone, path in zones.items():
         if (output / (zone + '.json')).exists():
             continue
         archive = downloads / (zone + '.7z')
@@ -158,7 +181,7 @@ def main():
     if not keep:
         shutil.rmtree(downloads)
     size = sum(f.stat().st_size for f in output.iterdir())
-    print(f'Done: {len(ZONES)} zones in {output}, {size / 1e6:.0f} MB')
+    print(f'Done: {len(zones)} zones in {output}, {size / 1e6:.0f} MB')
 
 
 if __name__ == '__main__':

@@ -42,7 +42,7 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
 - `places/PlaceService` — noms de lieux, parcs et lacs (roadmap 9.1 à 9.3), en mémoire.
 - `generation/GenerationManager` — compose les couches et écrit le cache PNG.
 - `generation/BiomeLayer` — biome par pixel, déduit des tuiles `ground` et `elevation`, de CORINE et du climat
-  (température corrigée selon l'exposition de la pente).
+  (température corrigée selon l'exposition de la pente). `generation/TropicalBiomes` : règles des territoires tropicaux.
 - `generation/GeologyLayer` — gisements (`geology/DepositService`, BRGM, en bleu), roche (`geology/LithologyService`, BRGM 1/1 000 000, précisé par
   `geology/Charm50Service`, 1/50 000) et sol (`geology/SoilService`,
   INRAE, brut dans `cache/soil_raw/v1/`) par pixel.
@@ -51,6 +51,9 @@ Doc complète (contrat d'encodage des pixels, sources, filtres, pistes connues) 
   écrite dans le vert de la tuile `biome`.
 - `generation/landcover/ForestService` — essence dominante des forêts (BD Forêt V2, WMS vectoriel), brut dans
   `cache/forest_raw/v1/`, écrite dans les bits 5 à 7 du bleu de la tuile `biome`.
+- `generation/landcover/FormationService` — cartes de végétation d'outre-mer (CarHab, formations végétales ; WFS), brut dans
+  `cache/formation_raw/v1/`.
+- `generation/geology/OverseasGeology` — roches et sols d'outre-mer, table écrite à la main.
 - `generation/lake/LakeBedService` — fond mesuré des lacs (`lake_beds/`), profondeur réelle des eaux dormantes.
 - `generation/landcover/CorineLandCoverService` — classes CORINE Land Cover 2018 lues sur le WMS vectoriel (brut dans
   `cache/corine_raw/v1/`).

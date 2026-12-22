@@ -1,15 +1,19 @@
 """Build climate_stations.csv, the station climate normals read by the tile server (roadmap 1.4).
 
-Usage: python -I tools/fetch_climate.py <data folder>
+Usage: python -I tools/fetch_climate.py <data folder> [--territory REU]
 
 Downloads the Météo-France climate sheets ("fiches climatologiques", 1991-2020 normals, open licence,
 https://www.data.gouv.fr/datasets/fiches-climatologiques), about 1,600 files of 6 KB, and keeps the
 metropolitan stations that have a mean temperature. Each row: station number, Lambert 93 X and Y,
 altitude (m), annual mean temperature (°C), annual precipitation (mm, empty when not measured).
 
+--territory SPM, ANT, GUF, MYT or REU: the stations of an overseas territory (tools/territories.py), in its own
+projection, written into <data folder>/<code>/; the stations without a rainfall are left out there.
+
 Needs nothing but Python 3. Rerun it to refresh the normals; the biome tiles then need clearing.
 """
 import concurrent.futures
+import importlib.util
 import json
 import math
 import pathlib
@@ -36,6 +40,14 @@ def lambert93(lat, lon):
     return 700000 + r * math.sin(gamma), 12655612.049876 - r * math.cos(gamma)
 
 
+def tool(name):
+    """Another module of this folder: with python -I the folder is not on the path."""
+    spec = importlib.util.spec_from_file_location(name, pathlib.Path(__file__).resolve().parent / (name + '.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def fetch(url):
     with urllib.request.urlopen(url, timeout=60) as response:
         return response.read()
@@ -55,10 +67,18 @@ def annual(lines, title):
     return None
 
 
-def station(feature):
+def station(feature, territories=None, code=None):
     number = feature['properties']['num']
     lon, lat = feature['geometry']['coordinates'][:2]
-    if not (LON_MIN <= lon <= LON_MAX and LAT_MIN <= lat <= LAT_MAX):
+    if code:
+        if abs(lon - territories.OVERSEAS[code]['meridian']) > 10:
+            return None
+        x, y = territories.utm(code, lat, lon)
+        if not territories.inside(code, x, y):
+            return None
+    elif LON_MIN <= lon <= LON_MAX and LAT_MIN <= lat <= LAT_MAX:
+        x, y = lambert93(lat, lon)
+    else:
         return None
     try:
         text = fetch(ROOT + 'FICHECLIM_' + number + '.data').decode('utf-8', errors='replace')
@@ -71,17 +91,20 @@ def station(feature):
     if altitude is None or temperature is None:
         return None
     precipitation = annual(lines, 'Précipitations : Hauteur moyenne mensuelle')
-    x, y = lambert93(lat, lon)
+    if code and precipitation is None:
+        return None
     return number, round(x), round(y), int(altitude.group(1)), temperature, precipitation
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2 or sys.argv[1].startswith('--'):
         sys.exit(__doc__)
-    target = pathlib.Path(sys.argv[1]) / 'climate_stations.csv'
+    territories = tool('territories')
+    code = territories.territory(sys.argv[2:])
+    target = territories.folder(sys.argv[1], code) / 'climate_stations.csv'
     features = json.loads(fetch(LIST))['features']
     with concurrent.futures.ThreadPoolExecutor(8) as executor:
-        rows = [row for row in executor.map(station, features) if row is not None]
+        rows = [row for row in executor.map(lambda feature: station(feature, territories, code), features) if row is not None]
     rows.sort()
     with open(target, 'w', encoding='utf-8', newline='\n') as file:
         file.write('station;x;y;altitude;temperature;precipitation\n')

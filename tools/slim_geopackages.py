@@ -139,6 +139,35 @@ def slim(data, table, source=None):
     print(f'{table}: {old_size / 1e9:.2f} Go -> {new_size / 1e9:.2f} Go ({time.time() - start:.0f} s)', flush=True)
 
 
+def merge(files, table):
+    """Append the rows of the same slimmed layer of files[1:] to files[0], under new fids."""
+    rtree = f'rtree_{table}_{GEOMETRY}'
+    db = sqlite3.connect(files[0], isolation_level=None)
+    # The triggers keep the spatial index with functions that sqlite3 does not have: set aside, the index is filled here
+    triggers = db.execute("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", (table,)).fetchall()
+    for name, sql in triggers:
+        db.execute(f'DROP TRIGGER {quote(name)}')
+    columns = ', '.join(quote(column) for column in [GEOMETRY] + KEEP[table])
+    srs = db.execute('SELECT srs_id FROM gpkg_geometry_columns WHERE table_name = ?', (table,)).fetchone()
+    for file in files[1:]:
+        db.execute('ATTACH DATABASE ? AS other', (file,))
+        if db.execute('SELECT srs_id FROM other.gpkg_geometry_columns WHERE table_name = ?', (table,)).fetchone() != srs:
+            raise SystemExit(f'{table}: {file} is in another projection')
+        offset = db.execute(f'SELECT coalesce(max(fid), 0) FROM main.{quote(table)}').fetchone()[0]
+        db.execute('BEGIN')
+        db.execute(f'INSERT INTO main.{quote(table)} (fid, {columns}) SELECT fid + ?, {columns} FROM other.{quote(table)}', (offset,))
+        db.execute(f'INSERT INTO main.{quote(rtree)} SELECT id + ?, minx, maxx, miny, maxy FROM other.{quote(rtree)}', (offset,))
+        db.execute('COMMIT')
+        db.execute('DETACH DATABASE other')
+    db.execute(f'UPDATE gpkg_contents SET (min_x, max_x, min_y, max_y) = (SELECT min(minx), max(maxx), min(miny), max(maxy) FROM {quote(rtree)})'
+               ' WHERE table_name = ?', (table,))
+    if any(row[0] == 'gpkg_ogr_contents' for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")):
+        db.execute(f'UPDATE gpkg_ogr_contents SET feature_count = (SELECT count(*) FROM {quote(table)}) WHERE table_name = ?', (table,))
+    for name, sql in triggers:
+        db.execute(sql)
+    db.close()
+
+
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)

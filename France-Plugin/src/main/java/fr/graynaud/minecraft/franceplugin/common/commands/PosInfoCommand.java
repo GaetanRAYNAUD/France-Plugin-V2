@@ -184,8 +184,8 @@ public class PosInfoCommand {
             return "Forêt fermée mixte";
         } else if (GroundService.BUSH_COLOR.equals(ground)) {
             return "Lande ligneuse (buissons)";
-        } else if (GroundService.SUGAR_COLOR.equals(ground)) {
-            return "Canne à sucre";
+        } else if (GroundService.MANGROVE_COLOR.equals(ground)) {
+            return "Mangrove";
         } else if (GroundService.SOURCE_COLOR.equals(ground)) {
             return "Source";
         } else if (GroundService.GLACIER_COLOR.equals(ground)) {

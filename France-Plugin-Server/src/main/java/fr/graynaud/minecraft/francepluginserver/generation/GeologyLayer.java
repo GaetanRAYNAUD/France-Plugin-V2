@@ -1,9 +1,11 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
 import fr.graynaud.minecraft.francepluginserver.Territory;
+import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.DepositService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.LithologyService;
+import fr.graynaud.minecraft.francepluginserver.generation.geology.OverseasGeology;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.SoilService;
 import mil.nga.geopackage.BoundingBox;
 import mil.nga.geopackage.tiles.features.FeatureTileGraphics;
@@ -34,6 +36,12 @@ public final class GeologyLayer {
             Charm50Service.of(territory).paint(boundingBox, graphics);
         });
         int[] soil = draw(width, height, graphics -> SoilService.of(territory).paint(boundingBox, graphics));
+        if (!territory.hasMetropolitanMaps()) {
+            float[][] rain = ClimateService.of(territory).precipitation(boundingBox);
+            for (int i = 0; i < soil.length; i++) {
+                soil[i] = OverseasGeology.soil(territory, rock[i], rain[i / width][i % width]).id();
+            }
+        }
         int[] ores = DepositService.of(territory).ores(boundingBox, width, height);
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);

@@ -1,11 +1,8 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
-import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Territory;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
 import net.minecraft.core.BlockPos;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.bukkit.Bukkit;
@@ -18,9 +15,6 @@ import org.bukkit.generator.WorldInfo;
 import org.bukkit.loot.LootTable;
 import org.slf4j.Logger;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -74,6 +68,11 @@ public final class ArchaeologySites {
     }
 
     private static volatile Map<Long, List<Site>> sites;
+
+    /**
+     * What the territories that answered gave, while others are still missing.
+     */
+    private static volatile Map<Long, List<Site>> partial = Map.of();
 
     private static volatile long lastAttempt;
 
@@ -192,42 +191,32 @@ public final class ArchaeologySites {
                 return sites;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return Map.of();
+                return partial;
             }
             lastAttempt = System.currentTimeMillis();
 
-            try {
-                Map<Long, List<Site>> index = new HashMap<>();
-                int count = 0;
-                for (Territory territory : Territory.ready()) {
-                    Response response = HTTP_CLIENT.execute(new HttpGet(SITES_URL + "?territory=" + territory), r -> {
-                        if (r.getCode() != 200) {
-                            throw new IOException("Tile server returned HTTP " + r.getCode() + " for archaeology");
-                        }
-                        return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
-                    });
-                    if (response == null || response.sites() == null) {
+            Map<Long, List<Site>> index = new HashMap<>();
+            boolean complete = TerritoryData.read(HTTP_CLIENT, SITES_URL, Response.class, (territory, response) -> {
+                if (response.sites() == null) {
+                    return;
+                }
+                for (int[] values : response.sites()) {
+                    if (values.length != 3) {
                         continue;
                     }
-                    for (int[] values : response.sites()) {
-                        if (values.length != 3) {
-                            continue;
-                        }
-                        int x = territory.toBlockX(values[0]);
-                        int z = territory.toBlockZ(values[1]);
-                        long seed = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
-                        index.computeIfAbsent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)), _ -> new ArrayList<>())
-                             .add(new Site(x, z, values[2], seed));
-                        count++;
-                    }
+                    int x = territory.toBlockX(values[0]);
+                    int z = territory.toBlockZ(values[1]);
+                    long seed = x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
+                    index.computeIfAbsent(key(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)), _ -> new ArrayList<>())
+                         .add(new Site(x, z, values[2], seed));
                 }
+            });
+            LOGGER.info("{} archaeological sites", index.values().stream().mapToInt(List::size).sum());
+            partial = index;
+            if (complete) {
                 sites = index;
-                LOGGER.info("{} archaeological sites", count);
-                return index;
-            } catch (Exception e) {
-                LOGGER.warn("Archaeological sites unavailable: {}", e.getMessage());
-                return Map.of();
             }
+            return index;
         }
     }
 }

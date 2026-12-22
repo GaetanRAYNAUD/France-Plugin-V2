@@ -1,10 +1,7 @@
 package fr.graynaud.minecraft.franceplugin.generation;
 
 import java.util.ArrayList;
-import com.google.gson.Gson;
 import com.mojang.logging.LogUtils;
-import fr.graynaud.minecraft.franceplugin.common.Territory;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.bukkit.Bukkit;
@@ -16,9 +13,6 @@ import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.util.noise.SimplexNoiseGenerator;
 import org.slf4j.Logger;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -143,6 +137,11 @@ public final class KarstGenerator {
     private static volatile Noises noises;
 
     private static volatile Karst karst;
+
+    /**
+     * What the territories that answered gave, while others are still missing.
+     */
+    private static volatile Karst partial = Karst.EMPTY;
 
     private static volatile long lastAttempt;
 
@@ -431,43 +430,35 @@ public final class KarstGenerator {
                 return karst;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return Karst.EMPTY;
+                return partial;
             }
             lastAttempt = System.currentTimeMillis();
 
-            try {
-                List<River> rivers = new ArrayList<>();
-                List<CaveEntrances.Entrance> entrances = new ArrayList<>();
-                for (Territory territory : Territory.ready()) {
-                    Response response = HTTP_CLIENT.execute(new HttpGet(KARST_URL + "?territory=" + territory), r -> {
-                        if (r.getCode() != 200) {
-                            throw new IOException("Tile server returned HTTP " + r.getCode() + " for karst");
-                        }
-                        return new Gson().fromJson(new InputStreamReader(r.getEntity().getContent(), StandardCharsets.UTF_8), Response.class);
-                    });
-                    // Metres cut to whole ones, not rounded: the caves already dug were placed so
-                    if (response != null && response.rivers() != null) {
-                        Arrays.stream(response.rivers())
-                              .filter(values -> values.length == 6)
-                              .map(values -> new River(territory.toBlockX((int) values[0]), territory.toBlockZ((int) values[1]), values[2],
-                                                       territory.toBlockX((int) values[3]), territory.toBlockZ((int) values[4]), values[5]))
-                              .forEach(rivers::add);
-                    }
-                    if (response != null && response.entrances() != null) {
-                        Arrays.stream(response.entrances())
-                              .filter(values -> values.length == 3)
-                              .map(values -> new CaveEntrances.Entrance(territory.toBlockX((int) values[0]), territory.toBlockZ((int) values[1]),
-                                                                        values[2] == 1))
-                              .forEach(entrances::add);
-                    }
+            List<River> rivers = new ArrayList<>();
+            List<CaveEntrances.Entrance> entrances = new ArrayList<>();
+            boolean complete = TerritoryData.read(HTTP_CLIENT, KARST_URL, Response.class, (territory, response) -> {
+                // Metres cut to whole ones, not rounded: the caves already dug were placed so
+                if (response.rivers() != null) {
+                    Arrays.stream(response.rivers())
+                          .filter(values -> values.length == 6)
+                          .map(values -> new River(territory.toBlockX((int) values[0]), territory.toBlockZ((int) values[1]), values[2],
+                                                   territory.toBlockX((int) values[3]), territory.toBlockZ((int) values[4]), values[5]))
+                          .forEach(rivers::add);
                 }
-                karst = new Karst(rivers, CaveEntrances.index(entrances));
-                LOGGER.info("{} underground rivers, {} cave entrances", rivers.size(), entrances.size());
-                return karst;
-            } catch (Exception e) {
-                LOGGER.warn("Underground rivers and cave entrances unavailable: {}", e.getMessage());
-                return Karst.EMPTY;
+                if (response.entrances() != null) {
+                    Arrays.stream(response.entrances())
+                          .filter(values -> values.length == 3)
+                          .map(values -> new CaveEntrances.Entrance(territory.toBlockX((int) values[0]), territory.toBlockZ((int) values[1]),
+                                                                    values[2] == 1))
+                          .forEach(entrances::add);
+                }
+            });
+            LOGGER.info("{} underground rivers, {} cave entrances", rivers.size(), entrances.size());
+            partial = new Karst(rivers, CaveEntrances.index(entrances));
+            if (complete) {
+                karst = partial;
             }
+            return partial;
         }
     }
 }

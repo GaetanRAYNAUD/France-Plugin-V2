@@ -63,6 +63,6 @@ class TerritoryTest {
         assertNull(Territory.ofTile(537 * 1024, 0, 1024));
         assertNull(Territory.ofTile(0, -489 * 1024, 1024));
         assertNull(Territory.ofTile(0, 585 * 1024, 1024));
-        assertNull(Territory.ofTile(1_499_136, 1_199_104, 1024)); // Réunion, not ready yet
+        assertEquals(Territory.REU, Territory.ofTile(1_499_136, 1_199_104, 1024));
     }
 }

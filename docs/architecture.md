@@ -165,8 +165,8 @@ C'est le point le plus fragile : les deux côtés doivent rester synchrones.
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `elevation` | Entier = altitude en **décimètres** (`round(alt * 10)`, au décimètre sur la terre depuis la version 2 de la couche). Négatif : `-v + 1 000 000`. Sur l'eau : **surface de l'eau** (niveau plat pour une eau dormante), en mètres entiers pour les lacs et rivières ; un ruisseau prend l'altitude de son voisin le plus bas, au décimètre. | `ElevationService` : `/10f`, valeurs > 1 000 000 → négatives. `FranceChunkGenerator.surfaceY` arrondit au demi-bloc : de x,25 à x,75 une demi-dalle sur le bloc de surface (8.3). |
 | `ground`    | Couleur = type de sol (voir ci-dessous). Eau : R=0, G=0, **B = profondeur + 1** (blocs **sous** la surface donnée par `elevation`, 255 au plus). Marais : idem avec **G=1** (`MARSH_GREEN`). Mer : idem avec **G=2** (`SEA_GREEN`), surface à 0 m.                                                     | `GroundService` constantes, `isWater` / `isMarsh` / `isSea` / `waterDepth`.                                                    |
-| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, 17 frozen_river (eau gelée, 6.7), dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). **Rouge** (version 4) : bits 0 à 6, précipitations annuelles par pas de 20 mm (1 à 127) ; bit 7, été sec (climat méditerranéen). L'identifiant n'occupe que les bits 0 à 4 du bleu (31 au plus) ; **bits 5 à 7 du bleu** (version 5) : essence dominante de la BD Forêt V2 (`ForestService.ESSENCE_*` : 0 aucune ou mélange, 1 chênes et autres feuillus, 2 hêtre, 3 châtaignier, 4 mélèze, 5 pins maritime et d'Alep, 6 autres pins, 7 sapins, épicéas, douglas et autres conifères). | `BiomeService.BIOMES` (indice = identifiant, bleu & 0x1F), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4, remplacé par sa variante régionale (`BiomeVariants`) ; `VegetationService` (pixel entier : vert, rouge et essence, -1 sans donnée). |
-| `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé), **B** = minerai d'un gisement réel (0 aucun, 1 charbon, 2 fer, 3 cuivre, 4 or). | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface), `deposit` (minerai, lu par `OreGenerator`). |
+| `biome`     | Entier = **identifiant de biome** (`BiomeLayer.Biome` côté serveur) : 0 plains, 1 river, 2 swamp, 3 beach, 4 stony_shore, 5 forest, 6 taiga, 7 meadow, 8 grove, 9 stony_peaks, 10 jagged_peaks, 11 frozen_peaks, 12 windswept_hills, 13 ocean, 14 deep_ocean, 15 lukewarm_ocean, 16 deep_lukewarm_ocean, 17 frozen_river (eau gelée, 6.7), et outre-mer 18 jungle, 19 sparse_jungle, 20 bamboo_jungle, 21 mangrove_swamp, 22 savanna, 23 warm_ocean, dans le **bleu**. Ne jamais réutiliser ni renuméroter un identifiant. **Vert** (version 3) : hauteur de la végétation du LiDAR HD, 0 sans donnée, sinon hauteur en mètres + 1 (254 m au plus). **Rouge** (version 4) : bits 0 à 6, précipitations annuelles par pas de 20 mm (1 à 127) ; bit 7, été sec (climat méditerranéen). L'identifiant n'occupe que les bits 0 à 4 du bleu (31 au plus) ; **bits 5 à 7 du bleu** (version 5) : essence dominante de la BD Forêt V2 (`ForestService.ESSENCE_*` : 0 aucune ou mélange, 1 chênes et autres feuillus, 2 hêtre, 3 châtaignier, 4 mélèze, 5 pins maritime et d'Alep, 6 autres pins, 7 sapins, épicéas, douglas et autres conifères). | `BiomeService.BIOMES` (indice = identifiant, bleu & 0x1F), `FranceBiomeProvider` : biome majoritaire des 16 colonnes de chaque cellule 4×4, remplacé par sa variante régionale (`BiomeVariants`) ; `VegetationService` (pixel entier : vert, rouge et essence, -1 sans donnée). |
+| `geology`   | **R** = code de lithologie BRGM (0 inconnu, 1 argiles, 2 calcaires, marnes et gypse, 3 craie, 5 grès, 6 sables, 7 basaltes et rhyolites, 8 granites, 9 ophiolites, 10 gneiss, 11 micaschistes, 12 schistes et grès, outre-mer 13 andésites, 14 laves récentes), **G** = classe de sol (`SoilService.Soil` : 0 inconnu, 1 profond, 2 mince, 3 alluvions, 4 podzol, 5 sable, 6 cailloutis, 7 tourbe, 8 argileux, 9 engorgé, 10 littoral salé, 11 ferrallitique, outre-mer), **B** = minerai d'un gisement réel (0 aucun, 1 charbon, 2 fer, 3 cuivre, 4 or). | `GeologyService` : `ROCKS` (bloc par code), `Soil` (couches sous la surface), `deposit` (minerai, lu par `OreGenerator`). |
 
 Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, côté plugin dans `GroundService`) :
 
@@ -176,7 +176,7 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | `(0,100,0)`          | Forêt fermée de conifères             | Herbe + sapins (`REDWOOD`, 1/5 `TALL_REDWOOD`) ; dans le biome `grove` (étage subalpin, juste sous la limite des arbres), la moitié en pins rabougris (tronc de 2 à 4 bûches, couronne étroite, feuilles persistantes, 7.4) |
 | `(0,120,0)`          | Forêt fermée mixte                    | Herbe + moitié feuillus, moitié sapins                    |
 | `(0,80,0)`           | Forêt ouverte, peupleraie             | Herbe + feuillus clairsemés (1/150)                       |
-| `(0,150,0)`          | Canne à sucre                         | Herbe + canne à sucre au bord de l'eau                    |
+| `(0,60,0)`           | Mangrove (outre-mer)                  | Boue et flaques + palétuviers                             |
 | `(0,200,0)`          | Lande ligneuse                        | Herbe + buissons, fougères, rosiers, baies                |
 | `Color.GRAY`         | Graviers ou galets                    | Gravier                                                   |
 | `Color.DARK_GRAY`    | Rocher                                | Cobblestone                                               |
@@ -188,7 +188,7 @@ Couleurs de `ground` (définies côté serveur dans les `*GeoPackageService`, c�
 | noir / transparent   | Pas de donnée (champs, prairies, villes) | Herbe                                                  |
 | autre                | Inconnu                               | Pierre                                                    |
 
-Vigne, verger, houblonnière, rizière et lande herbacée n'ont pas d'équivalent dans le jeu : le
+Vigne, verger, houblonnière, rizière, canne à sucre, bananeraie et lande herbacée n'ont pas d'équivalent dans le jeu : le
 serveur ne les dessine pas, elles deviennent de l'herbe. La BD TOPO ne décrit ni les cultures ni
 les prairies : tout ce qui n'est pas couvert par une couche est de l'herbe.
 
@@ -1093,11 +1093,25 @@ Pour vérifier un changement sans lancer le jeu :
    (WMS `ORTHOIMAGERY.ORTHOPHOTOS`, même emprise, 1 pixel par mètre) à droite (10.5). Forêts, eau
    et plages doivent tomber aux mêmes endroits.
 
+## Outre-mer sous les tropiques
+
+Territoires, cadres et données : [dom-tom.md](dom-tom.md).
+
+- Serveur : `TropicalBiomes` remplace les règles de biome de la métropole ; `landcover/FormationService` lit les cartes de
+  végétation (WFS Géoplateforme : CarHab à La Réunion, formations végétales aux Antilles et à Mayotte), brut dans
+  `cache/formation_raw/`. Cette couche n'est pas une source de `BIOME` dans `CacheLayer`, sinon les tuiles de la métropole
+  changeraient de dossier : après un changement des règles tropicales, effacer à la main
+  `cache/{formation_raw,biome,ground,elevation,geology}/*/<code>/`.
+- `geology/OverseasGeology` : roche écrite à la main, sol déduit de la roche et de la pluie.
+- Plugin : `TropicalVegetation` (arbres et herbes par biome, hauteur tirée au sort sans LiDAR) et `CoralReefs` prennent
+  la place des plantes de `FranceBlockPopulator` ; `BiomeVariants` a deux climats de plus, `_tropical` (îles) et `_amazon`
+  (Guyane), quelle que soit l'altitude, avec leur faune ; il n'y neige jamais.
+
 ## Points faibles connus (revu le 16 décembre 2026)
 
 - Les services d'accès aux données (GeoPackage, cache Guava du plugin) n'ont pas été audités pour
   l'accès concurrent ; seule leur création est sûre (`PerTerritory`, une instance par territoire).
-- Outre-mer (roadmap 9.4) : le socle existe, aucun territoire n'est encore généré ([dom-tom.md](dom-tom.md)).
+- Outre-mer (roadmap 9.4) : territoires ouverts, sources et limites dans [dom-tom.md](dom-tom.md).
 
 Réglés en décembre 2026 : `DATA_PATH` absent (message clair au démarrage), code de debug
 (requête `fid = 132984`, méthodes mortes, log sur une coordonnée en dur), singletons non

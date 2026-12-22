@@ -39,6 +39,7 @@ public enum CacheLayer {
     BATHYMETRY_RAW("bathymetry_raw", 1),
     CANOPY_RAW("canopy_raw", 1),
     FOREST_RAW("forest_raw", 1),
+    FORMATION_RAW("formation_raw", 1), // Overseas only: not a source of BIOME, whose folder would change for metropolitan France too
     ELEVATION("elevation", 7, ELEVATION_RAW, BATHYMETRY_RAW), // 2: decimetres kept on land (slabs, roadmap 8.3); 3: sea (5.1); 4: banks above river steps (6.4); 5: flowing water down to a low bank; 6: natural lakes flat up to 5 m of outline spread; 7: SHOM coastal models (5.2)
     GROUND("ground", 5, ELEVATION_RAW, BATHYMETRY_RAW), // 2: springs (roadmap 3.4); 3: sea, reefs, sand banks (5.1, 5.4); 4: measured lake beds (6.2); 5: SHOM coastal models (5.2)
     BIOME("biome", 6, GROUND, ELEVATION, CORINE_RAW, CANOPY_RAW, FOREST_RAW), // 2: oceans; 3: canopy height in green (7.2); 4: precipitation in red (7.7), frozen water (6.7); 5: tree species in blue bits 5-7 (7.1); 6: slope exposure (6.3)

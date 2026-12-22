@@ -199,16 +199,29 @@ final class LodTile {
     private void growTrees() {
         byte grass = id(Material.GRASS_BLOCK);
         byte podzol = id(Material.PODZOL);
+        byte mud = id(Material.MUD);
+        boolean tropical = TropicalVegetation.covers(this.minX, this.minZ);
         Random random = new Random(this.minX * 17L + this.minZ);
         for (int x = 0; x < SIZE; x++) {
             for (int z = 0; z < SIZE; z++) {
                 byte soil = this.surface[x * SIZE + z];
-                if (soil != grass && soil != podzol) {
+                if (soil != grass && soil != podzol && !(tropical && soil == mud)) {
                     continue;
                 }
                 BlockPos pos = new BlockPos(this.minX + x, 0, this.minZ + z);
                 Color ground = GroundService.getInstance().getData(pos);
-                if (!FranceBlockPopulator.isForest(ground) || random.nextInt(FranceBlockPopulator.getTreeRarity(ground)) != 0) {
+                if (!FranceBlockPopulator.isForest(ground)) {
+                    continue;
+                }
+                if (tropical) {
+                    Biome biome = BiomeService.getInstance().getData(pos);
+                    int canopy = TropicalVegetation.canopy(pos, VegetationService.getInstance().getData(pos));
+                    if (random.nextInt(TropicalVegetation.treeRarity(ground, biome)) == 0 && canopy >= FranceBlockPopulator.MIN_CANOPY) {
+                        tropicalTree(x, z, biome, canopy, random);
+                    }
+                    continue;
+                }
+                if (random.nextInt(FranceBlockPopulator.getTreeRarity(ground)) != 0) {
                     continue;
                 }
                 int vegetation = VegetationService.getInstance().getData(pos);
@@ -245,6 +258,31 @@ final class LodTile {
             boolean birch = !dark && random.nextInt(10) < (essence == VegetationService.ESSENCE_NONE ? 2 : 1);
             int height = (high ? 9 : low ? 5 : 6) + random.nextInt(high ? 4 : 2);
             crown(x, z, height, height - (high ? 5 : 3), dark || high ? 3 : 2, 1, dark ? Material.DARK_OAK_LEAVES : birch ? Material.BIRCH_LEAVES : Material.OAK_LEAVES);
+        }
+    }
+
+    /**
+     * Crown of a tree of {@link TropicalVegetation}.
+     */
+    private void tropicalTree(int x, int z, Biome biome, int canopy, Random random) {
+        boolean low = canopy < FranceBlockPopulator.LOW_CANOPY;
+        boolean high = canopy >= FranceBlockPopulator.HIGH_CANOPY;
+        if (Biome.TAIGA.equals(biome)) {
+            int height = (high ? 11 : 8) + random.nextInt(3);
+            crown(x, z, height, 2, 3, 2, Material.SPRUCE_LEAVES);
+        } else if (Biome.SAVANNA.equals(biome) || Biome.FOREST.equals(biome) && random.nextInt(3) == 0) {
+            int height = 6 + random.nextInt(3);
+            crown(x, z, height, height - 1, 3, 0, Material.ACACIA_LEAVES);
+        } else if (Biome.MANGROVE_SWAMP.equals(biome)) {
+            int height = (high ? 11 : 7) + random.nextInt(3);
+            crown(x, z, height, height - 4, 3, 1, Material.MANGROVE_LEAVES);
+        } else if (Biome.FOREST.equals(biome)) {
+            int height = (low ? 4 : 6) + random.nextInt(2);
+            crown(x, z, height, height - 3, 2, 1, Material.OAK_LEAVES);
+        } else {
+            boolean giant = high && random.nextInt(6) == 0;
+            int height = (giant ? 18 : low ? 3 : 6) + random.nextInt(giant ? 8 : 4);
+            crown(x, z, height, height - 3, giant ? 4 : 2, 1, Material.JUNGLE_LEAVES);
         }
     }
 

@@ -32,9 +32,9 @@ public class StreamGeoPackageService implements GeoPackageService {
 
     private static final String WHERE = "fictif = 0 AND position_par_rapport_au_sol = '0' AND etat_de_l_objet = 'En service' "
                                         + "AND persistance = 'Permanent' "
-                                        + "AND nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé')";
+                                        + "AND nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé', 'Ravine')";
 
-    private static final String CENTER_LINES = "nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé')";
+    private static final String CENTER_LINES = "nature IN ('Ecoulement naturel', 'Canal', 'Ecoulement canalisé', 'Ravine')";
 
     private static final Map<String, Paint> PAINTS = Map.of("Entre 5 et 15 m", paint(5),
                                                             "Entre 15 et 50 m", paint(10));

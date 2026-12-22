@@ -7,6 +7,7 @@ import fr.graynaud.minecraft.francepluginserver.generation.elevation.IgnElevatio
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CanopyService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.ForestService;
+import fr.graynaud.minecraft.francepluginserver.generation.landcover.FormationService;
 import fr.graynaud.minecraft.francepluginserver.generation.landcover.CorineLandCoverService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.BeachGeoPackageService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.SourceGeoPackageService;
@@ -79,11 +80,12 @@ public class GenerationManager {
             Path elevation = IgnElevationService.of(this.territory).paint(boundingBox);
             boolean mediterranean = this.territory == Territory.FXX && boundingBox.getMinLongitude() >= MEDITERRANEAN_MIN_X
                                     && boundingBox.getMaxLatitude() <= MEDITERRANEAN_MAX_Y;
-            BiomeLayer.paint(ground, elevation, CorineLandCoverService.of(this.territory).codes(boundingBox),
+            BiomeLayer.paint(this.territory, boundingBox, ground, elevation, CorineLandCoverService.of(this.territory).codes(boundingBox),
                              ClimateService.of(this.territory).seaLevelTemperature(boundingBox), mediterranean,
                              CanopyService.of(this.territory).heights(boundingBox),
                              ClimateService.of(this.territory).precipitation(boundingBox),
-                             ForestService.of(this.territory).essences(boundingBox), tempFile);
+                             ForestService.of(this.territory).essences(boundingBox),
+                             FormationService.of(this.territory).formations(boundingBox), tempFile);
         });
     }
 

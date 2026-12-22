@@ -24,7 +24,7 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/terrain/GeologyService` — roche et sol par bloc (couche `geology`).
 - `generation/FranceBiomeProvider` — biomes lus dans la couche `biome` du serveur (cache par colonne de cellules 4×4),
   remplacés par leur variante régionale de `generation/BiomeVariants` (couleurs de l'herbe et des feuilles par climat,
-  faune sauvage) : variantes écrites au démarrage dans le datapack (`france:<biome>[_rainy|_dry|_mountain]`), copiées des
+  faune sauvage) : variantes écrites au démarrage dans le datapack (`france:<biome>[_rainy|_dry|_mountain|_tropical|_amazon]`), copiées des
   biomes vanilla du jar du serveur.
 - `generation/OreGenerator` — minerais (moitié de vanilla, profondeur comptée depuis la surface,
   nombre de filons selon la roche), posés par `generateSurface`.
@@ -43,6 +43,8 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
   `terrain/VegetationService`), nids d'abeilles, sous-bois (litière, mousse, troncs couchés, rochers selon pluie et roche), bords de l'eau,
   lacs gelés, dunes, buissons,
   canne à sucre selon la couleur de sol, herbes, fleurs et fougères selon le biome.
+- `generation/TropicalVegetation` et `CoralReefs` — arbres, herbes et coraux des territoires tropicaux, à la place des
+  plantes de `FranceBlockPopulator` ; `generation/TerritoryData` — listes lues une fois par territoire (grottes, arbres, sites).
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
   découpage en zones de 1024×1024 blocs et le cache Guava.
 - `generation/DistantHorizonsLods` et `LodTile` — vue lointaine Distant Horizons dessinée depuis les tuiles là où aucun chunk

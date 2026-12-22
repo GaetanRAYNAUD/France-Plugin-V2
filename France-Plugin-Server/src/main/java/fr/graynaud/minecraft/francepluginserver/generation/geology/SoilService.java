@@ -36,7 +36,9 @@ public final class SoilService {
      * Soil classes written in the geology tile. Never reuse an id: the plugin maps them to blocks.
      */
     public enum Soil {
-        UNKNOWN(0), DEEP(1), THIN(2), ALLUVIAL(3), PODZOL(4), SAND(5), PEBBLES(6), PEAT(7), CLAY(8), WET(9), COASTAL(10);
+        UNKNOWN(0), DEEP(1), THIN(2), ALLUVIAL(3), PODZOL(4), SAND(5), PEBBLES(6), PEAT(7), CLAY(8), WET(9), COASTAL(10),
+        /** Red tropical soils, overseas only ({@link OverseasGeology#soil}). */
+        FERRALLITIC(11);
 
         private final int id;
 

@@ -1,8 +1,11 @@
 package fr.graynaud.minecraft.francepluginserver.generation;
 
+import fr.graynaud.minecraft.francepluginserver.Territory;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geopackage.WaterGeoPackageService;
+import fr.graynaud.minecraft.francepluginserver.generation.landcover.FormationService.Formation;
 import fr.graynaud.minecraft.francepluginserver.generation.sea.SeaService;
+import mil.nga.geopackage.BoundingBox;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -31,7 +34,8 @@ public final class BiomeLayer {
     public enum Biome {
         PLAINS(0), RIVER(1), SWAMP(2), BEACH(3), STONY_SHORE(4), FOREST(5), TAIGA(6), MEADOW(7), GROVE(8), STONY_PEAKS(9),
         JAGGED_PEAKS(10), FROZEN_PEAKS(11), WINDSWEPT_HILLS(12), OCEAN(13), DEEP_OCEAN(14), LUKEWARM_OCEAN(15),
-        DEEP_LUKEWARM_OCEAN(16), FROZEN_RIVER(17);
+        DEEP_LUKEWARM_OCEAN(16), FROZEN_RIVER(17), JUNGLE(18), SPARSE_JUNGLE(19), BAMBOO_JUNGLE(20), MANGROVE_SWAMP(21), SAVANNA(22),
+        WARM_OCEAN(23);
 
         private final int id;
 
@@ -142,9 +146,10 @@ public final class BiomeLayer {
      *                      ({@link #isSummerDry})
      * @param essences      dominant tree species of each pixel ({@code ForestService}, 0 to 7): written in bits 5 to 7 of
      *                      the blue channel, above the biome id
+     * @param formations    detailed vegetation of each pixel ({@code FormationService}), used in the tropical territories only
      */
-    public static void paint(Path groundTile, Path elevationTile, short[][] corine, float[][] temperature, boolean mediterranean,
-                             float[][] canopy, float[][] precipitation, byte[][] essences, Path target) throws IOException {
+    public static void paint(Territory territory, BoundingBox boundingBox, Path groundTile, Path elevationTile, short[][] corine, float[][] temperature, boolean mediterranean,
+                             float[][] canopy, float[][] precipitation, byte[][] essences, Formation[][] formations, Path target) throws IOException {
         BufferedImage ground = ImageIO.read(groundTile.toFile());
         BufferedImage elevation = ImageIO.read(elevationTile.toFile());
         int width = ground.getWidth();
@@ -160,9 +165,16 @@ public final class BiomeLayer {
                 float trees = canopy[y][x];
                 int green = Float.isNaN(trees) ? 0 : Math.min(254, Math.round(trees)) + 1;
                 float rain = precipitation[y][x];
-                int red = Math.clamp(Math.round(rain / 20), 1, 127) | (isSummerDry(temperature[y][x], celsius, rain) ? 0x80 : 0);
-                double exposed = celsius + exposure(elevation, x, y);
-                image.setRGB(x, y, red << 16 | green << 8 | essences[y][x] << 5 | biome(rgb, corine[y][x], exposed, mediterranean).id());
+                int red = Math.clamp(Math.round(rain / 20), 1, 127) | (!territory.isTropical() && isSummerDry(temperature[y][x], celsius, rain) ? 0x80 : 0);
+                Biome biome;
+                if (territory.isTropical()) {
+                    // The sun is high all year round: no colder slope there
+                    boolean reefs = TropicalBiomes.hasReefs(territory, boundingBox.getMinLongitude() + x, boundingBox.getMaxLatitude() - y);
+                    biome = TropicalBiomes.biome(territory, rgb, corine[y][x], celsius, rain, formations[y][x], reefs);
+                } else {
+                    biome = biome(rgb, corine[y][x], celsius + exposure(elevation, x, y), mediterranean);
+                }
+                image.setRGB(x, y, red << 16 | green << 8 | essences[y][x] << 5 | biome.id());
             }
         }
 
