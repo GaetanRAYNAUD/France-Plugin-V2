@@ -778,8 +778,10 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   8 m, petits chênes et bouleaux, petits épicéas ; 20 m et plus, grands chênes (`BIG_TREE`), grands
   bouleaux, grands épicéas, et à 28 m et plus un épicéa géant 2×2 sur 4 ; entre les deux et sans
   donnée, le mélange d'avant. Le MNH compte aussi les bâtiments (84 m dans Paris) : il ne sert que
-  dans les forêts. Le LiDAR HD ne couvre pas encore toute la France. Si le WMS échoue, la tuile `biome`
-  est écrite sans hauteur (vert à 0) et reste ainsi en cache : la supprimer pour réessayer.
+  dans les forêts. Le LiDAR HD ne couvre pas encore toute la France. Hors couverture, le
+  WMS répond une image remplie de -9999. S'il échoue, la tuile `biome` est servie sans hauteur (vert à 0) mais
+  n'est pas gardée en cache (`IncompleteTileException`) : la demande suivante réessaie. Pas d'erreur HTTP : le plugin
+  remplirait les chunks de plaines. Les chunks générés pendant la panne gardent des arbres de taille par défaut.
 - **Essences réelles** (`ForestService` serveur, roadmap 7.1) : BD Forêt V2 de l'IGN (32 types de
   formation végétale, 2006-2019), couche `LANDCOVER.FORESTINVENTORY.V2` du WMS vectoriel
   `data.geopf.fr/wms-v` rendue sans anticrénelage comme CORINE : chaque pixel a la couleur exacte de

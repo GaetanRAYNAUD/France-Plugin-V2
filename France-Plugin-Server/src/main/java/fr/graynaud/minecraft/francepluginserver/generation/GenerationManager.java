@@ -72,6 +72,9 @@ public class GenerationManager {
 
     /**
      * Biome tile, computed from the ground and elevation tiles (generated first if needed), CORINE Land Cover and the climate: see {@link BiomeLayer}.
+     *
+     * @throws IncompleteTileException when the canopy heights could not be downloaded: the tile, with trees of the default
+     *                                 sizes, is not kept. An error instead would have the plugin fill the chunks with plains.
      */
     public Path biome(BoundingBox boundingBox) {
         Path cacheFile = CacheLayer.BIOME.tile(this.territory, boundingBox, "png");
@@ -80,12 +83,24 @@ public class GenerationManager {
             Path elevation = IgnElevationService.of(this.territory).paint(boundingBox);
             boolean mediterranean = this.territory == Territory.FXX && boundingBox.getMinLongitude() >= MEDITERRANEAN_MIN_X
                                     && boundingBox.getMaxLatitude() <= MEDITERRANEAN_MAX_Y;
+            float[][] canopy;
+            Exception canopyFailure = null;
+            try {
+                canopy = CanopyService.of(this.territory).heights(boundingBox);
+            } catch (IOException | RuntimeException e) {
+                canopy = CanopyService.noData(boundingBox);
+                canopyFailure = e;
+            }
             BiomeLayer.paint(this.territory, boundingBox, ground, elevation, CorineLandCoverService.of(this.territory).codes(boundingBox),
                              ClimateService.of(this.territory).seaLevelTemperature(boundingBox), mediterranean,
-                             CanopyService.of(this.territory).heights(boundingBox),
+                             canopy,
                              ClimateService.of(this.territory).precipitation(boundingBox),
                              ForestService.of(this.territory).essences(boundingBox),
                              FormationService.of(this.territory).formations(boundingBox), tempFile);
+            if (canopyFailure != null) {
+                throw new IncompleteTileException("Canopy heights unavailable for " + cacheFile.getFileName() + ", tile not kept: " + canopyFailure.getMessage(),
+                                                  Files.readAllBytes(tempFile), canopyFailure);
+            }
         });
     }
 

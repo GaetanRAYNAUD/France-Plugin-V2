@@ -5,6 +5,7 @@ import io.javalin.http.Context;
 import io.javalin.http.NotFoundResponse;
 import fr.graynaud.minecraft.francepluginserver.generation.CacheLayer;
 import fr.graynaud.minecraft.francepluginserver.generation.GenerationManager;
+import fr.graynaud.minecraft.francepluginserver.generation.IncompleteTileException;
 import fr.graynaud.minecraft.francepluginserver.generation.archaeology.ArchaeologyService;
 import fr.graynaud.minecraft.francepluginserver.generation.climate.ClimateService;
 import fr.graynaud.minecraft.francepluginserver.generation.geology.Charm50Service;
@@ -186,7 +187,15 @@ public class Main {
                 return;
             }
 
-            Path cacheFile = consumer.apply(territory, boundingBox);
+            Path cacheFile;
+            try {
+                cacheFile = consumer.apply(territory, boundingBox);
+            } catch (IncompleteTileException e) {
+                LOGGER.warn(e.getMessage());
+                ctx.contentType(ContentType.IMAGE_PNG);
+                ctx.result(e.png());
+                return;
+            }
             ctx.contentType(ContentType.IMAGE_PNG);
             copy(cacheFile, ctx.res().getOutputStream());
             LOGGER.info("Response time {} ({}): {}ms", path, cacheFile.getFileName().toString(), Duration.between(start, Instant.now()).toMillis());
