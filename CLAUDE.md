@@ -55,7 +55,8 @@ dans `.run/` (« Serveur de tuiles », « Serveur Paper (runServer) »).
      `python -I tools/fetch_coastal_dems.py data`, 7-Zip requis).
      Outre-mer : `fetch_bdtopo.py`, `fetch_climate.py` et `fetch_coastal_dems.py` avec `--territory REU` (ou `ANT`, `GUF`,
      `MYT`, `SPM`) écrivent dans `data/<code>/` (voir [docs/dom-tom.md](docs/dom-tom.md)).
-     La bathymétrie EMODnet est lue sur son WCS. Le cache est écrit dans `$DATA_PATH/cache/`.
+     La bathymétrie EMODnet est lue sur son WCS. Le cache est écrit dans `$DATA_PATH/cache/` ; au démarrage, le serveur
+     y supprime les bruts `elevation_raw` et `canopy_raw` de plus de 7 jours.
      Par convention c'est le dossier `data/` à la racine du dépôt (ignoré par git) ; la config
      IntelliJ « Serveur de tuiles » utilise `DATA_PATH=$PROJECT_DIR$/data`.
    - classe principale `fr.graynaud.minecraft.francepluginserver.Main`, écoute sur le port **7070**.

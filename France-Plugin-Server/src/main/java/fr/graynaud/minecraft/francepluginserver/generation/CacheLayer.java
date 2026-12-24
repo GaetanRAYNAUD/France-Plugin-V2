@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -29,7 +31,8 @@ import java.util.stream.Stream;
  * resolution).
  * <p>
  * At startup {@link #prepareAll()} keeps the current folder and the {@link #KEPT_VERSIONS} - 1 most recent others
- * (to go back to an older version without downloading again), and deletes the rest.
+ * (to go back to an older version without downloading again), and deletes the rest. {@link #purgeRaw()} deletes the old
+ * downloads of the two heaviest raw layers.
  */
 public enum CacheLayer {
 
@@ -51,6 +54,17 @@ public enum CacheLayer {
      * Version folders kept on disk for each layer, the current one included.
      */
     public static final int KEPT_VERSIONS = 3;
+
+    /**
+     * How long the downloads of {@link #PURGED_RAW} are kept. They are read only while the tiles built from them are
+     * rendered, and downloaded again if a new version of those needs them.
+     */
+    public static final Duration RAW_RETENTION = Duration.ofDays(7);
+
+    /**
+     * The raw layers {@link #purgeRaw()} empties: some 4 MB per tile each, the others weigh next to nothing.
+     */
+    private static final List<CacheLayer> PURGED_RAW = List.of(ELEVATION_RAW, CANOPY_RAW);
 
     private final String name;
 
@@ -118,6 +132,50 @@ public enum CacheLayer {
                 throw new UncheckedIOException("Cannot prepare the cache folder " + layer.folder, e);
             }
         }
+    }
+
+    /**
+     * Deletes the elevation and canopy downloads older than {@link #RAW_RETENTION}, overseas and the previous versions
+     * included. Called when the server starts, not by {@link #prepareAll()}: the regression tests keep theirs.
+     */
+    public static void purgeRaw() {
+        Instant limit = Instant.now().minus(RAW_RETENTION);
+        for (CacheLayer layer : PURGED_RAW) {
+            try {
+                int deleted = deleteOlderThan(layer.folder.getParent(), limit);
+                if (deleted > 0) {
+                    LOGGER.info("Cache {}: {} downloads older than {} days deleted", layer.name, deleted, RAW_RETENTION.toDays());
+                }
+            } catch (IOException | UncheckedIOException e) {
+                // Only disk space is at stake: the server starts anyway
+                LOGGER.warn("Cache {}: cannot delete the old downloads", layer.name, e);
+            }
+        }
+    }
+
+    /**
+     * Deletes the files of {@code folder} and its subfolders last modified before {@code limit}. A file that
+     * cannot be deleted (open in another program) is left for the next time.
+     *
+     * @return the number of files deleted
+     */
+    static int deleteOlderThan(Path folder, Instant limit) throws IOException {
+        List<Path> files;
+        try (Stream<Path> paths = Files.walk(folder)) {
+            files = paths.filter(Files::isRegularFile).toList();
+        }
+        int deleted = 0;
+        for (Path file : files) {
+            try {
+                if (Files.getLastModifiedTime(file).toInstant().isBefore(limit)) {
+                    Files.delete(file);
+                    deleted++;
+                }
+            } catch (IOException e) {
+                LOGGER.warn("Cannot delete the old download {}: {}", file, e.toString());
+            }
+        }
+        return deleted;
     }
 
     private void prepare() throws IOException {

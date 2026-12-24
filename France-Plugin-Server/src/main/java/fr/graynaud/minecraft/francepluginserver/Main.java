@@ -77,6 +77,7 @@ public class Main {
         GenerationManager.of(Territory.FXX); // opens the water, stream, vegetation and beach layers
 
         CacheLayer.prepareAll();
+        CacheLayer.purgeRaw();
 
         Javalin app = Javalin.create(config -> {
             config.jetty.threadPool = ConcurrencyUtil.jettyThreadPool("JettyServerThreadPool", 1, 16, true);

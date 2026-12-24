@@ -53,6 +53,10 @@
   tuiles de l'ancien rangement sans version (avant décembre 2026) sont déplacées dans `v1`.
   Les couches brutes (`elevation_raw`, `corine_raw`, `soil_raw`) ne changent de version que si
   leur téléchargement change.
+- **Purge des bruts** (`CacheLayer.purgeRaw`) : au démarrage, le serveur supprime les fichiers de
+  `elevation_raw` et `canopy_raw` téléchargés depuis plus de 7 jours (`RAW_RETENTION`), outre-mer
+  compris. Ils pèsent 4 Mo par tuile chacun et ne resservent qu'après une montée de version : ils
+  sont alors retéléchargés. Les autres couches brutes, légères, sont gardées.
 
 ## Données sources
 
@@ -955,8 +959,8 @@ Chunky est installé sur le serveur de dev (`chunky world world`, `chunky shape 
   complètes, 5 × 5 pour `biome` et `elevation`) ; sur une grande zone, cela revient à une tuile
   de chaque couche par km².
 - **Disque par km²** : monde 17 Mo ; cache de tuiles environ 10 Mo, dont 8,4 Mo de téléchargements
-  bruts (`elevation_raw` 4,2 Mo, `canopy_raw` 4,2 Mo) qu'on peut effacer une fois les tuiles
-  calculées (ils ne resservent qu'après une montée de version).
+  bruts (`elevation_raw` 4,2 Mo, `canopy_raw` 4,2 Mo), supprimés au démarrage du serveur après
+  7 jours (ils ne resservent qu'après une montée de version).
 - **Extrapolation** :
 
   | Zone | Surface | Durée (une machine) | Monde | Cache (bruts effacés) |
