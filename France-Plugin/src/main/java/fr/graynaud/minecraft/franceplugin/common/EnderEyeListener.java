@@ -2,7 +2,10 @@ package fr.graynaud.minecraft.franceplugin.common;
 
 import fr.graynaud.minecraft.franceplugin.generation.CaveEntrances;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.TileUnavailableException;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.TileWait;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.core.BlockPos;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -69,7 +72,13 @@ public final class EnderEyeListener implements Listener {
         int z = player.getLocation().getBlockZ();
 
         Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> {
-            BlockPos portal = CaveEntrances.nearestPortal(seed, minHeight, x, z);
+            BlockPos portal;
+            try {
+                portal = TileWait.withoutWaiting(() -> CaveEntrances.nearestPortal(seed, minHeight, x, z));
+            } catch (TileUnavailableException e) {
+                Bukkit.getScheduler().runTask(this.plugin, () -> player.sendActionBar(Component.text("Données du terrain indisponibles", NamedTextColor.RED)));
+                return;
+            }
             Bukkit.getScheduler().runTask(this.plugin, () -> launch(player, hand, portal));
         });
     }

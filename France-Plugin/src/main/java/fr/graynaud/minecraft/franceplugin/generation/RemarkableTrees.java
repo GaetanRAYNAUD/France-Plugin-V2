@@ -35,7 +35,7 @@ public final class RemarkableTrees {
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
-    private static final long RETRY_MILLIS = 60_000;
+    private static final long RETRY_MILLIS = 5_000;
 
     /**
      * Widest reach of a tree from its trunk, in blocks: the crown of the broadleaves.
@@ -235,23 +235,24 @@ public final class RemarkableTrees {
     }
 
     /**
-     * The remarkable trees of the tile server by cell of the index, asked once (again a minute later if it fails).
+     * The remarkable trees of the tile server by cell of the index, asked once (again a few seconds later if it fails).
      */
-    private static Map<Long, List<Tree>> trees() {
+    static Map<Long, List<Tree>> trees() {
         Map<Long, List<Tree>> current = trees;
-        if (current != null) {
-            return current;
-        }
+        return current != null ? current : TerritoryData.whole("list of remarkable trees", RemarkableTrees::load, () -> partial);
+    }
 
+    /**
+     * @return {@code null} while a territory is missing
+     */
+    private static Map<Long, List<Tree>> load() {
         synchronized (RemarkableTrees.class) {
             if (trees != null) {
                 return trees;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return partial;
+                return null;
             }
-            lastAttempt = System.currentTimeMillis();
-
             Map<Long, List<Tree>> index = new HashMap<>();
             boolean complete = TerritoryData.read(HTTP_CLIENT, TREES_URL, Response.class, (territory, response) -> {
                 if (response.trees() == null) {
@@ -267,12 +268,13 @@ public final class RemarkableTrees {
                          .add(new Tree(x, z, kind, height, seed));
                 }
             });
-            LOGGER.info("{} remarkable trees", index.values().stream().mapToInt(List::size).sum());
+            lastAttempt = System.currentTimeMillis();
             partial = index;
             if (complete) {
+                LOGGER.info("{} remarkable trees", index.values().stream().mapToInt(List::size).sum());
                 trees = index;
             }
-            return index;
+            return trees;
         }
     }
 }

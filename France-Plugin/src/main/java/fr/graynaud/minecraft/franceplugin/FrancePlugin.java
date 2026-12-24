@@ -18,6 +18,7 @@ import fr.graynaud.minecraft.franceplugin.generation.OceanMonuments;
 import fr.graynaud.minecraft.franceplugin.generation.TraderOffers;
 import fr.graynaud.minecraft.franceplugin.generation.UndergroundStructures;
 import fr.graynaud.minecraft.franceplugin.generation.FranceChunkGenerator;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.TileWait;
 import io.papermc.paper.datapack.Datapack;
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -159,6 +160,14 @@ public class FrancePlugin extends JavaPlugin implements Listener {
     }
 
     /**
+     * Before the server stops its chunk system: the threads that wait for a tile would hold it for minutes.
+     */
+    @Override
+    public void onDisable() {
+        TileWait.stop();
+    }
+
+    /**
      * Once the worlds are loaded: lets the water animals spawn (roadmap 11.11), draws the distant view from the tiles
      * (roadmap 10.11) and sets the world spawn from the configuration (roadmap 9.3).
      */
@@ -195,7 +204,14 @@ public class FrancePlugin extends JavaPlugin implements Listener {
         int[] block = territory.toBlock(latitude, longitude);
         int x = block[0];
         int z = block[1];
-        int y = world.getHighestBlockYAt(x, z) + 1;
+        // Not waited for: the chunk may have to be generated, and its tiles to be waited for
+        world.getChunkAtAsync(x >> 4, z >> 4, true).thenAccept(_ -> setSpawn(world, x, world.getHighestBlockYAt(x, z) + 1, z)).exceptionally(e -> {
+            getLogger().warning("World spawn left as it is: " + e);
+            return null;
+        });
+    }
+
+    private void setSpawn(World world, int x, int y, int z) {
         if (world.getSpawnLocation().getBlockX() != x || world.getSpawnLocation().getBlockZ() != z || world.getSpawnLocation().getBlockY() != y) {
             world.setSpawnLocation(x, y, z);
             getLogger().info("World spawn set to " + x + " " + y + " " + z);

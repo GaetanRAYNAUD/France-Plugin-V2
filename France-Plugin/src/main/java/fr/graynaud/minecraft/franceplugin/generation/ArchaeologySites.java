@@ -39,7 +39,7 @@ public final class ArchaeologySites {
 
     private static final GroundService GROUND_SERVICE = GroundService.getInstance();
 
-    private static final long RETRY_MILLIS = 60_000;
+    private static final long RETRY_MILLIS = 5_000;
 
     /**
      * How far from the point of the site the blocks lie, in blocks.
@@ -178,23 +178,24 @@ public final class ArchaeologySites {
     }
 
     /**
-     * The archaeological sites of the tile server by cell of the index, asked once (again a minute later if it fails).
+     * The archaeological sites of the tile server by cell of the index, asked once (again a few seconds later if it fails).
      */
-    private static Map<Long, List<Site>> sites() {
+    static Map<Long, List<Site>> sites() {
         Map<Long, List<Site>> current = sites;
-        if (current != null) {
-            return current;
-        }
+        return current != null ? current : TerritoryData.whole("list of archaeological sites", ArchaeologySites::load, () -> partial);
+    }
 
+    /**
+     * @return {@code null} while a territory is missing
+     */
+    private static Map<Long, List<Site>> load() {
         synchronized (ArchaeologySites.class) {
             if (sites != null) {
                 return sites;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return partial;
+                return null;
             }
-            lastAttempt = System.currentTimeMillis();
-
             Map<Long, List<Site>> index = new HashMap<>();
             boolean complete = TerritoryData.read(HTTP_CLIENT, SITES_URL, Response.class, (territory, response) -> {
                 if (response.sites() == null) {
@@ -211,12 +212,13 @@ public final class ArchaeologySites {
                          .add(new Site(x, z, values[2], seed));
                 }
             });
-            LOGGER.info("{} archaeological sites", index.values().stream().mapToInt(List::size).sum());
+            lastAttempt = System.currentTimeMillis();
             partial = index;
             if (complete) {
+                LOGGER.info("{} archaeological sites", index.values().stream().mapToInt(List::size).sum());
                 sites = index;
             }
-            return index;
+            return sites;
         }
     }
 }

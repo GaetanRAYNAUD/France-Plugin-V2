@@ -2,6 +2,7 @@ package fr.graynaud.minecraft.franceplugin.common.commands;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import fr.graynaud.minecraft.franceplugin.common.Teleports;
 import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -16,7 +17,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
-import org.bukkit.World;
+import org.bukkit.command.CommandSender;
 
 import java.io.IOException;
 import java.util.List;
@@ -76,10 +77,6 @@ public class TpLieuCommand {
         PlaceClient.Place place = places.getFirst();
         int x = territory.toBlockX(place.x());
         int z = territory.toBlockZ(place.y());
-        World world = from.getWorld();
-        Location location = new Location(world, x + 0.5, world.getHighestBlockYAt(x, z) + 1, z + 0.5);
-        context.getSource().getExecutor().teleport(location);
-
         Component message = Component.text("Téléporté : ", NamedTextColor.GRAY).append(describe(place));
         if (places.size() > 1) {
             message = message.append(Component.text("\nAutres lieux :", NamedTextColor.GRAY));
@@ -92,7 +89,9 @@ public class TpLieuCommand {
                                                         .hoverEvent(HoverEvent.showText(Component.text("Cliquer pour s'y téléporter"))));
             }
         }
-        context.getSource().getSender().sendMessage(message);
+        Component arrival = message;
+        CommandSender sender = context.getSource().getSender();
+        Teleports.toGround(sender, context.getSource().getExecutor(), from.getWorld(), x, z, 0.5, _ -> sender.sendMessage(arrival));
         return 1;
     }
 

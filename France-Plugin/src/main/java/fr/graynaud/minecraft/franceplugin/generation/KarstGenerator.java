@@ -115,7 +115,7 @@ public final class KarstGenerator {
      */
     private static final int RIVER_RAMP = 24;
 
-    private static final long RETRY_MILLIS = 60_000;
+    private static final long RETRY_MILLIS = 5_000;
 
     private record Noises(long seed, SimplexNoiseGenerator a, SimplexNoiseGenerator b, SimplexNoiseGenerator chambers, SimplexNoiseGenerator areas) {
     }
@@ -417,23 +417,24 @@ public final class KarstGenerator {
     }
 
     /**
-     * The underground rivers and cave entrances of the tile server, asked once (again a minute later if it fails).
+     * The underground rivers and cave entrances of the tile server, asked once (again a few seconds later if it fails).
      */
     private static Karst karst() {
         Karst current = karst;
-        if (current != null) {
-            return current;
-        }
+        return current != null ? current : TerritoryData.whole("list of underground rivers", KarstGenerator::load, () -> partial);
+    }
 
+    /**
+     * @return {@code null} while a territory is missing
+     */
+    private static Karst load() {
         synchronized (KarstGenerator.class) {
             if (karst != null) {
                 return karst;
             }
             if (System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) {
-                return partial;
+                return null;
             }
-            lastAttempt = System.currentTimeMillis();
-
             List<River> rivers = new ArrayList<>();
             List<CaveEntrances.Entrance> entrances = new ArrayList<>();
             boolean complete = TerritoryData.read(HTTP_CLIENT, KARST_URL, Response.class, (territory, response) -> {
@@ -453,12 +454,13 @@ public final class KarstGenerator {
                           .forEach(entrances::add);
                 }
             });
-            LOGGER.info("{} underground rivers, {} cave entrances", rivers.size(), entrances.size());
+            lastAttempt = System.currentTimeMillis();
             partial = new Karst(rivers, CaveEntrances.index(entrances));
             if (complete) {
+                LOGGER.info("{} underground rivers, {} cave entrances", rivers.size(), entrances.size());
                 karst = partial;
             }
-            return partial;
+            return karst;
         }
     }
 }

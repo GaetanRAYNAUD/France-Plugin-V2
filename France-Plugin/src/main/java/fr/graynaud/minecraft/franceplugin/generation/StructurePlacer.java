@@ -196,26 +196,36 @@ final class StructurePlacer {
         }
         BoundingBox box = start.getBoundingBox();
         String key = start.getChunkPos().pack() + ":" + start.getStructure().hashCode();
-        return HIDDEN.computeIfAbsent(key, _ -> {
-            if (sea) {
-                boolean submerged = start.getPieces().stream().allMatch(piece -> submerged(piece.getBoundingBox()))
-                                    && !OceanMonuments.touches(seed, minHeight, box);
-                if (submerged) {
-                    prepareTreasureMap(box.getCenter());
+        // Computed out of the map: it may wait for a tile, and would hold the threads that look for other structures
+        Boolean hidden = HIDDEN.get(key);
+        if (hidden == null) {
+            hidden = sea ? submerged(start, seed, minHeight) : buried(box, minHeight);
+            HIDDEN.put(key, hidden);
+        }
+        return hidden;
+    }
+
+    private static boolean submerged(StructureStart start, long seed, int minHeight) {
+        BoundingBox box = start.getBoundingBox();
+        boolean submerged = start.getPieces().stream().allMatch(piece -> submerged(piece.getBoundingBox()))
+                            && !OceanMonuments.touches(seed, minHeight, box);
+        if (submerged) {
+            prepareTreasureMap(box.getCenter());
+        }
+        return submerged;
+    }
+
+    private static boolean buried(BoundingBox box, int minHeight) {
+        for (int x = box.minX(); x <= box.maxX() + STEP - 1; x += STEP) {
+            for (int z = box.minZ(); z <= box.maxZ() + STEP - 1; z += STEP) {
+                BlockPos column = new BlockPos(Math.min(x, box.maxX()), 0, Math.min(z, box.maxZ()));
+                if (GroundService.isSea(GROUND_SERVICE.getData(column))
+                    || FranceChunkGenerator.surfaceY(column, minHeight) < box.maxY() + COVER) {
+                    return false;
                 }
-                return submerged;
             }
-            for (int x = box.minX(); x <= box.maxX() + STEP - 1; x += STEP) {
-                for (int z = box.minZ(); z <= box.maxZ() + STEP - 1; z += STEP) {
-                    BlockPos column = new BlockPos(Math.min(x, box.maxX()), 0, Math.min(z, box.maxZ()));
-                    if (GroundService.isSea(GROUND_SERVICE.getData(column))
-                        || FranceChunkGenerator.surfaceY(column, minHeight) < box.maxY() + COVER) {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        });
+        }
+        return true;
     }
 
     /**

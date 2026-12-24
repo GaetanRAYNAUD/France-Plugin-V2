@@ -11,6 +11,8 @@ import fr.graynaud.minecraft.franceplugin.generation.terrain.BiomeService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.TileUnavailableException;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.TileWait;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
@@ -34,6 +36,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 public class PosInfoCommand {
+
+    private static final String UNAVAILABLE = "Données du terrain indisponibles (serveur de tuiles)";
 
     public static void register(Commands dispatcher) {
         dispatcher.register(Commands.literal("posinfo")
@@ -69,6 +73,15 @@ public class PosInfoCommand {
     }
 
     private static int sendInfo(CommandContext<CommandSourceStack> context, int x, int y, int z, int minHeight) {
+        try {
+            return TileWait.withoutWaiting(() -> describe(context, x, y, z, minHeight));
+        } catch (TileUnavailableException e) {
+            context.getSource().getSender().sendMessage(Component.text(UNAVAILABLE, NamedTextColor.RED));
+            return 0;
+        }
+    }
+
+    private static int describe(CommandContext<CommandSourceStack> context, int x, int y, int z, int minHeight) {
         BlockPos blockPos = new BlockPos(x, 0, z);
         float elevation = ElevationService.getInstance().getData(blockPos);
         int generatedY = FranceChunkGenerator.surfaceY(blockPos, minHeight);
@@ -124,7 +137,13 @@ public class PosInfoCommand {
      * Sends a line computed off the main thread, as its own message.
      */
     private static void later(CommandSender sender, String label, int x, int z, Supplier<String> text) {
-        CompletableFuture.supplyAsync(text).thenAccept(value -> {
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                return TileWait.withoutWaiting(text);
+            } catch (TileUnavailableException e) {
+                return UNAVAILABLE;
+            }
+        }).thenAccept(value -> {
             sender.sendMessage(line(label, value));
             if (!(sender instanceof Player)) {
                 // An RCON reply is already sent: the server log keeps the answer

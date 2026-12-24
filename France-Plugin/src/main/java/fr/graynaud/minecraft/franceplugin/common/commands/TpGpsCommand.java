@@ -1,6 +1,7 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import fr.graynaud.minecraft.franceplugin.common.Teleports;
 import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,8 +11,9 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.MessageComponentSerializer;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -69,13 +71,11 @@ public class TpGpsCommand {
         int x = block[0];
         int z = block[1];
         World world = context.getSource().getLocation().getWorld();
-        Location location = new Location(world, x + 0.5, world.getHighestBlockYAt(x, z) + 1, z + 0.5);
-
-        context.getSource().getExecutor().teleport(location);
-        context.getSource()
-               .getSender()
-               .sendMessage(Component.translatable("commands.teleport.success.location.single", Component.text(context.getSource().getExecutor().getName()),
-                                                   Component.text(x), Component.text(location.getBlockY()), Component.text(z)));
+        Entity entity = context.getSource().getExecutor();
+        CommandSender sender = context.getSource().getSender();
+        Teleports.toGround(sender, entity, world, x, z, 0.5, location -> sender.sendMessage(
+                Component.translatable("commands.teleport.success.location.single", Component.text(entity.getName()),
+                                       Component.text(x), Component.text(location.getBlockY()), Component.text(z))));
         return 1;
     }
 }

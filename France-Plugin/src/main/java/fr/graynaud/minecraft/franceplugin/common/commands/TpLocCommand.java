@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import fr.graynaud.minecraft.franceplugin.common.Teleports;
 import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -12,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import org.bukkit.Location;
 import org.bukkit.command.CommandException;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
 
 import java.lang.reflect.Field;
 
@@ -58,14 +61,13 @@ public class TpLocCommand {
             BlockPos blockpos = BlockPos.containing(location.getX(), location.getY(), location.getZ());
             if (!Level.isInSpawnableBounds(blockpos)) {
                 throw INVALID_POSITION;
-            } else {
-                context.getSource().getExecutor().teleport(location);
             }
 
-            context.getSource()
-                   .getSender()
-                   .sendMessage(Component.translatable("commands.teleport.success.location.single", Component.text(context.getSource().getExecutor().getName()),
-                                                       Component.text(location.getX()), Component.text(location.getY()), Component.text(location.getZ())));
+            Entity entity = context.getSource().getExecutor();
+            CommandSender sender = context.getSource().getSender();
+            Teleports.to(sender, entity, location, _ -> sender.sendMessage(
+                    Component.translatable("commands.teleport.success.location.single", Component.text(entity.getName()),
+                                           Component.text(location.getX()), Component.text(location.getY()), Component.text(location.getZ()))));
             return 1;
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);

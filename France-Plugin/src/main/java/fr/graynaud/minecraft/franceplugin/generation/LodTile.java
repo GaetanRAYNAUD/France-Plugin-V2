@@ -8,6 +8,7 @@ import fr.graynaud.minecraft.franceplugin.generation.terrain.CachedGenerationSer
 import fr.graynaud.minecraft.franceplugin.generation.terrain.ElevationService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GeologyService;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.GroundService;
+import fr.graynaud.minecraft.franceplugin.generation.terrain.TileWait;
 import fr.graynaud.minecraft.franceplugin.generation.terrain.VegetationService;
 import net.minecraft.core.BlockPos;
 import org.bukkit.Material;
@@ -118,10 +119,14 @@ final class LodTile {
         LodTile tile = new LodTile((int) (key >> 32) * SIZE, key.intValue() * SIZE);
         BUILDS.acquireUninterruptibly();
         try {
-            tile.requireLayers();
-            tile.readGround();
-            tile.growTrees();
-            tile.readBiomes();
+            // Fails when a tile is missing: the threads of Distant Horizons Support must not wait
+            TileWait.withoutWaiting(() -> {
+                tile.requireLayers();
+                tile.readGround();
+                tile.growTrees();
+                tile.readBiomes();
+                return null;
+            });
         } finally {
             BUILDS.release();
         }

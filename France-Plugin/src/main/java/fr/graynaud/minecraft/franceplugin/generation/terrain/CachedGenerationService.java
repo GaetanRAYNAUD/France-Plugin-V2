@@ -4,6 +4,7 @@ import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
+import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -19,6 +20,8 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
 
 public abstract class CachedGenerationService<C, D> {
 
@@ -54,6 +57,10 @@ public abstract class CachedGenerationService<C, D> {
         private C value;
     }
 
+    private static final long FAILURE_LOG_MILLIS = 10_000;
+
+    private final AtomicLong lastFailure = new AtomicLong();
+
     protected final String path;
 
     protected final D defaultValue;
@@ -84,7 +91,7 @@ public abstract class CachedGenerationService<C, D> {
 
     /**
      * Whether the tile of a block can be read: false while the tile server cannot give it (an external service down),
-     * when {@link #getData} answers the default value for now only. In the ocean between the
+     * when {@link #getData} answers the default value. A generation thread waits for it, as {@link #getData} does. In the ocean between the
      * territories there is no tile to read: true.
      */
     public boolean isAvailable(BlockPos pos) {
@@ -93,9 +100,9 @@ public abstract class CachedGenerationService<C, D> {
             return true;
         }
         try {
-            this.cache.get(region);
+            read(region);
             return true;
-        } catch (Exception e) {
+        } catch (TileUnavailableException e) {
             return false;
         }
     }
@@ -133,6 +140,10 @@ public abstract class CachedGenerationService<C, D> {
         return Territory.ofTile(corner.getMinBlockX(), corner.getMinBlockZ(), IMAGE_SIZE);
     }
 
+    /**
+     * The value of a block. When the tile server cannot give its tile, a generation thread waits until it can; the main
+     * thread gets the default value, for now only; and {@link TileWait#withoutWaiting} fails.
+     */
     public D getData(ChunkPos chunkPos, int x, int z) {
         Pair<Integer, Integer> region = region(chunkPos);
 
@@ -143,13 +154,56 @@ public abstract class CachedGenerationService<C, D> {
                 if (territory(region) == null) {
                     return this.oceanValue;
                 }
-                last.value = this.cache.get(region);
+                last.value = read(region);
                 last.key = key;
             }
             return this.mapper.apply(last.value, region, Pair.of(x, z));
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage(), e);
-            return defaultValue;
+        } catch (TileUnavailableException e) {
+            if (TileWait.isWithoutWaiting()) {
+                throw e;
+            }
+            logFailure(e);
+            return this.defaultValue;
+        }
+    }
+
+    /**
+     * The tile of a region, waited for if this thread may.
+     *
+     * @throws TileUnavailableException if it may not, or if the tile server refuses the tile: asking again is no use
+     */
+    private C read(Pair<Integer, Integer> region) {
+        String tile = "tile " + this.path + " " + region.getKey() + "." + region.getValue();
+        return TileWait.read(tile, () -> {
+            try {
+                return this.cache.get(region);
+            } catch (ExecutionException | UncheckedExecutionException e) {
+                if (e.getCause() instanceof RefusedException) {
+                    throw new TileUnavailableException("No " + tile + ": " + e.getCause().getMessage(), e.getCause());
+                }
+                throw new IOException(e.getCause().getMessage(), e.getCause());
+            }
+        });
+    }
+
+    /**
+     * Once in a while only: a failure comes back for every block.
+     */
+    private void logFailure(TileUnavailableException e) {
+        long now = System.currentTimeMillis();
+        long before = this.lastFailure.get();
+        if (now - before >= FAILURE_LOG_MILLIS && this.lastFailure.compareAndSet(before, now)) {
+            LOGGER.error("{}: default value used", e.getMessage());
+        }
+    }
+
+    /**
+     * The tile server answered that it will not make this tile (4xx): outside its bounds, or data of the territory missing.
+     */
+    private static final class RefusedException extends IOException {
+
+        private RefusedException(String message) {
+            super(message);
         }
     }
 
@@ -163,6 +217,9 @@ public abstract class CachedGenerationService<C, D> {
                 new HttpGet(ROOT_URL + this.path + "?territory=" + territory + "&lonMin=" + west + "&lonMax=" + (west + IMAGE_SIZE) + "&latMin=" +
                             (north - IMAGE_SIZE) + "&latMax=" + north),
                 response -> {
+                    if (response.getCode() >= 400 && response.getCode() < 500) {
+                        throw new RefusedException("Tile server returned HTTP " + response.getCode() + " for " + this.path);
+                    }
                     if (response.getCode() != 200) {
                         throw new IOException("Tile server returned HTTP " + response.getCode() + " for " + this.path);
                     }

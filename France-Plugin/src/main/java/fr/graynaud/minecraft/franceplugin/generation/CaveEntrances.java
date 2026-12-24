@@ -153,7 +153,7 @@ public final class CaveEntrances {
                                                 .toList();
         BlockPos pothole = null;
         for (Entrance entrance : potholes) {
-            BlockPos portal = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, minHeight)).portal();
+            BlockPos portal = shape(entrance, seed, minHeight).portal();
             if (portal != null) {
                 pothole = portal;
                 break;
@@ -187,7 +187,7 @@ public final class CaveEntrances {
                         continue;
                     }
 
-                    Shape shape = SHAPES.computeIfAbsent(entrance, e -> shapes(e, seed, chunkData.getMinHeight()));
+                    Shape shape = shape(entrance, seed, chunkData.getMinHeight());
                     for (Capsule capsule : shape.capsules()) {
                         dig(chunkData, capsule, minX, minZ, floors);
                     }
@@ -228,6 +228,19 @@ public final class CaveEntrances {
                 }
             }
         }
+    }
+
+    /**
+     * The shape of an entrance, computed out of the map: it may wait for a tile, and would hold the threads that look for
+     * other entrances.
+     */
+    private static Shape shape(Entrance entrance, long seed, int minHeight) {
+        Shape shape = SHAPES.get(entrance);
+        if (shape == null) {
+            shape = shapes(entrance, seed, minHeight);
+            SHAPES.put(entrance, shape);
+        }
+        return shape;
     }
 
     private static Shape shapes(Entrance entrance, long seed, int minHeight) {

@@ -780,8 +780,8 @@ Choix de décembre 2026, pour ne pas créer de paysages étranges :
   donnée, le mélange d'avant. Le MNH compte aussi les bâtiments (84 m dans Paris) : il ne sert que
   dans les forêts. Le LiDAR HD ne couvre pas encore toute la France. Hors couverture, le
   WMS répond une image remplie de -9999. S'il échoue, la tuile `biome` est servie sans hauteur (vert à 0) mais
-  n'est pas gardée en cache (`IncompleteTileException`) : la demande suivante réessaie. Pas d'erreur HTTP : le plugin
-  remplirait les chunks de plaines. Les chunks générés pendant la panne gardent des arbres de taille par défaut.
+  n'est pas gardée en cache (`IncompleteTileException`) : la demande suivante réessaie. Pas d'erreur HTTP : la
+  génération attendrait la fin de la panne pour une donnée facultative. Les chunks générés pendant la panne gardent des arbres de taille par défaut.
 - **Essences réelles** (`ForestService` serveur, roadmap 7.1) : BD Forêt V2 de l'IGN (32 types de
   formation végétale, 2006-2019), couche `LANDCOVER.FORESTINVENTORY.V2` du WMS vectoriel
   `data.geopf.fr/wms-v` rendue sans anticrénelage comme CORINE : chaque pixel a la couleur exacte de
@@ -923,6 +923,36 @@ Plugins tiers du serveur de dev, téléchargés depuis Modrinth par `downloadPlu
 - **EssentialsX** 2.22.0 : `/speed`, `/fly`, `/back`... Officiellement prévu jusqu'à Minecraft
   26.1.2 : il se charge en 26.4.1 avec l'avertissement « unsupported server version ».
 - `/rendermap ...` : vue du dessus d'une zone en PNG, voir [Tester sans client](#tester-sans-client).
+
+## Panne du serveur de tuiles
+
+Tant qu'une donnée manque (serveur arrêté, erreur 5xx, service IGN en panne), le chunk n'est pas posé : la
+génération attend (`TileWait`, côté plugin) et réessaie après 1, 2, 5 puis toutes les 10 s. Cela vaut pour les tuiles
+(`CachedGenerationService.getData`) et pour les listes par territoire (`TerritoryData.whole` : rivières souterraines,
+arbres remarquables, sites archéologiques). Une réponse 4xx est définitive : valeur par défaut
+(ou liste vide), sans attente.
+
+- **Messages** : après 5 s, « Génération en attente : données du terrain indisponibles » aux joueurs et un avertissement
+  dans la console, puis « Génération reprise ».
+- **Fil principal** : il n'attend jamais, le serveur gèlerait. Un seul essai, puis la valeur par défaut, qui n'est
+  pas gardée par `FranceBiomeProvider`. `/posinfo`, l'œil de l'Ender et `LodTile` n'attendent pas non plus
+  (`TileWait.withoutWaiting`) : ils échouent (« Données du terrain indisponibles ») ou redessinent plus tard.
+- **Fils du système de chunks** : Paper en a peu (4 sur la machine de dev) et ils chargent aussi les chunks déjà générés.
+  Pendant une panne, le plugin en ajoute un par fil qui attend (1 024 au plus), puis revient au nombre d'origine.
+  Au-delà, les chunks existants ne se chargent plus non plus : leur lumière passe par la même file que la génération.
+  Repère : un `/rendermap` de rayon 200 (676 chunks) fait attendre 25 fils.
+- **Arrêt du serveur** : `FrancePlugin.onDisable` libère les fils, qui abandonnent leur chunk 3 s plus tard, une fois le
+  système de chunks arrêté. La console montre une erreur « Chunk system error » par chunk abandonné : sans gravité, il
+  garde son état précédent et sera généré au démarrage suivant. Lever une exception hors de l'arrêt ferait
+  tomber le serveur.
+- **Téléportations** (`common/Teleports`) et point d'apparition : chunk demandé en asynchrone, le serveur continue pendant l'attente.
+- **Limite** : une commande vanilla ou un autre plugin qui charge en synchrone un chunk jamais généré pendant une panne
+  (`/spreadplayers` par exemple) gèle le serveur jusqu'au retour des tuiles ; le chien de garde de Paper
+  l'arrête après 60 s (`runServer` le désactive).
+
+Vérifié le 24/12/2026 : zones générées à travers une panne identiques au pixel près (`/rendermap`) aux mêmes zones
+générées sans panne, y compris après un arrêt pendant l'attente (8 s) et avec les listes seules en panne.
+Les chunks faux posés par les versions précédentes ne sont pas réparés.
 
 ## Tests automatisés
 

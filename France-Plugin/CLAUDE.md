@@ -46,7 +46,9 @@ Doc complète (contrat d'encodage des pixels, coordonnées, pistes connues) :
 - `generation/TropicalVegetation` et `CoralReefs` — arbres, herbes et coraux des territoires tropicaux, à la place des
   plantes de `FranceBlockPopulator` ; `generation/TerritoryData` — listes lues une fois par territoire (grottes, arbres, sites).
 - `generation/terrain/*Service` — une classe par couche ; `CachedGenerationService` gère le
-  découpage en zones de 1024×1024 blocs et le cache Guava.
+  découpage en zones de 1024×1024 blocs et le cache Guava ; `TileWait` fait attendre la génération quand une donnée
+  manque (jamais le fil principal), voir « Panne du serveur de tuiles » dans `../docs/architecture.md`.
+- `common/Teleports` — téléportations des commandes, sans bloquer le fil principal.
 - `generation/DistantHorizonsLods` et `LodTile` — vue lointaine Distant Horizons dessinée depuis les tuiles là où aucun chunk
   n'existe (`distant-horizons-lods`) ; la surface suit `FranceChunkGenerator.surfaceBlock`, commune aux deux.
 - `common/WaterAnimals` — ouvre à toutes les hauteurs l'apparition des poissons, calmars et dauphins (`water-animals`).

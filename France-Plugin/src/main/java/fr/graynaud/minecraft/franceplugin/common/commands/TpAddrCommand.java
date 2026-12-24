@@ -1,5 +1,6 @@
 package fr.graynaud.minecraft.franceplugin.common.commands;
 
+import fr.graynaud.minecraft.franceplugin.common.Teleports;
 import fr.graynaud.minecraft.franceplugin.common.Territory;
 import com.google.gson.Gson;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -15,6 +16,8 @@ import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.BasicHttpClientConnectionManager;
 import org.bukkit.Location;
 import org.bukkit.command.CommandException;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
 
 import java.io.InputStreamReader;
 import java.net.URLEncoder;
@@ -61,20 +64,14 @@ public class TpAddrCommand {
                 int x = block[0];
                 int z = block[1];
 
-                Location location = new Location(sourceLocation.getWorld(), x, sourceLocation.getWorld().getHighestBlockYAt(x, z) + 1, z);
-
-                BlockPos blockpos = BlockPos.containing(location.getX(), location.getY(), location.getZ());
-                if (!Level.isInSpawnableBounds(blockpos)) {
+                if (!Level.isInSpawnableBounds(new BlockPos(x, 0, z))) {
                     throw INVALID_POSITION;
-                } else {
-                    context.getSource().getExecutor().teleport(location);
                 }
-
-                context.getSource()
-                       .getSender()
-                       .sendMessage(
-                               Component.translatable("commands.teleport.success.location.single", Component.text(context.getSource().getExecutor().getName()),
-                                                      Component.text(location.getX()), Component.text(location.getY()), Component.text(location.getZ())));
+                Entity entity = context.getSource().getExecutor();
+                CommandSender sender = context.getSource().getSender();
+                Teleports.toGround(sender, entity, sourceLocation.getWorld(), x, z, 0, location -> sender.sendMessage(
+                        Component.translatable("commands.teleport.success.location.single", Component.text(entity.getName()),
+                                               Component.text(location.getX()), Component.text(location.getY()), Component.text(location.getZ()))));
 
                 return 1;
             });

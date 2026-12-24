@@ -205,6 +205,21 @@ public class FranceBlockPopulator extends BlockPopulator {
     public void populate(@NotNull WorldInfo worldInfo, @NotNull Random random, int chunkX, int chunkZ, @NotNull LimitedRegion limitedRegion) {
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
         boolean tropical = TropicalVegetation.covers(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ());
+        // All the lists and tiles before the first block: a server that stops while the generation waits would keep half a decoration
+        RemarkableTrees.trees();
+        if (this.archaeology) {
+            ArchaeologySites.sites();
+        }
+        for (int dx = -16; dx <= 31; dx += 47) {
+            for (int dz = -16; dz <= 31; dz += 47) {
+                BlockPos corner = new BlockPos(chunkPos.getBlockX(dx), 0, chunkPos.getBlockZ(dz));
+                GROUND_SERVICE.getData(corner);
+                BIOME_SERVICE.getData(corner);
+                VEGETATION_SERVICE.getData(corner);
+                GEOLOGY_SERVICE.getData(corner);
+                FranceChunkGenerator.surfaceY(corner, worldInfo.getMinHeight());
+            }
+        }
         // Roadmap 11.6: the buried structures first, as in vanilla, before the plants and trees
         StructurePlacer.place(limitedRegion, chunkX, chunkZ);
         if (this.monuments) {
